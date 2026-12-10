@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The camera is the only permission: no internet, storage, contacts or Wi-Fi permissions. Other
      apps and the system do that work through intents (SPEC-03 §9). CI fails a build whose APK asks
-     for the internet. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+     for any other permission. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Media3 (CameraX's video recording, which QR Scanner doesn't use) asks for it to watch the
+         network type during playback. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
 
     <!-- Devices without a camera can still scan images and create codes. -->
     <uses-feature

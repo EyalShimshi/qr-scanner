@@ -40,7 +40,7 @@
 |---|---|---|---|
 | D-01 | Name and ID | **QR Scanner**, package `io.github.eyalshimshi.qrscanner` | Owner (name); agent (ID, like Shidur and Open Tiles). "QR Code" is Denso Wave's trademark; "QR Scanner" doesn't use it, and the notice is in About and the README ([05 §8](SPEC-05-quality-release.md#8-licensing-and-notices)) |
 | D-02 | Scanning engine | **zxing-cpp** reads; **ZXing (Java) core** creates | Owner. zxing-cpp: Apache-2.0, every format, fast native code, F-Droid-friendly; its Android wrapper can't write ([03 §2](SPEC-03-architecture.md#2-stack)). ML Kit is proprietary, sends usage data and rules out F-Droid |
-| D-03 | Internet | **No INTERNET permission**; links and product searches open in the browser | Owner. The app can't send anything; CI fails a build whose APK asks for the internet |
+| D-03 | Internet | **No INTERNET permission**; links and product searches open in the browser | Owner. The app can't send anything; CI fails a build whose APK asks for any permission but the camera |
 | D-04 | Platform | **minSdk 30** (Android 11, 93.5% of phones), targetSdk 36, compileSdk 37 | Owner. Wi-Fi join is then one system dialog on every phone. [apilevels.com](https://apilevels.com/), 2026-12-10 |
 | D-05 | After a scan | **A result card** with the right one-tap action; nothing opens by itself | Owner. Safe against malicious codes |
 | D-06 | History | **On by default**, on the phone only, with an off switch and *Clear history* | Owner |

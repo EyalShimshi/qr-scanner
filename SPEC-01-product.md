@@ -108,7 +108,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | ID | Requirement | Target |
 |---|---|---|
 | N-01 | Speed | Camera preview within 1 s of opening on a mid-range phone; at least 10 decoded frames per second; feedback within 100 ms of a decode |
-| N-02 | Privacy | `CAMERA` is the only dangerous permission; no `INTERNET` (CI checks); no analytics; history excluded from backups |
+| N-02 | Privacy | `CAMERA` is the only permission; no `INTERNET` (CI checks the APK); no analytics; history excluded from backups |
 | N-03 | Size | APK at most 12 MB (3 ABIs: arm64-v8a, armeabi-v7a, x86_64) |
 | N-04 | Inclusive | DESIGN-PHILOSOPHY §13: light/dark/pure black, RTL (Hebrew), 200% text, screen readers, reduced motion |
 | N-05 | Reliability | Every build opens on an emulator before it's published; parsers and generators covered by unit tests |

@@ -9,33 +9,16 @@ on:
       - "**.md"
       - "LICENSE"
   workflow_dispatch:
-  schedule:
-    # Weekly, so the cached debug signing key is never evicted (GitHub drops caches unused for 7 days).
-    - cron: "41 3 * * 1"
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-${{ github.ref }}-${{ github.event_name }}
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  KEYSTORE_CACHE_KEY: qrscanner-debug-keystore-v1
-
 jobs:
-  keep-signing-key:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Touch the cached debug signing key
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: ${{ env.KEYSTORE_CACHE_KEY }}
-
   build:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -43,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -53,15 +36,7 @@ jobs:
         with:
           gradle-version: "9.5.0"
 
-      # Until the release key is added as repository secrets (MAINTAINING.md), every build is signed
-      # with the same cached debug key, so a new APK still installs over the previous one.
-      - name: Restore the debug signing key
-        id: keystore
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: ${{ env.KEYSTORE_CACHE_KEY }}
-
+      # Every build is signed with the release key (MAINTAINING.md), so each APK installs over the last.
       - name: Restore the release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -72,7 +47,7 @@ jobs:
               echo "::error::Releases must be signed with the release key. Add the RELEASE_KEYSTORE_BASE64 and RELEASE_KEYSTORE_PASSWORD secrets first (MAINTAINING.md)."
               exit 1
             fi
-            echo "::warning::No release key yet: signed with a temporary key. Run the Create release signing key workflow (MAINTAINING.md)."
+            echo "::warning::No release key (forks don't get the secrets): signed with a throwaway debug key, so this APK can't update other builds."
             exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
@@ -106,23 +81,22 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Save the debug signing key
-        if: steps.keystore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: ${{ env.KEYSTORE_CACHE_KEY }}
-
-      # The privacy promise (SPEC.md D-03) and Google Play's 16 KB page size, checked on the APK itself.
+      # The privacy promise (SPEC.md D-03: the camera is the only permission) and Google Play's 16 KB
+      # page size, checked on the APK itself.
       - name: Check the APK
         run: |
           apk=app/build/outputs/apk/release/app-release.apk
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
-          if grep -q "android.permission.INTERNET" permissions.txt; then
-            message="The APK asks for internet access, which QR Scanner promises never to do (SPEC.md D-03). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
+          # A library's manifest can add permissions; only the camera (and AndroidX's own permission
+          # that keeps the app's internal broadcasts private) may be in the APK.
+          extra=$(grep -oE "^uses-permission: name='[^']+'" permissions.txt | cut -d "'" -f 2 |
+            grep -vxE 'android\.permission\.CAMERA|io\.github\.eyalshimshi\.qrscanner\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+          if [ -n "$extra" ]; then
+            message="The APK asks for $(echo $extra | tr ' ' ','), but QR Scanner promises the camera is its only permission (SPEC.md D-03). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
             echo "::error::$message"
             echo "## APK check: $message" >> "$GITHUB_STEP_SUMMARY"
+            grep -B 1 -A 3 'uses-permission' app/build/outputs/logs/manifest-merger-release-report.txt || true
             exit 1
           fi
           if ! "$tools/zipalign" -c -P 16 -v 4 "$apk" > zipalign.txt; then
@@ -204,6 +178,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # The Pixel 6 profile asks for a 6 GB data partition, more than the runner's free disk.
+          disk-size: 2G
           disable-animations: true
           script: bash .github/scripts/smoke-test.sh qr-scanner-${{ github.run_number }}.apk mapping-${{ github.run_number }}.txt previous.apk
 

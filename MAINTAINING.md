@@ -7,7 +7,7 @@ Notes for the owner and future maintainers: how builds are made and released, th
 Nothing is compiled on a computer: every push to `main` runs **Actions → Build APK** ([build.yml](.github/workflows/build.yml)), which:
 
 1. builds the shrunk release APK, and writes any compile errors to the run's **Summary** page in a box to copy;
-2. checks the APK: it must not ask for internet access, and its native code must be aligned for 16 KB memory pages;
+2. checks the APK: the camera must be its only permission (a library can add others; CI names them), and its native code must be aligned for 16 KB memory pages;
 3. runs the unit tests (failures also go to the Summary);
 4. opens the APK on an Android 14 emulator ([smoke-test.sh](.github/scripts/smoke-test.sh)): over the newest published build and fresh, from every entry point; it creates a QR code from shared text, waits for *Scans correctly*, saves the code and scans the saved image. If anything crashes or doesn't show, the run fails and keeps a screenshot, the screen's text and the log as an artifact;
 5. only then publishes a pre-release `build-<run>` with `qr-scanner-<run>.apk`, `mapping-<run>.zip`, and [.github/release-notes.md](.github/release-notes.md) as its notes.
@@ -32,7 +32,7 @@ Every build must be signed with the same key, or Android refuses to install it o
 5. Delete the artifact from the run's page (it also expires after a day).
 6. Run **Actions → Build APK → Run workflow**, or push, to get a build signed with the key.
 
-Until the key exists, builds are signed with a temporary debug key kept in the CI cache (a weekly run keeps the cache alive). Uninstall such a build once before installing the first one signed with the release key.
+Without the secrets (in a fork, for example), builds are signed with a throwaway debug key and can't update other builds.
 
 **Developer verification:** from 2027 Google requires apps installed outside Google Play on certified phones to be registered. Before sharing widely, register the package `io.github.eyalshimshi.qrscanner` and the key's SHA-256 fingerprint in the [Android Developer Console](https://developer.android.com/developer-verification/guides/open-source-app-registration). The key workflow prints the fingerprint in its log. Installs with `adb` are exempt.
 
@@ -50,7 +50,7 @@ Release builds are shrunk and obfuscated, so stack traces name classes like `a.b
 - Every user-visible string goes in [values/strings.xml](app/src/main/res/values/strings.xml) **and** [values-iw/strings.xml](app/src/main/res/values-iw/strings.xml) (Hebrew, gender-neutral), with the same placeholders; `StringsTest` checks this.
 - New code types: a parser in `content/`, its place in `ContentParser`'s detection order (SPEC-04 §2), a presentation in `ui/components/Presenter.kt`, actions in `actions/ContentActions.kt`, and unit tests with real examples.
 - Icons: [AppIcons.kt](app/src/main/java/io/github/eyalshimshi/qrscanner/ui/components/AppIcons.kt) holds Material icon paths, so the app doesn't need the large icons library.
-- Never add the internet permission (SPEC.md D-03); CI fails the build if a library adds it.
+- Never add a permission other than the camera (SPEC.md D-03); CI fails the build if a library adds one. Media3, which CameraX pulls in, adds `ACCESS_NETWORK_STATE`; the manifest removes it.
 
 **Quick checks before pushing** (BUILD-PLAYBOOK Appendix D, PowerShell, in the repository folder):
 

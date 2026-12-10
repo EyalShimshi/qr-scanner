@@ -111,7 +111,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Permission | Why |
 |---|---|
 | `CAMERA` | Scanning. `android.hardware.camera.any` is declared not required, so phones and Chromebooks without a camera can still scan images and create codes |
-| *(none else)* | No internet, storage, location, Wi-Fi or contacts permissions: the system and other apps do that work through intents. CI prints the APK's permissions and fails on `INTERNET` |
+| *(none else)* | No internet, storage, location, Wi-Fi or contacts permissions: the system and other apps do that work through intents. CI prints the APK's permissions and fails on any but `CAMERA` (the manifest removes Media3's `ACCESS_NETWORK_STATE`) |
 
 ## 10. Security
 

@@ -13,14 +13,14 @@
 
 - R8 full mode on release builds; missing rules are printed in the build summary.
 - Before every push (BUILD-PLAYBOOK Appendix D): XML well-formedness, apostrophes in strings, git status.
-- CI prints the APK's permissions and **fails if `android.permission.INTERNET` appears** (D-03), and checks 16 KB zip alignment of native libraries.
+- CI prints the APK's permissions and **fails on any permission but the camera** (D-03; libraries can add them: Media3, pulled in by CameraX, adds `ACCESS_NETWORK_STATE`, which the manifest removes), and checks the 16 KB alignment of native libraries.
 
 ## 3. CI/CD
 
 `.github/workflows/build.yml`, on every push to `main` (documentation-only pushes skip it) and on demand:
 
 1. JDK 21, Gradle 9.5.0.
-2. Restore the release key from secrets (until it exists: a debug key kept in the CI cache, with a warning; tags require the release key).
+2. Restore the release key from secrets (without them, as in forks: a throwaway debug key, with a warning; tags require the release key).
 3. `gradle assembleRelease`; errors go to the run's Summary in a copyable box.
 4. Permission and alignment checks.
 5. Unit tests; failures go to the Summary.

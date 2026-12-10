@@ -170,7 +170,7 @@ class PayloadBuilderTest {
             Field.ALL_DAY to "true",
         )
         assertTrue(event.start!!.allDay)
-        assertEquals(LocalDate.of(2026, 4, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), event.start!!.epochMillis)
+        assertEquals(LocalDate.of(2026, 4, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), event.start.epochMillis)
         // iCalendar's DTEND is exclusive: the day after the last day.
         assertEquals(LocalDate.of(2026, 4, 3).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), event.end!!.epochMillis)
     }

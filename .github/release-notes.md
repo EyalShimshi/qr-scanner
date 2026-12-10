@@ -17,4 +17,5 @@
 6. Long-press the app icon: try *Scan image*. Pick a screenshot of a QR code.
 
 **Heads-up**
-- Until the release signing key is added (MAINTAINING.md), builds are signed with a temporary key: after the key is added, uninstall this build once before installing the next.
+- Android asks to allow installs from your browser, and Play Protect may warn about an unknown app: tap *Install anyway*.
+- CI tested this build on an emulator (creating a code, scanning an image, every shortcut); the real camera, joining Wi-Fi and the Hebrew layout are tested on your phone for the first time.
