@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | v0.1, round 1 (first installable version) |
+| **Status** | v0.2, round 2 (full-screen results, stronger vibration, the website page) |
 | **Date** | 2026-12-10 |
 | **License** | GPL-3.0-or-later |
 | **Distribution** | GitHub Releases (APK, Obtainium) |
@@ -25,14 +25,14 @@
 
 ## At a glance
 
-- **Scan:** opens straight onto the camera. Reads QR, Micro QR, rMQR, Aztec, Data Matrix, PDF417, MaxiCode, EAN/UPC, Code 39/93/128, Codabar, ITF, DataBar and more, including inverted and sideways codes, with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). A haptic tick, an optional beep, and the viewfinder corners spring onto the code; a result card slides up. Flashlight, pinch to zoom, tap to focus. Photos and screenshots too (photo picker, Share, Open with).
+- **Scan:** opens straight onto the camera. Reads QR, Micro QR, rMQR, Aztec, Data Matrix, PDF417, MaxiCode, EAN/UPC, Code 39/93/128, Codabar, ITF, DataBar and more, including inverted and sideways codes, with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). A strong vibration, an optional beep, and the viewfinder corners spring onto the code; the result opens full screen and the camera turns off until you go back. Flashlight, pinch to zoom, tap to focus. Photos and screenshots too (photo picker, Share, Open with).
 - **Understands the content:** links (with safety warnings), Wi-Fi (one tap to join), contacts, events, phone, SMS, email, places, one-time-password setups, SEPA/Swiss/UPI/EMVCo payments, crypto addresses, app links, passkey sign-ins, Wi-Fi Easy Connect, Matter, product codes and ISBNs, GS1 data, boarding passes, driver's licences. Nothing opens until you tap.
 - **Continuous mode:** keeps scanning and saves each new code, for stock-taking and tickets.
 - **History:** on the phone only; search, filters, stars, delete with Undo, CSV export; an off switch.
 - **Create:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and barcodes (EAN-13/8, UPC-A/E, Code 128/39/93, ITF, Codabar, Data Matrix, Aztec, PDF417). Every code is read back by the scanner before you share it ("Scans correctly"). Share, save to the gallery, or show full screen at full brightness. Share any text or link to QR Scanner to make a code.
 - **Shortcuts:** launcher shortcuts and a Quick Settings tile.
 - **Look:** Material 3, wallpaper colors, accents, dark and pure black. English and Hebrew.
-- **Privacy:** the camera is the only permission. No internet access, no accounts, no ads, no analytics.
+- **Privacy:** the camera is the only permission the app asks for (vibration is granted at install). No internet access, no accounts, no ads, no analytics.
 
 ## Decision log
 
@@ -40,9 +40,9 @@
 |---|---|---|---|
 | D-01 | Name and ID | **QR Scanner**, package `io.github.eyalshimshi.qrscanner` | Owner (name); agent (ID, like Shidur and Open Tiles). "QR Code" is Denso Wave's trademark; "QR Scanner" doesn't use it, and the notice is in About and the README ([05 §8](SPEC-05-quality-release.md#8-licensing-and-notices)) |
 | D-02 | Scanning engine | **zxing-cpp** reads; **ZXing (Java) core** creates | Owner. zxing-cpp: Apache-2.0, every format, fast native code, F-Droid-friendly; its Android wrapper can't write ([03 §2](SPEC-03-architecture.md#2-stack)). ML Kit is proprietary, sends usage data and rules out F-Droid |
-| D-03 | Internet | **No INTERNET permission**; links and product searches open in the browser | Owner. The app can't send anything; CI fails a build whose APK asks for any permission but the camera |
+| D-03 | Internet | **No INTERNET permission**; links and product searches open in the browser | Owner. The app can't send anything; CI fails a build whose APK asks for any permission but the camera and vibration (D-26) |
 | D-04 | Platform | **minSdk 30** (Android 11, 93.5% of phones), targetSdk 36, compileSdk 37 | Owner. Wi-Fi join is then one system dialog on every phone. [apilevels.com](https://apilevels.com/), 2026-12-10 |
-| D-05 | After a scan | **A result card** with the right one-tap action; nothing opens by itself | Owner. Safe against malicious codes |
+| D-05 | After a scan | **A result** with the right one-tap action; nothing opens by itself. Shown full screen since v0.2 (D-25) | Owner. Safe against malicious codes |
 | D-06 | History | **On by default**, on the phone only, with an off switch and *Clear history* | Owner |
 | D-07 | v0.1 scope | The core plus **image scanning, barcode creation, share-to-create, shortcuts and tile, continuous mode, stars and filters** | Owner picked every option |
 | D-08 | Languages | **English + Hebrew** | Owner |
@@ -62,12 +62,15 @@
 | D-22 | Developer verification | Register the package and key fingerprint before sharing widely (Google's global rollout starts 2027; `adb` installs are exempt) | Research: [developer.android.com/developer-verification](https://developer.android.com/developer-verification) |
 | D-23 | Navigation | **Three tabs: Scan · History · Create**; Settings from a gear icon; the app opens on Scan | Agent: DESIGN-PHILOSOPHY §3.1, "one tap to value" |
 | D-24 | Backups | `allowBackup="false"`: history never leaves the phone, not even to a cloud backup | Agent: privacy promise; CSV export is the way to move history |
+| D-25 | Result presentation | **Full screen**, replacing the bottom sheet: the camera turns off while a result shows; Back or *Scan again* turns it on. The code just shown is ignored until it has been out of view for 1.5 s with the camera running. Continuous mode keeps its tray and the camera | Owner, round 2. The camera light goes off as soon as there's something to read |
+| D-26 | Found-code vibration | **One 80 ms pulse at full strength** through `Vibrator`, instead of the system's light `CONFIRM` tick. Adds `VIBRATE`, a permission granted at install that Android never asks about | Owner asked for a stronger haptic, round 2; agent picked the means |
+| D-27 | Website | The app's page is **www.shimshii.com/qr-scanner** (the `qr-scanner/` folder of the `EyalShimshi.github.io` repository), plus a card on the homepage; its download button finds the newest build by itself | Owner, round 2; the site's pattern from Stips+ ([MAINTAINING.md](MAINTAINING.md#the-website)) |
 
 ## Next steps
 
-1. **Owner:** create the signing key once ([MAINTAINING.md](MAINTAINING.md#signing-key)) and make the repository public (Settings → General).
-2. **Owner:** install the newest build from the [releases page](https://github.com/EyalShimshi/qr-scanner/releases) and try the checklist in the round summary.
-3. Round 2 menu: [06 §1](SPEC-06-roadmap-risks.md#1-milestones).
+1. **Owner:** try round 2 on the phone (the round summary's checklist), from [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scanner/) or the [releases page](https://github.com/EyalShimshi/qr-scanner/releases).
+2. **Owner:** before sharing widely, register for developer verification (D-22, [MAINTAINING.md](MAINTAINING.md#signing-key)).
+3. Round 3 menu: [06 §1](SPEC-06-roadmap-risks.md#1-milestones).
 
 ## Implementation notes: first build (v0.1)
 
@@ -87,7 +90,7 @@
 | **Payload** | The text (or bytes) stored in a code |
 | **Format / symbology** | The kind of code: QR, EAN-13, Data Matrix… |
 | **Content type** | What the payload means: a link, a Wi-Fi network, a contact… |
-| **Result card** | The sheet that slides up after a scan, with the content and its actions |
+| **Result screen** | The full screen that opens after a scan, with the content and its actions; the camera is off while it shows |
 | **Continuous mode** | Scanning that doesn't stop at each code; every new code is saved |
 | **Self-check** | Decoding a created code again with the scanner before it is shared |
 | **HRI** | Human-readable interpretation: how a scanner prints a code's content, e.g. GS1 data as `(01)…(17)…` |

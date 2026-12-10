@@ -88,12 +88,12 @@ jobs:
           apk=app/build/outputs/apk/release/app-release.apk
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
-          # A library's manifest can add permissions; only the camera (and AndroidX's own permission
-          # that keeps the app's internal broadcasts private) may be in the APK.
+          # A library's manifest can add permissions; only the camera, vibration (to feel a found code)
+          # and AndroidX's own permission that keeps the app's internal broadcasts private may be in the APK.
           extra=$(grep -oE "^uses-permission: name='[^']+'" permissions.txt | cut -d "'" -f 2 |
-            grep -vxE 'android\.permission\.CAMERA|io\.github\.eyalshimshi\.qrscanner\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+            grep -vxE 'android\.permission\.(CAMERA|VIBRATE)|io\.github\.eyalshimshi\.qrscanner\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
           if [ -n "$extra" ]; then
-            message="The APK asks for $(echo $extra | tr ' ' ','), but QR Scanner promises the camera is its only permission (SPEC.md D-03). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
+            message="The APK asks for $(echo $extra | tr ' ' ','), but QR Scanner promises to ask only for the camera and vibration (SPEC.md D-03, D-26). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
             echo "::error::$message"
             echo "## APK check: $message" >> "$GITHUB_STEP_SUMMARY"
             grep -B 1 -A 3 'uses-permission' app/build/outputs/logs/manifest-merger-release-report.txt || true
@@ -115,6 +115,9 @@ jobs:
             done
           done
           echo "APK: $(( $(stat -c %s "$apk") / 1024 )) KB, permissions: $(grep -oE "name='[^']+'" permissions.txt | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+          # The version name titles the release (www.shimshii.com/qr-scanner shows it).
+          version=$("$tools/aapt2" dump badging "$apk" | grep -oE "versionName='[^']+'" | head -n 1 | cut -d "'" -f 2)
+          echo "VERSION_NAME=${version:-${{ github.run_number }}}" >> "$GITHUB_ENV"
 
       - name: Rename the APK
         run: |
@@ -197,7 +200,7 @@ jobs:
       - name: Write the release notes
         run: |
           {
-            echo "Development build ${{ github.run_number }} of commit ${{ github.sha }}."
+            echo "Development build ${{ github.run_number }} (version ${{ env.VERSION_NAME }}) of commit ${{ github.sha }}."
             echo
             echo "**Install:** open this page on your phone and tap \`qr-scanner-${{ github.run_number }}.apk\`, or run \`adb install -r qr-scanner-${{ github.run_number }}.apk\` on a computer. Updates: Obtainium, with pre-releases on."
             echo
@@ -209,7 +212,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: QR Scanner build ${{ github.run_number }}
+          name: QR Scanner ${{ env.VERSION_NAME }}
           target_commitish: ${{ github.sha }}
           prerelease: true
           body_path: release-notes.md

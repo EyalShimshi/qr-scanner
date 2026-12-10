@@ -44,7 +44,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +52,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +64,6 @@ import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
-import io.github.eyalshimshi.qrscanner.ui.components.confirmHaptic
 import io.github.eyalshimshi.qrscanner.ui.components.findActivity
 import io.github.eyalshimshi.qrscanner.ui.theme.LocalAnimationsEnabled
 import java.util.Locale
@@ -80,7 +77,6 @@ fun ScanScreen(
     onOpenHistory: () -> Unit,
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
     val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
     var granted by remember { mutableStateOf(hasCameraPermission(context)) }
     var blocked by remember { mutableStateOf(false) }
@@ -112,10 +108,6 @@ fun ScanScreen(
             viewModel.consumePickImage()
             launchPicker()
         }
-    }
-    val vibrate by rememberUpdatedState(settings.vibrate)
-    LaunchedEffect(viewModel) {
-        viewModel.found.collect { if (vibrate) view.confirmHaptic() }
     }
 
     val handle = remember { CameraHandle() }

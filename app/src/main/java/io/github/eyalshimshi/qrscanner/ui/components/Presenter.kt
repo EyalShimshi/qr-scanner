@@ -40,7 +40,7 @@ import java.time.LocalDate
 import java.util.Date
 import java.util.TimeZone
 
-/** One labelled detail on a result card. [ltr] values (links, codes, numbers) keep left-to-right order. */
+/** One labelled detail of a result. [ltr] values (links, codes, numbers) keep left-to-right order. */
 data class FieldRow(
     @StringRes val label: Int,
     val value: String,
@@ -52,7 +52,7 @@ data class FieldRow(
 
 data class WarningRow(@StringRes val text: Int, val arg: String? = null)
 
-/** What a result card shows for a code. */
+/** What the result screen shows for a code. */
 data class Presentation(
     val kind: ContentKind,
     @StringRes val typeLabel: Int,
@@ -67,7 +67,7 @@ data class Presentation(
     val noteArg: String? = null,
 )
 
-/** Turns parsed content into the result card's words (SPEC-02 §5.2). Plain values are never translated. */
+/** Turns parsed content into the result screen's words (SPEC-02 §5.2). Plain values are never translated. */
 object Presenter {
 
     fun icon(kind: ContentKind): ImageVector = when (kind) {

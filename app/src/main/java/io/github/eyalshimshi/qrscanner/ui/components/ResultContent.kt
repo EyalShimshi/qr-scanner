@@ -112,7 +112,7 @@ fun TypeIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp)
 }
 
 /**
- * A code's meaning and actions: shared by the result card and the details screen (SPEC-02 §5.2).
+ * A code's meaning and actions: shared by the result screen and the details screen (SPEC-02 §5.2).
  * [trailing] sits beside the title (the star); [footer] is the metadata line.
  */
 @Composable

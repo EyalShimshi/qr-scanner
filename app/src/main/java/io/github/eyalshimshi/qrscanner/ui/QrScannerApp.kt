@@ -1,6 +1,11 @@
 package io.github.eyalshimshi.qrscanner.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -27,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -67,7 +73,7 @@ import io.github.eyalshimshi.qrscanner.ui.screens.EditorScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.FullScreenCodeView
 import io.github.eyalshimshi.qrscanner.ui.screens.HistoryScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.LicensesScreen
-import io.github.eyalshimshi.qrscanner.ui.screens.ResultSheet
+import io.github.eyalshimshi.qrscanner.ui.screens.ResultScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.ScanScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.SettingsScreen
 import io.github.eyalshimshi.qrscanner.ui.theme.isDarkTheme
@@ -104,7 +110,7 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
     val showBar = !wide && currentTopLevel != null
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val sheet by viewModel.sheet.collectAsStateWithLifecycle()
+    val result by viewModel.result.collectAsStateWithLifecycle()
     val fullScreen by viewModel.fullScreen.collectAsStateWithLifecycle()
     val crashReport by viewModel.crashReport.collectAsStateWithLifecycle()
     val navRequest by viewModel.navRequest.collectAsStateWithLifecycle()
@@ -143,13 +149,31 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
         ) {
             CompositionLocalProvider(LocalBottomBarPadding provides bottomPadding) {
                 NavHost(navController = navController, startDestination = ScanRoute, modifier = Modifier.fillMaxSize()) {
-                    composable<ScanRoute> {
+                    composable<ScanRoute>(
+                        // A result replaces the camera quickly; the camera stops once it's out of view.
+                        exitTransition = {
+                            if (targetState.destination.hasRoute(ResultRoute::class)) fadeOut(tween(RESULT_EXIT_MS)) else null
+                        },
+                        popEnterTransition = {
+                            if (initialState.destination.hasRoute(ResultRoute::class)) fadeIn(tween(RESULT_ENTER_MS)) else null
+                        },
+                    ) {
                         ScanScreen(
                             viewModel = viewModel,
                             settings = settings,
                             onOpenSettings = { navController.navigate(SettingsRoute) },
                             onOpenHistory = { navController.navigateTopLevel(TOP_LEVEL[1]) },
                         )
+                    }
+                    composable<ResultRoute>(
+                        enterTransition = {
+                            fadeIn(tween(RESULT_ENTER_MS)) + slideInVertically(tween(RESULT_ENTER_MS)) { it / RESULT_SLIDE_FRACTION }
+                        },
+                        popExitTransition = {
+                            fadeOut(tween(RESULT_EXIT_MS)) + slideOutVertically(tween(RESULT_EXIT_MS)) { it / RESULT_SLIDE_FRACTION }
+                        },
+                    ) {
+                        ResultScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
                     }
                     composable<HistoryRoute> {
                         HistoryScreen(
@@ -209,9 +233,6 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
         }
     }
 
-    sheet?.let { state ->
-        ResultSheet(state = state, viewModel = viewModel)
-    }
     fullScreen?.let { code ->
         FullScreenCodeView(code = code, onClose = viewModel::closeFullScreen)
     }
@@ -222,12 +243,34 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
     LaunchedEffect(viewModel, snackbarHostState) {
         viewModel.messages.collect { message ->
             val text = if (message.args.isEmpty()) context.getString(message.text) else context.getString(message.text, *message.args.toTypedArray())
-            val result = snackbarHostState.showSnackbar(
+            val outcome = snackbarHostState.showSnackbar(
                 message = text,
                 actionLabel = message.action?.let { context.getString(it) },
                 duration = if (message.action != null) SnackbarDuration.Long else SnackbarDuration.Short,
             )
-            if (result == SnackbarResult.ActionPerformed) message.onAction?.invoke()
+            if (outcome == SnackbarResult.ActionPerformed) message.onAction?.invoke()
+        }
+    }
+
+    // The result screen follows the view model: it opens for each new result, and leaving it (Back) ends
+    // that result, which lets the camera start again. Only the live back stack is trusted here, since a
+    // navigation request may have just changed it. The shown id isn't saved: ids start over when the app
+    // restarts.
+    val resultId = result?.id
+    val onResultScreen = destination?.hasRoute(ResultRoute::class)
+    var shownResultId by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(resultId, onResultScreen) {
+        val showing = navController.currentDestination?.hasRoute(ResultRoute::class) ?: return@LaunchedEffect
+        if (resultId == null) {
+            // Ended elsewhere: a shortcut, the tile or another app started something new.
+            if (showing) navController.popBackStack()
+        } else if (showing) {
+            shownResultId = resultId
+        } else if (resultId == shownResultId) {
+            // Back from the result screen.
+            viewModel.closeResult(resultId)
+        } else {
+            navController.navigate(ResultRoute) { launchSingleTop = true }
         }
     }
 
@@ -295,7 +338,19 @@ private fun SystemBarIcons(darkIcons: Boolean) {
 
 private val NAVIGATION_BAR_HEIGHT = 80.dp
 
+private const val RESULT_ENTER_MS = 250
+private const val RESULT_EXIT_MS = 180
+
+/** The result screen slides in from this fraction of its height below. */
+private const val RESULT_SLIDE_FRACTION = 12
+
+/** The result screen never becomes part of a tab's saved state: it closes before the tab is left. */
+private fun NavHostController.closeResultScreen() {
+    if (currentDestination?.hasRoute(ResultRoute::class) == true) popBackStack()
+}
+
 private fun NavHostController.navigateTopLevel(destination: TopLevelDestination) {
+    closeResultScreen()
     navigate(destination.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
@@ -308,6 +363,7 @@ private fun NavHostController.navigateTopLevel(destination: TopLevelDestination)
  * navigation bar, it doesn't bring back the screens that were open there before.
  */
 private fun NavHostController.navigateFresh(destination: TopLevelDestination) {
+    closeResultScreen()
     clearBackStack(destination.route)
     navigate(destination.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }

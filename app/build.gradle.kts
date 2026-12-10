@@ -7,7 +7,7 @@ plugins {
 }
 
 /** Raised every round (BUILD-PLAYBOOK.md §3): development builds are 0.<minor>.<CI run number>. */
-val minorVersion = 1
+val minorVersion = 2
 
 android {
     namespace = "io.github.eyalshimshi.qrscanner"

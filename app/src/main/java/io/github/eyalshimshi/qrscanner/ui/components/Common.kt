@@ -38,11 +38,6 @@ fun Context.findActivity(): Activity? {
     return null
 }
 
-/** A firm tick when a code is found; it follows the system's touch-feedback setting. */
-fun View.confirmHaptic() {
-    performHapticFeedback(HapticFeedbackConstants.CONFIRM)
-}
-
 fun View.lightHaptic() {
     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
 }

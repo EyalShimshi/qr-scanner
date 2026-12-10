@@ -39,13 +39,14 @@
     <string name="action_scan_image_instead">סריקת תמונה במקום</string>
     <string name="action_scan_image">סריקת תמונה</string>
 
-    <!-- Result card -->
+    <!-- Result screen -->
     <plurals name="result_codes_in_image">
         <item quantity="one">קוד אחד בתמונה</item>
         <item quantity="two">שני קודים בתמונה</item>
         <item quantity="other">%1$d קודים בתמונה</item>
     </plurals>
     <string name="result_found_after">%1$s · נמצא תוך %2$s שנ׳</string>
+    <string name="action_scan_again">סריקה נוספת</string>
 
     <!-- Content types -->
     <string name="type_link">קישור</string>

@@ -4,8 +4,9 @@
 
 | Version | Content | Status |
 |---|---|---|
-| **v0.1** | Pipeline; scanning (camera and images), result card with actions for every type in SPEC-04, link safety, continuous mode, history with stars, filters, search and CSV export, creating QR templates and barcodes with the self-check, shortcuts and tile, settings, English + Hebrew | This round |
-| v0.2 (menu) | Owner feedback from the phone; pick from: B-03 auto-zoom, B-04 choose among several codes, B-07 Custom Tabs, B-11 open links right away, B-05 history import, B-02 Matter pairing code, B-06 widget, B-09 styled codes | Next |
+| v0.1 | Pipeline; scanning (camera and images), result card with actions for every type in SPEC-04, link safety, continuous mode, history with stars, filters, search and CSV export, creating QR templates and barcodes with the self-check, shortcuts and tile, settings, English + Hebrew | Done (build 5) |
+| **v0.2** | Owner feedback: results full screen with the camera off (D-25), a stronger found-code vibration (D-26); the page on www.shimshii.com (D-27) | This round |
+| v0.3 (menu) | Owner feedback from the phone; pick from: B-03 auto-zoom, B-04 choose among several codes, B-07 Custom Tabs, B-11 open links right away, B-05 history import, B-02 Matter pairing code, B-06 widget, B-09 styled codes | Next |
 | v1.0 | Polish, screenshots, fastlane metadata, developer verification, first tagged release | Later |
 
 ## 2. Spikes

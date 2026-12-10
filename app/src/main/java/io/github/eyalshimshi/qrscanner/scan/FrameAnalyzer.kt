@@ -23,7 +23,7 @@ class FrameAnalyzer(
 
     @Volatile var viewHeight: Int = 0
 
-    /** While a result card is open the analyzer skips frames, which saves battery. */
+    /** While a result is shown the analyzer skips frames, until the camera stops. */
     @Volatile var paused: Boolean = false
 
     override fun analyze(image: ImageProxy) {

@@ -52,16 +52,17 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | `create` | `Template` (what can be created), `PayloadBuilder` and `BarcodeInput` (pure), `CodeEncoder` (ZXing → `CodeMatrix`, pure JVM), `CodeImage` (Android bitmaps, PNG, self-check) |
 | `data` | `Settings` (prefs as flows), `ScanRecord`, `HistoryRepository` |
 | `actions` | `ContentActions` (which actions a content offers; pure), `Launcher` (the intents) |
-| `ui` | `MainViewModel`, `QrScannerApp` (shell, navigation), `Routes`, `theme/`, `components/`, `screens/` |
+| `ui` | `MainViewModel`, `QrScannerApp` (shell, navigation), `Routes`, `ScanHaptics`, `theme/`, `components/`, `screens/` |
 
 ## 4. The camera pipeline
 
 1. `CameraPreview` (an `AndroidView` with `PreviewView`, `COMPATIBLE` mode so it animates with Compose) gets a `LifecycleCameraController` bound to the navigation entry's lifecycle: leaving the Scan tab or the app stops the camera.
 2. Use cases: preview + image analysis only; both 16:9 (`AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY`); analysis at 1280×720 (`ResolutionStrategy`, closest higher then lower), `STRATEGY_KEEP_ONLY_LATEST`, YUV_420_888, on one background thread.
 3. `FrameAnalyzer`: computes the part of the frame visible on screen (`ViewMapping.visibleCrop`, FILL_CENTER), sets it as the image's crop rect, reads it with zxing-cpp (`tryHarder`, `tryRotate`, `tryInvert`, `tryDownscale` on, as zxing-cpp's C++ defaults; up to 4 symbols), keeps the valid results, maps their corners to view coordinates (`ViewMapping.toView`), and reports them with the frame's decode time.
-4. `ScanGate` decides what's new: normal mode shows the code nearest the center and ignores it after the card closes until it has been out of view for 1.5 s; continuous mode accepts each code once per session, at most one per 500 ms.
-5. `MainViewModel` parses the content, saves the record (if history is on), triggers feedback (haptic, beep) and shows the card or bumps the tray.
-6. While the card is open the analyzer skips frames (saves battery).
+4. `ScanGate` decides what's new: normal mode shows the code nearest the center and, after its result closes, ignores it until it has been out of view for 1.5 s of running camera (the clock restarts when the camera streams again); continuous mode accepts each code once per session, at most one per 500 ms.
+5. `MainViewModel` parses the content, saves the record (if history is on), triggers feedback (vibration, beep) and either sets the result (`MainViewModel.result`, with a new id) or bumps the tray.
+6. A new result opens `ResultRoute`, a full-screen destination above Scan: the Scan screen leaves the composition, which unbinds the camera (the camera light goes off). Back pops it; `QrScannerApp` sees the route gone and closes that result, so the Scan screen binds the camera again. Shortcuts, the tile and other apps close a shown result before they navigate, and the result screen is popped before a tab is left, so it never becomes part of a tab's saved state.
+7. Until the camera is unbound, the analyzer skips frames while a result exists.
 
 **Images:** `ImageScanner` decodes with `ImageDecoder` (software allocator, longest side ≤ 2560 px, converted to ARGB_8888 when needed), reads with every option on and up to 255 symbols, off the main thread.
 
@@ -103,7 +104,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Phone, SMS, email, maps | `ACTION_DIAL tel:`, `ACTION_SENDTO smsto:` + `sms_body`, `ACTION_SENDTO mailto:` + extras, `ACTION_VIEW geo:` |
 | Clipboard | `ClipboardManager`; passwords and OTP setups flagged `EXTRA_IS_SENSITIVE`; our own "Copied" message only below Android 13 |
 | Brightness | Full-screen code sets the window's `screenBrightness` to 1 while shown |
-| Haptics | `View.performHapticFeedback(HapticFeedbackConstants.CONFIRM)` (respects the system setting) |
+| Haptics | Found code: `ScanHaptics`, `Vibrator.vibrate(VibrationEffect.createOneShot(80 ms, 255))` (default amplitude on motors without amplitude control); Android scales it with the user's vibration settings. Star: `View.performHapticFeedback(CLOCK_TICK)` |
 | Beep | `ToneGenerator(STREAM_NOTIFICATION)` `TONE_PROP_BEEP`, off by default |
 
 ## 9. Permissions
@@ -111,7 +112,8 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Permission | Why |
 |---|---|
 | `CAMERA` | Scanning. `android.hardware.camera.any` is declared not required, so phones and Chromebooks without a camera can still scan images and create codes |
-| *(none else)* | No internet, storage, location, Wi-Fi or contacts permissions: the system and other apps do that work through intents. CI prints the APK's permissions and fails on any but `CAMERA` (the manifest removes Media3's `ACCESS_NETWORK_STATE`) |
+| `VIBRATE` | The found-code vibration (D-26). Granted at install; Android never asks the user about it |
+| *(none else)* | No internet, storage, location, Wi-Fi or contacts permissions: the system and other apps do that work through intents. CI prints the APK's permissions and fails on any but `CAMERA` and `VIBRATE` (the manifest removes Media3's `ACCESS_NETWORK_STATE`) |
 
 ## 10. Security
 

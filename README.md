@@ -5,7 +5,7 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 ## Features
 
 - **Scans everything:** QR, Micro QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN-13/8, UPC-A/E, Code 128/39/93, ITF, Codabar, DataBar and more, with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). Tap to focus, pinch to zoom, flashlight, continuous scanning.
-- **Understands what it scans,** and offers the right action without opening anything by itself:
+- **Understands what it scans,** and offers the right action without opening anything by itself. The result opens full screen, with a firm vibration, and the camera turns off until you go back:
   - Wi-Fi networks (join in one tap), contacts, calendar events, phone numbers, SMS, email, places;
   - links, with warnings about risky ones (look-alike letters, hidden addresses, shorteners, unencrypted pages) and no way to open dangerous link types;
   - authenticator setups, passkey sign-ins, Wi-Fi Easy Connect and Matter devices;
@@ -18,7 +18,7 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 
 ## Install
 
-1. Open the [latest build](https://github.com/EyalShimshi/qr-scanner/releases) on your phone and tap `qr-scanner-<number>.apk`.
+1. Open [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scanner/) on your phone and tap *Download for Android* (or get `qr-scanner-<number>.apk` from the [releases](https://github.com/EyalShimshi/qr-scanner/releases)).
 2. Allow installing from your browser when Android asks, and tap *Install anyway* if Play Protect warns about an unknown app.
 
 **Updates:** with [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/EyalShimshi/qr-scanner` and turn on *Include prereleases*.
@@ -27,7 +27,7 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 
 ## Privacy
 
-QR Scanner has no internet permission, so it can't send anything anywhere. Camera frames are analyzed in memory and dropped. The history stays in the app's private storage and is left out of backups; it leaves the phone only when you share or export it. Links and product searches open in your browser only when you tap them.
+QR Scanner has no internet permission, so it can't send anything anywhere; the camera is the only permission it asks for. Camera frames are analyzed in memory and dropped, and the camera is off while a result is shown. The history stays in the app's private storage and is left out of backups; it leaves the phone only when you share or export it. Links and product searches open in your browser only when you tap them.
 
 ## Building
 

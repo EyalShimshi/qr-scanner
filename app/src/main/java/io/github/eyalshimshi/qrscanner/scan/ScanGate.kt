@@ -4,7 +4,7 @@ package io.github.eyalshimshi.qrscanner.scan
  * Decides which codes seen by the camera are new (SPEC-03 §4). Not thread-safe: call it from one
  * thread (the analyzer's), or synchronize.
  *
- * Normal mode: a code is shown, then ignored after the card closes until it has been out of view for
+ * Normal mode: a code is shown, then ignored after its result closes until it has been out of view for
  * [repeatAfterMs]. Continuous mode: each code is accepted once per session, at most one per
  * [continuousIntervalMs].
  */
@@ -36,12 +36,20 @@ class ScanGate(
         return candidate
     }
 
-    /** The card for the shown code was closed: ignore that code until it leaves the view. */
+    /** The shown code's result was closed: ignore that code until it leaves the view. */
     fun onDismissed(now: Long) {
         val shown = showing ?: return
         suppressed = shown
         suppressedLastSeen = now
         showing = null
+    }
+
+    /**
+     * The camera started streaming again (it's off while a result is shown). A closed code must stay out
+     * of view for [repeatAfterMs] from now: the first frames are often out of focus and miss it.
+     */
+    fun onCameraStarted(now: Long) {
+        if (suppressed != null) suppressedLastSeen = now
     }
 
     /** Continuous mode: returns the first code in [keys] not yet accepted in this session, if any. */

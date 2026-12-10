@@ -48,11 +48,14 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
-/** A code shown on a result card. [saved] is false when history is off (no star, no delete). */
+/** A code shown on the result screen. [saved] is false when history is off (no star). */
 data class ShownResult(val record: ScanRecord, val content: ParsedContent, val saved: Boolean, val foundAfterMs: Long?)
 
-/** The result card: one code from the camera, or every code found in an image. */
-data class ResultSheetState(val results: List<ShownResult>, val selected: Int, val fromCamera: Boolean) {
+/**
+ * The result screen: one code from the camera, or every code found in an image. Each result gets a new
+ * [id], so closing an old one can never close a newer one.
+ */
+data class ResultState(val id: Long, val results: List<ShownResult>, val selected: Int, val fromCamera: Boolean) {
     val current: ShownResult get() = results[selected.coerceIn(0, results.lastIndex)]
 }
 
@@ -127,8 +130,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** The camera's analyzer; the Scan screen attaches it to the camera. */
     val analyzer: FrameAnalyzer by analyzerLazy
 
-    private val _sheet = MutableStateFlow<ResultSheetState?>(null)
-    val sheet: StateFlow<ResultSheetState?> = _sheet.asStateFlow()
+    /** The result being shown full screen; the camera is off while there is one. */
+    private val _result = MutableStateFlow<ResultState?>(null)
+    val result: StateFlow<ResultState?> = _result.asStateFlow()
+    private val resultIds = AtomicLong(0)
 
     /** Where the code just found is on screen: the viewfinder corners spring to it. */
     private val _codeBox = MutableStateFlow<Box?>(null)
@@ -141,9 +146,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _stats = MutableStateFlow(ScanStats())
     val stats: StateFlow<ScanStats> = _stats.asStateFlow()
 
-    /** One event per accepted code, for the haptic tick (which needs a view). */
-    private val _found = MutableSharedFlow<Long>(extraBufferCapacity = 4)
-    val found: SharedFlow<Long> = _found.asSharedFlow()
+    private val haptics = ScanHaptics(application)
 
     private val _imageBusy = MutableStateFlow(false)
     val imageBusy: StateFlow<Boolean> = _imageBusy.asStateFlow()
@@ -162,6 +165,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onCameraStreaming() {
         val now = SystemClock.elapsedRealtime()
         scanStartedAt.set(now)
+        synchronized(gate) { gate.onCameraStarted(now) }
         val ready = if (bindStartedAt > 0) now - bindStartedAt else null
         val cold = if (!coldStartMeasured) now - container.startedAt else null
         coldStartMeasured = true
@@ -171,7 +175,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Called on the analyzer thread for every frame. */
     private fun onFrame(frame: FrameResult) {
         recordDecodeTime(frame.decodeMs)
-        if (_sheet.value != null) return
+        if (_result.value != null) return
         val continuous = settings.value.continuous
         val now = SystemClock.elapsedRealtime()
         val keys = frame.detections.map { it.key }
@@ -196,7 +200,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val startedAt = scanStartedAt.get()
         val foundAfter = if (startedAt > 0) (now - startedAt).coerceAtLeast(0) else null
         val shown = record(detection, ScanSource.CAMERA, foundAfter)
-        _found.tryEmit(now)
+        if (settings.value.vibrate) haptics.success()
         if (settings.value.beep) beep()
         _stats.update { it.copy(foundAfterMs = foundAfter) }
         _codeBox.value = detection.box
@@ -205,10 +209,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             scanStartedAt.set(now)
             viewModelScope.launch {
                 delay(CONTINUOUS_FLASH_MS)
-                if (_sheet.value == null) _codeBox.value = null
+                if (_result.value == null) _codeBox.value = null
             }
         } else {
-            _sheet.value = ResultSheetState(listOf(shown), 0, fromCamera = true)
+            _result.value = ResultState(resultIds.incrementAndGet(), listOf(shown), 0, fromCamera = true)
         }
     }
 
@@ -224,12 +228,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectResult(index: Int) {
-        _sheet.update { it?.copy(selected = index) }
+        _result.update { it?.copy(selected = index) }
     }
 
-    fun dismissSheet() {
-        val state = _sheet.value ?: return
-        _sheet.value = null
+    /**
+     * Ends the result [id] (any result when null): the camera may take codes again, and the code just
+     * shown is ignored until it leaves the view.
+     */
+    fun closeResult(id: Long? = null) {
+        val state = _result.value ?: return
+        if (id != null && state.id != id) return
+        _result.value = null
         _codeBox.value = null
         val now = SystemClock.elapsedRealtime()
         if (state.fromCamera) synchronized(gate) { gate.onDismissed(now) }
@@ -245,7 +254,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun endSession() {
         _session.value = emptyList()
         synchronized(gate) { gate.reset() }
-        if (analyzerLazy.isInitialized() && _sheet.value == null) analyzer.paused = false
+        if (analyzerLazy.isInitialized() && _result.value == null) analyzer.paused = false
     }
 
     private fun beep() {
@@ -253,7 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val tone = toneGenerator ?: ToneGenerator(AudioManager.STREAM_NOTIFICATION, BEEP_VOLUME).also { toneGenerator = it }
             tone.startTone(ToneGenerator.TONE_PROP_BEEP, BEEP_MS)
         } catch (e: RuntimeException) {
-            // No audio right now; the haptic tick still tells the user.
+            // No audio right now; the vibration still tells the user.
         }
     }
 
@@ -280,7 +289,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 detections.isEmpty() -> showMessage(UiMessage(R.string.message_image_no_code))
                 else -> {
                     val results = detections.distinctBy { it.key }.map { record(it, ScanSource.IMAGE, null) }
-                    _sheet.value = ResultSheetState(results, 0, fromCamera = false)
+                    _result.value = ResultState(resultIds.incrementAndGet(), results, 0, fromCamera = false)
                 }
             }
         }
@@ -291,7 +300,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setStarred(id: Long, starred: Boolean) {
         if (id < 0) return
         history.setStarred(id, starred)
-        _sheet.update { state ->
+        _result.update { state ->
             state?.copy(results = state.results.map { if (it.record.id == id) it.copy(record = it.record.copy(starred = starred)) else it })
         }
     }
@@ -345,7 +354,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _navRequest = MutableStateFlow<NavRequest?>(null)
     val navRequest: StateFlow<NavRequest?> = _navRequest.asStateFlow()
 
+    /** Shortcuts, the tile and other apps: they start something new, so a shown result ends first. */
     fun navigate(request: NavRequest) {
+        closeResult()
         _navRequest.value = request
     }
 

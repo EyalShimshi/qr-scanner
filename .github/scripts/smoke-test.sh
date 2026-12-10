@@ -5,7 +5,8 @@
 #   - opens it from the launcher, every shortcut, the Quick Settings tile, and the share sheet;
 #   - creates a QR code from shared text and waits for its self-check ("Scans correctly": ZXing
 #     draws the code and zxing-cpp's native reader reads it back, SPEC.md D-21);
-#   - saves that code and scans the saved image through the share sheet;
+#   - saves that code and scans the saved image through the share sheet and "Open with": the result
+#     shows full screen with the camera off, and Scan again and Back return to the camera;
 #   - opens Settings, rotates the screen, goes to the home screen;
 # and fails if the app crashes or a step doesn't show what it should. Crashes are shown with the
 # original names, decoded with the build's mapping file. Steps find buttons by their English text.
@@ -104,6 +105,16 @@ check_running() {
     collect_diagnostics
     fail "QR Scanner isn't running $1" decoded.txt
   fi
+}
+
+# Whether QR Scanner has the camera open, from Android's app-ops record of the camera (it says
+# "running" while the camera is in use).
+camera_running() {
+  adb shell cmd appops get "$pkg" CAMERA 2> /dev/null | tr -d '\r' | grep -qi "running"
+}
+
+log_camera() {
+  echo "Camera $1: $(adb shell cmd appops get "$pkg" CAMERA 2> /dev/null | tr -d '\r' | tr '\n' ' ')"
 }
 
 # Whether the screen shows an element with the text or description $1.
@@ -219,13 +230,35 @@ if [ -z "$image" ]; then
 else
   open_and_expect "Open link" "after scanning the saved QR code image" \
     -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$image"
-  echo "The saved image scans"
-  adb shell input keyevent KEYCODE_BACK
-  sleep 2
+  echo "The saved image scans, and its result shows full screen"
+  sleep 3
+  log_camera "while the result shows"
+  if camera_running; then
+    collect_diagnostics
+    fail "The camera stayed on while a result was shown full screen" decoded.txt
+  fi
+  if ! tap "Scan again"; then
+    collect_diagnostics
+    fail "The result screen has no Scan again button" decoded.txt
+  fi
+  if ! wait_for "History" 20 "after Scan again"; then
+    collect_diagnostics
+    fail "Scan again didn't return to the camera" decoded.txt
+  fi
+  sleep 5
+  log_camera "back on the Scan screen"
+  if ! camera_running; then
+    warn "Couldn't confirm that the camera started again after the result closed (Android's app-ops record doesn't show it running)."
+  fi
+
   open_and_expect "Open link" "after opening the saved image with QR Scanner" \
     -a android.intent.action.VIEW -t image/png -d "content://media/external/images/media/$image"
   adb shell input keyevent KEYCODE_BACK
-  sleep 2
+  if ! wait_for "History" 20 "after Back on a result"; then
+    collect_diagnostics
+    fail "Back on a result didn't return to the camera" decoded.txt
+  fi
+  echo "Scan again and Back both return to the camera"
 fi
 
 echo "Opening the launcher shortcuts"
@@ -270,5 +303,5 @@ adb shell input keyevent KEYCODE_HOME
 sleep 5
 check_no_crash "in the background"
 
-echo "Smoke test passed: QR Scanner opened from every entry point, created a QR code that scans correctly, and scanned it from an image."
-echo "Smoke test passed: opened from every entry point, created a QR code that scans correctly, and scanned it from an image." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "Smoke test passed: QR Scanner opened from every entry point, created a QR code that scans correctly, scanned it from an image with the camera off while the result showed, and returned to the camera."
+echo "Smoke test passed: opened from every entry point, created a QR code that scans correctly, scanned it from an image (camera off while the result showed), and returned to the camera." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"

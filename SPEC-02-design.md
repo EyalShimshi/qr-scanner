@@ -5,7 +5,7 @@ The look follows [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) (Material 3, calm,
 ## 1. Principles for a scanner
 
 1. **The camera is the home.** The app opens on a live viewfinder; scanning needs zero taps.
-2. **Feedback you can feel.** A confirm haptic, the viewfinder snapping onto the code, a card that springs up. Every press reacts at once.
+2. **Feedback you can feel.** A firm vibration, the viewfinder snapping onto the code, the result sliding in. Every press reacts at once.
 3. **See before you act.** A code is a stranger's message: show what it is and where it goes, then offer the action.
 4. **One obvious action.** Each content type has a primary action; the rest are secondary.
 5. **Quiet chrome over the camera.** Translucent tonal buttons; no clutter over the picture.
@@ -14,7 +14,7 @@ The look follows [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) (Material 3, calm,
 
 - **Colors:** dynamic (wallpaper) colors on Android 12+, otherwise the accent pick (default `#6750A4`), generated with DESIGN-PHILOSOPHY §2.2 (Shidur's `SeedScheme`). Theme: System · Light · Dark, plus Pure black. Over the camera, controls use `surfaceContainerHigh` at 80% with `onSurface` icons, so they read on any picture.
 - **Type:** Roboto, the M3 scale; tabular figures for timings and counts.
-- **Shapes:** result card 28 dp top corners (sheet); content-type icon in a squircle (28% corners); grouped settings 24/4 dp, 2 dp gaps; code preview on a white 20 dp card; viewfinder corners 28 dp radius.
+- **Shapes:** content-type icon in a squircle (28% corners); grouped settings 24/4 dp, 2 dp gaps; code preview on a white 20 dp card; viewfinder corners 28 dp radius.
 - **Icons:** Material Icons Round, bundled as vectors (Apache-2.0, `AppIcons.kt`); outlined for unselected tabs.
 - **Content-type identity:** every type has an icon and a short name (Link, Wi-Fi, Contact…); the icon sits in a `secondaryContainer` squircle, the "artwork" of this app.
 
@@ -24,14 +24,15 @@ The look follows [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) (Material 3, calm,
 flowchart TD
     Launch([Launcher icon / Quick Settings tile]) --> Scan
     Shortcuts([Launcher shortcuts]) --> ScanImage[Photo picker] & History & Create
-    ShareImage([Share / Open with: image]) --> ImageResult[Result card: codes in the image]
+    ShareImage([Share / Open with: image]) --> ImageResult[Result screen: codes in the image]
     ShareText([Share: text or link]) --> Editor
     subgraph Tabs[Bottom navigation]
       Scan[Scan]
       History[History]
       Create[Create]
     end
-    Scan -->|code found| Card[Result card] -->|action| Apps([Browser, Wi-Fi dialog, Contacts, Calendar…])
+    Scan -->|code found: camera off| Card[Result screen] -->|action| Apps([Browser, Wi-Fi dialog, Contacts, Calendar…])
+    Card -->|Back / Scan again: camera on| Scan
     Scan -->|continuous| Tray[Session tray] --> SessionList[Session list] --> Detail
     Scan --> ScanImage --> ImageResult
     History --> Detail[Details] --> FullScreen[Full-screen code]
@@ -44,7 +45,7 @@ flowchart TD
 
 - **Bottom navigation** (compact widths): Scan · History · Create, with labels; a **navigation rail** at 600 dp and wider. Settings is a gear icon at the top end of each tab.
 - **Edge to edge.** The camera runs under the status bar; lists scroll under the navigation bar.
-- **Back:** predictive back everywhere (`enableOnBackInvokedCallback`); the result card closes first, then the editor, then the tab returns to Scan.
+- **Back:** predictive back everywhere (`enableOnBackInvokedCallback`); the result screen and the editor close first, then the tab returns to Scan.
 - **Tabs keep their place:** switching tabs in the navigation bar brings back the screen that was open there. Launcher shortcuts, the tile and content shared from other apps open their tab at its first screen.
 - **Rotation and large screens:** the camera keeps working in landscape; lists cap their width at 640 dp.
 
@@ -74,10 +75,11 @@ flowchart TD
 - **No permission:** a centered card: camera icon, "Scan with your camera", "QR Scanner reads codes with the camera. Nothing leaves your phone.", *Allow camera* (or *Open settings*), *Scan an image instead*.
 - **No camera:** the same card without the camera buttons.
 
-### 5.2 Result card (bottom sheet)
+### 5.2 Result screen (full screen)
 
 ```
 ┌────────────────────────────────┐
+│ ←                          ☆  │  back to the camera · star
 │ ╭──╮ Wi-Fi network             │  type (icon squircle + name)
 │ ╰──╯ HomeNet                   │  main value, large
 │  Security   WPA/WPA2           │  details
@@ -85,11 +87,17 @@ flowchart TD
 │ ┌────────────────────────────┐ │
 │ │       Join network         │ │  primary action (filled)
 │ └────────────────────────────┘ │
-│ (Copy password) (Copy) (Share) │  secondary actions (tonal)
+│ (Copy password) (Share)        │  secondary actions (tonal)
 │  QR code · found in 0.4 s      │  metadata
+│                                │
+│ ┌────────────────────────────┐ │
+│ │  ⌗  Scan again             │ │  outlined, at the bottom
+│ └────────────────────────────┘ │
 └────────────────────────────────┘
 ```
 
+- **The camera is off** while a result shows (its light goes out); Back or *Scan again* turns it on, and the code just read is ignored until it has been out of view for 1.5 s.
+- It slides in over the camera in 250 ms (fade and a short rise); Back reverses it, following the predictive back gesture.
 - **Links:** host in `titleLarge`, full link below in `bodyMedium` (LTR, selectable); warnings as `errorContainer` rows with an icon and one line ("Shortened link: the real address is hidden"). Primary: *Open link*.
 - **Several codes in an image:** chips above the content ("1 of 3") to switch.
 - **Blocked link types:** no open action; a warning row says why.
@@ -167,7 +175,7 @@ Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpap
 | Camera starting | Black with the viewfinder corners; no spinner |
 | No permission / no camera | Card (§5.1) |
 | Scanning | Hint pill "Point at a code" |
-| Code found | Corners spring to it; card slides up |
+| Code found | A strong vibration; the result screen slides in and the camera turns off |
 | Image without codes | Snackbar "No code found in that image. Try a sharper or closer picture." |
 | Image can't be read | Snackbar "Can't open that image." |
 | Action with no app | Snackbar "No app on this phone can do that." |
@@ -179,8 +187,8 @@ Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpap
 
 | Moment | Treatment |
 |---|---|
-| Code found | `CONFIRM` haptic; corners spring (damping 0.6, medium-low stiffness) to the code's box; card slides up |
-| Card closed | Corners spring back to the viewfinder |
+| Code found | One 80 ms vibration at full strength (much firmer than a touch tick); corners spring (damping 0.6, medium-low stiffness) to the code's box; the result screen fades in and rises (250 ms) |
+| Result closed | The result fades and drops (180 ms); the camera starts again behind the viewfinder corners |
 | Tap to focus | A ring shrinks from 72 to 56 dp and fades |
 | Continuous mode adds a code | Tray count bumps with a small scale spring |
 | Star | Star fills with a pop and a light haptic |
@@ -203,6 +211,6 @@ Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpap
 ## 10. Accessibility
 
 - Every icon button has a label ("Turn on flashlight", "Scan an image").
-- The result card's title is a polite live region, so TalkBack reads the result.
+- The result's title is a polite live region, so TalkBack reads the result.
 - History rows read as one sentence: "Wi-Fi, HomeNet, 11:58, starred".
 - Targets at least 48 dp; 200% text wraps; the code preview has a description ("QR code for: …").

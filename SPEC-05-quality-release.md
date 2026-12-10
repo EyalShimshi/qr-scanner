@@ -6,14 +6,14 @@
 |---|---|---|
 | Unit (JVM) | Every parser (Wi-Fi escapes, vCard folding and QP, MECARD, BIZCARD, events and time zones, mailto/MATMSG, SMS forms, geo, otpauth, EPC, Swiss, UPI, EMVCo/Pix with the BCB test vector and CRC, crypto, FIDO, DPP, Matter, HC1, BCBP, AAMVA, GS1 HRI and raw, product codes, ISBN/ISSN, UPC-E); `UrlSafety`; `PayloadBuilder` (and build → parse round trips); `BarcodeInput`; `CodeEncoder` → ZXing reader round trips for every writable format, including Hebrew in 2D codes; `ViewMapping`; `ScanGate`; history JSON (unknown fields, defaults); CSV quoting | `app/src/test` |
 | Resources | Every English string has a Hebrew translation with the same placeholders | `StringsTest` |
-| Launch (emulator) | The shrunk release APK installs over the previous build and fresh; opens from the launcher, every shortcut action, the tile and the share sheet; survives rotation; creates a code from shared text and checks it ("Scans correctly"), saves it and scans the saved image (share and "Open with"); opens Settings; fails on a crash | `.github/scripts/smoke-test.sh` |
+| Launch (emulator) | The shrunk release APK installs over the previous build and fresh; opens from the launcher, every shortcut action, the tile and the share sheet; survives rotation; creates a code from shared text and checks it ("Scans correctly"), saves it and scans the saved image (share and "Open with"); the result shows full screen with the camera off (Android's app-ops record), and *Scan again* and Back return to the camera; opens Settings; fails on a crash | `.github/scripts/smoke-test.sh` |
 | Manual (owner) | Real camera, real codes: the round summary's checklist | Phone |
 
 ## 2. Static checks
 
 - R8 full mode on release builds; missing rules are printed in the build summary.
 - Before every push (BUILD-PLAYBOOK Appendix D): XML well-formedness, apostrophes in strings, git status.
-- CI prints the APK's permissions and **fails on any permission but the camera** (D-03; libraries can add them: Media3, pulled in by CameraX, adds `ACCESS_NETWORK_STATE`, which the manifest removes), and checks the 16 KB alignment of native libraries.
+- CI prints the APK's permissions and **fails on any permission but the camera and vibration** (D-03, D-26; libraries can add them: Media3, pulled in by CameraX, adds `ACCESS_NETWORK_STATE`, which the manifest removes), and checks the 16 KB alignment of native libraries.
 
 ## 3. CI/CD
 

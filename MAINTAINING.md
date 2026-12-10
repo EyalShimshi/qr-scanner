@@ -7,9 +7,9 @@ Notes for the owner and future maintainers: how builds are made and released, th
 Nothing is compiled on a computer: every push to `main` runs **Actions → Build APK** ([build.yml](.github/workflows/build.yml)), which:
 
 1. builds the shrunk release APK, and writes any compile errors to the run's **Summary** page in a box to copy;
-2. checks the APK: the camera must be its only permission (a library can add others; CI names them), and its native code must be aligned for 16 KB memory pages;
+2. checks the APK: the camera and vibration must be its only permissions (a library can add others; CI names them), and its native code must be aligned for 16 KB memory pages;
 3. runs the unit tests (failures also go to the Summary);
-4. opens the APK on an Android 14 emulator ([smoke-test.sh](.github/scripts/smoke-test.sh)): over the newest published build and fresh, from every entry point; it creates a QR code from shared text, waits for *Scans correctly*, saves the code and scans the saved image. If anything crashes or doesn't show, the run fails and keeps a screenshot, the screen's text and the log as an artifact;
+4. opens the APK on an Android 14 emulator ([smoke-test.sh](.github/scripts/smoke-test.sh)): over the newest published build and fresh, from every entry point; it creates a QR code from shared text, waits for *Scans correctly*, saves the code and scans the saved image, checks that the camera is off while the result shows, and returns with *Scan again* and Back. If anything crashes or doesn't show, the run fails and keeps a screenshot, the screen's text and the log as an artifact;
 5. only then publishes a pre-release `build-<run>` with `qr-scanner-<run>.apk`, `mapping-<run>.zip`, and [.github/release-notes.md](.github/release-notes.md) as its notes.
 
 Pushes that change only Markdown files don't start a build. To build anyway: **Actions → Build APK → Run workflow**.
@@ -36,6 +36,14 @@ Without the secrets (in a fork, for example), builds are signed with a throwaway
 
 **Developer verification:** from 2027 Google requires apps installed outside Google Play on certified phones to be registered. Before sharing widely, register the package `io.github.eyalshimshi.qrscanner` and the key's SHA-256 fingerprint in the [Android Developer Console](https://developer.android.com/developer-verification/guides/open-source-app-registration). The key workflow prints the fingerprint in its log. Installs with `adb` are exempt.
 
+## The website
+
+The app's page is [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scanner/), and the homepage has a QR Scanner card. Both live in the site's repository, [EyalShimshi.github.io](https://github.com/EyalShimshi/EyalShimshi.github.io) (GitHub Pages; the DNS for shimshii.com is on Cloudflare):
+
+- `qr-scanner/`: `index.html` (every text in Hebrew and English), `style.css` (the app's dark Material colors), `app.js` (language, the top bar, and the download button) and `icon.svg` (the launcher icon);
+- `index.html` and `css/style.css` at the root: the homepage card (class `qr`).
+
+A new build needs no change there: `app.js` asks GitHub for the newest `build-N` release with `qr-scanner-N.apk` and points the download button at it, with the version from the release's title (`QR Scanner 0.2.N`). If GitHub doesn't answer (offline, or its limit of 60 requests an hour), the button opens the Releases page. Change the page when the app's features or install steps change, and keep the certificate fingerprint in its FAQ in step with the signing key.
 ## Crash reports
 
 Release builds are shrunk and obfuscated, so stack traces name classes like `a.b.c`.
@@ -50,7 +58,7 @@ Release builds are shrunk and obfuscated, so stack traces name classes like `a.b
 - Every user-visible string goes in [values/strings.xml](app/src/main/res/values/strings.xml) **and** [values-iw/strings.xml](app/src/main/res/values-iw/strings.xml) (Hebrew, gender-neutral), with the same placeholders; `StringsTest` checks this.
 - New code types: a parser in `content/`, its place in `ContentParser`'s detection order (SPEC-04 §2), a presentation in `ui/components/Presenter.kt`, actions in `actions/ContentActions.kt`, and unit tests with real examples.
 - Icons: [AppIcons.kt](app/src/main/java/io/github/eyalshimshi/qrscanner/ui/components/AppIcons.kt) holds Material icon paths, so the app doesn't need the large icons library.
-- Never add a permission other than the camera (SPEC.md D-03); CI fails the build if a library adds one. Media3, which CameraX pulls in, adds `ACCESS_NETWORK_STATE`; the manifest removes it.
+- Never add a permission other than the camera and vibration (SPEC.md D-03, D-26); CI fails the build if a library adds one. Media3, which CameraX pulls in, adds `ACCESS_NETWORK_STATE`; the manifest removes it.
 
 **Quick checks before pushing** (BUILD-PLAYBOOK Appendix D, PowerShell, in the repository folder):
 

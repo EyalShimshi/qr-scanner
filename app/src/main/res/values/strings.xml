@@ -40,12 +40,13 @@
     <string name="action_scan_image_instead">Scan an image instead</string>
     <string name="action_scan_image">Scan an image</string>
 
-    <!-- Result card -->
+    <!-- Result screen -->
     <plurals name="result_codes_in_image">
         <item quantity="one">%1$d code in this image</item>
         <item quantity="other">%1$d codes in this image</item>
     </plurals>
     <string name="result_found_after">%1$s · found in %2$s s</string>
+    <string name="action_scan_again">Scan again</string>
 
     <!-- Content types -->
     <string name="type_link">Link</string>

@@ -43,6 +43,22 @@ class ScanGateTest {
     }
 
     @Test
+    fun aClosedCodeWaitsForTheCameraToStartAgain() {
+        val gate = ScanGate(repeatAfterMs = 1_500)
+        gate.onFrame(listOf("a"), 0)
+        gate.onDismissed(1_000)
+        // The camera was off while the result showed; it takes 2 s to stream, and its first frames
+        // are out of focus. The code is still in front of it.
+        gate.onCameraStarted(3_000)
+        assertNull(gate.onFrame(emptyList(), 3_100))
+        assertNull(gate.onFrame(listOf("a"), 3_600))
+        // Pointed away for 1.5 s while the camera runs: the code counts as new again.
+        assertNull(gate.onFrame(emptyList(), 4_000))
+        assertNull(gate.onFrame(emptyList(), 5_200))
+        assertEquals("a", gate.onFrame(listOf("a"), 5_300))
+    }
+
+    @Test
     fun continuousModeTakesEachCodeOnce() {
         val gate = ScanGate(continuousIntervalMs = 500)
         assertEquals("a", gate.onContinuousFrame(listOf("a"), 0))

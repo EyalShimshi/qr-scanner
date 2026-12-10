@@ -16,7 +16,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | Pixel Camera, Google Lens, the "Scan QR code" Quick Settings tile | Built in, no install | Google services; no history; no generator; not on every phone |
 | ZXing "Barcode Scanner" | The original | Deprecated; doesn't work on Android 14 |
 
-**What QR Scanner adds:** Binary Eye's reading power and privacy with DESIGN-PHILOSOPHY's calm Material 3 look, a safe result card instead of auto-open, every common content type explained in plain words, a generator with templates that checks its own output, and no internet permission at all.
+**What QR Scanner adds:** Binary Eye's reading power and privacy with DESIGN-PHILOSOPHY's calm Material 3 look, a safe result screen instead of auto-open, every common content type explained in plain words, a generator with templates that checks its own output, and no internet permission at all.
 
 ## 3. Goals and non-goals
 
@@ -58,12 +58,12 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
 | F-01 | **Live camera scanning, every format** | P0 | Opens on Scan. Reads QR (Model 1/2), Micro QR, rMQR, Aztec, Data Matrix, PDF417 (incl. Micro/Compact), MaxiCode, EAN-8/13 (+2/+5 add-ons ignored), UPC-A/E, Code 39/93/128, Codabar, ITF, DataBar (all), DX Film Edge, Telepen; light-on-dark and sideways codes |
-| F-02 | **Instant feedback** | P0 | On a new code: a confirm haptic (system setting respected), an optional beep, the viewfinder corners spring onto the code, the result card slides up. Feedback within 100 ms of the decode |
-| F-03 | **Result card** | P0 | Type icon and name, the main value, details, one primary action and *Copy* / *Share*; nothing opens until tapped. Closing it resumes scanning; the same code isn't shown again until it has left the view for a moment |
+| F-02 | **Instant feedback** | P0 | On a new code: a strong 80 ms vibration (the *Vibrate* setting and the system's vibration settings respected), an optional beep, the viewfinder corners spring onto the code, the result screen slides in. Feedback within 100 ms of the decode |
+| F-03 | **Result screen** | P0 | Full screen: type icon and name, the main value, details, one primary action and *Copy* / *Share*; nothing opens until tapped. The camera is off while it shows. Back or *Scan again* returns to the camera; the same code isn't shown again until it has left the view for a moment |
 | F-04 | **Camera controls** | P0 | Flashlight (hidden without a flash); pinch to zoom with a zoom chip that resets to 1×; tap to focus with a ring |
 | F-05 | **Camera permission** | P0 | Asked once on first open. If refused: a card explaining why, with *Allow camera*, *Open settings* when blocked, and *Scan an image*. Phones without a camera get the card without the camera buttons |
 | F-06 | **Scan from an image** | P0 | *Scan an image* opens the photo picker (no storage permission). *Share* and *Open with* from other apps work. All codes in the image are listed; "No code found" otherwise |
-| F-07 | **Continuous mode** | P0 | A toggle on the Scan screen. Each new code: haptic, optional beep, saved to history, counted in a tray with the latest one's title. Repeats within the session are ignored. The tray opens the session's list |
+| F-07 | **Continuous mode** | P0 | A toggle on the Scan screen. Each new code: vibration, optional beep, saved to history, counted in a tray with the latest one's title. Repeats within the session are ignored. The tray opens the session's list |
 
 ### Content and actions
 
@@ -80,7 +80,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 |---|---|---|---|
 | F-20 | **History** | P0 | Every scan saved (when on), newest first, grouped by day; search; tap for details; delete with *Undo*; *Clear history* with *Undo*; off switch in Settings. Rescanning the same code within a minute updates the existing entry |
 | F-21 | **Stars and filters** | P0 | Star from the row or the details. Filter chips: Starred, Links, Wi-Fi, Contacts, Products, Payments, Text, Created |
-| F-22 | **Details** | P0 | The code drawn again (when it can be created), the result card's content and actions, raw text, format, date, source; *Show full screen* |
+| F-22 | **Details** | P0 | The code drawn again (when it can be created), the result screen's content and actions, raw text, format, date, source; *Show full screen* |
 | F-23 | **Export** | P0 | *Export as CSV* shares the shown entries as a CSV file |
 
 ### Create
@@ -108,7 +108,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | ID | Requirement | Target |
 |---|---|---|
 | N-01 | Speed | Camera preview within 1 s of opening on a mid-range phone; at least 10 decoded frames per second; feedback within 100 ms of a decode |
-| N-02 | Privacy | `CAMERA` is the only permission; no `INTERNET` (CI checks the APK); no analytics; history excluded from backups |
+| N-02 | Privacy | `CAMERA` is the only permission the app asks for (plus `VIBRATE`, granted at install); no `INTERNET` (CI checks the APK); no analytics; history excluded from backups |
 | N-03 | Size | APK at most 12 MB (3 ABIs: arm64-v8a, armeabi-v7a, x86_64) |
 | N-04 | Inclusive | DESIGN-PHILOSOPHY §13: light/dark/pure black, RTL (Hebrew), 200% text, screen readers, reduced motion |
 | N-05 | Reliability | Every build opens on an emulator before it's published; parsers and generators covered by unit tests |

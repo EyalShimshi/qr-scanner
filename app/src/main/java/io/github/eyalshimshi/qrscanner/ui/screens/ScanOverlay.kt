@@ -54,8 +54,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Four rounded corners marking where to aim. When a code is found they spring onto it; when the
- * card closes they spring back (SPEC-02 §7). Also draws the tap-to-focus ring.
+ * Four rounded corners marking where to aim. When a code is found they spring onto it; when its
+ * result closes they start from the middle again (SPEC-02 §7). Also draws the tap-to-focus ring.
  */
 @Composable
 fun Viewfinder(codeBox: CodeBox?, handle: CameraHandle, bottomPadding: Dp, modifier: Modifier = Modifier) {
