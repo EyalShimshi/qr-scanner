@@ -234,15 +234,15 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
     LaunchedEffect(navRequest) {
         val request = navRequest ?: return@LaunchedEffect
         when (request) {
-            NavRequest.Scan -> navController.navigateTopLevel(TOP_LEVEL[0])
+            NavRequest.Scan -> navController.navigateFresh(TOP_LEVEL[0])
             NavRequest.PickImage -> {
-                navController.navigateTopLevel(TOP_LEVEL[0])
+                navController.navigateFresh(TOP_LEVEL[0])
                 viewModel.requestPickImage()
             }
-            NavRequest.History -> navController.navigateTopLevel(TOP_LEVEL[1])
-            NavRequest.Create -> navController.navigateTopLevel(TOP_LEVEL[2])
+            NavRequest.History -> navController.navigateFresh(TOP_LEVEL[1])
+            NavRequest.Create -> navController.navigateFresh(TOP_LEVEL[2])
             is NavRequest.Editor -> {
-                navController.navigateTopLevel(TOP_LEVEL[2])
+                navController.navigateFresh(TOP_LEVEL[2])
                 navController.navigate(EditorRoute(request.template.name))
             }
         }
@@ -300,5 +300,17 @@ private fun NavHostController.navigateTopLevel(destination: TopLevelDestination)
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * Opens a tab at its first screen, as shortcuts, the tile and other apps expect: unlike a tap on the
+ * navigation bar, it doesn't bring back the screens that were open there before.
+ */
+private fun NavHostController.navigateFresh(destination: TopLevelDestination) {
+    clearBackStack(destination.route)
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
     }
 }
