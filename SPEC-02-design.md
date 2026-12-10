@@ -45,6 +45,7 @@ flowchart TD
 - **Bottom navigation** (compact widths): Scan · History · Create, with labels; a **navigation rail** at 600 dp and wider. Settings is a gear icon at the top end of each tab.
 - **Edge to edge.** The camera runs under the status bar; lists scroll under the navigation bar.
 - **Back:** predictive back everywhere (`enableOnBackInvokedCallback`); the result card closes first, then the editor, then the tab returns to Scan.
+- **Tabs keep their place:** switching tabs in the navigation bar brings back the screen that was open there. Launcher shortcuts, the tile and content shared from other apps open their tab at its first screen.
 - **Rotation and large screens:** the camera keeps working in landscape; lists cap their width at 640 dp.
 
 ## 5. Screens
