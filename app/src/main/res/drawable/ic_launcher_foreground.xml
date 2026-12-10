@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scanner brackets around a small QR code, white on the purple background. Also the monochrome
+     (themed) icon and the Android 12+ splash icon. Everything stays inside the 66 dp safe circle. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M32,41V36A4,4 0,0 1,36 32H41 M67,32H72A4,4 0,0 1,76 36V41 M76,67V72A4,4 0,0 1,72 76H67 M41,76H36A4,4 0,0 1,32 72V67"
+        android:strokeWidth="3.5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M39,39h14v14h-14z M41,41h10v10h-10z M43,43h6v6h-6z M55,39h14v14h-14z M57,41h10v10h-10z M59,43h6v6h-6z M39,55h14v14h-14z M41,57h10v10h-10z M43,59h6v6h-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M55,55h4v4h-4z M65,55h4v4h-4z M60,60h4v4h-4z M55,65h4v4h-4z M65,65h4v4h-4z" />
+</vector>

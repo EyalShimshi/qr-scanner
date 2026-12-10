@@ -1,0 +1,355 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package io.github.eyalshimshi.qrscanner.ui.screens
+
+import android.app.StatusBarManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.eyalshimshi.qrscanner.BuildConfig
+import io.github.eyalshimshi.qrscanner.R
+import io.github.eyalshimshi.qrscanner.ScanTileService
+import io.github.eyalshimshi.qrscanner.actions.ContentAction
+import io.github.eyalshimshi.qrscanner.actions.OpenLabel
+import io.github.eyalshimshi.qrscanner.data.AppSettings
+import io.github.eyalshimshi.qrscanner.data.ThemeMode
+import io.github.eyalshimshi.qrscanner.ui.LICENSE_URL
+import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
+import io.github.eyalshimshi.qrscanner.ui.MainViewModel
+import io.github.eyalshimshi.qrscanner.ui.REPOSITORY_URL
+import io.github.eyalshimshi.qrscanner.ui.UiMessage
+import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
+import io.github.eyalshimshi.qrscanner.ui.components.GroupShapes
+import io.github.eyalshimshi.qrscanner.ui.components.formatSeconds
+import io.github.eyalshimshi.qrscanner.ui.reportProblemUrl
+import io.github.eyalshimshi.qrscanner.ui.theme.ACCENT_PRESETS
+import io.github.eyalshimshi.qrscanner.ui.theme.dynamicColorAvailable
+
+/** Settings, grouped by intent (DESIGN-PHILOSOPHY §8, SPEC-02 §5.7). */
+@Composable
+fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -> Unit, onOpenLicenses: () -> Unit) {
+    val context = LocalContext.current
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val repository = viewModel.settingsRepository
+    val openLink: (String) -> Unit = { url -> runAction(context, viewModel, ContentAction.Open(url, OpenLabel.LINK, browsable = true)) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        BackTopBar(title = stringResource(R.string.settings_title), onBack = onBack)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = LocalBottomBarPadding.current + 24.dp),
+        ) {
+            SettingsGroup(R.string.settings_colors) {
+                ThemeModeCard(selected = settings.themeMode, onSelect = repository::setThemeMode)
+                if (dynamicColorAvailable) {
+                    SwitchRow(R.string.settings_dynamic_color, R.string.settings_dynamic_color_summary, settings.dynamicColor, repository::setDynamicColor)
+                }
+                AccentCard(
+                    selected = if (settings.dynamicColor && dynamicColorAvailable) null else settings.accentColor ?: ACCENT_PRESETS.first(),
+                    onSelect = { repository.setAccentColor(it) },
+                )
+                SwitchRow(R.string.settings_pure_black, R.string.settings_pure_black_summary, settings.pureBlack, repository::setPureBlack)
+            }
+            SettingsGroup(R.string.settings_interface) {
+                SwitchRow(R.string.settings_animations, R.string.settings_animations_summary, settings.animations, repository::setAnimations)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ClickRow(stringResource(R.string.settings_language), stringResource(R.string.settings_language_summary)) {
+                        val intent = Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        runCatching { context.startActivity(intent) }
+                    }
+                    ClickRow(stringResource(R.string.settings_add_tile), stringResource(R.string.settings_add_tile_summary)) {
+                        requestAddTile(context, viewModel)
+                    }
+                }
+            }
+            SettingsGroup(R.string.settings_scanning) {
+                SwitchRow(R.string.settings_vibrate, R.string.settings_vibrate_summary, settings.vibrate, repository::setVibrate)
+                SwitchRow(R.string.settings_beep, R.string.settings_beep_summary, settings.beep, repository::setBeep)
+                SwitchRow(R.string.settings_continuous, R.string.settings_continuous_summary, settings.continuous, viewModel::setContinuous)
+            }
+            SettingsGroup(R.string.settings_history) {
+                SwitchRow(R.string.settings_save_history, R.string.settings_save_history_summary, settings.saveHistory, repository::setSaveHistory)
+                ClickRow(stringResource(R.string.action_clear_history), stringResource(R.string.settings_clear_history_summary)) {
+                    viewModel.clearHistory()
+                }
+            }
+            SettingsGroup(R.string.settings_performance) {
+                InfoRow(stringResource(R.string.perf_cold_start), seconds(stats.coldStartMs))
+                InfoRow(stringResource(R.string.perf_camera_ready), seconds(stats.cameraReadyMs))
+                InfoRow(stringResource(R.string.perf_decode), stats.decodeMs?.let { stringResource(R.string.value_milliseconds, it.toInt()) } ?: stringResource(R.string.value_not_measured))
+                InfoRow(stringResource(R.string.perf_found_after), seconds(stats.foundAfterMs))
+            }
+            SettingsGroup(R.string.settings_about) {
+                InfoRow(stringResource(R.string.about_version), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                ClickRow(stringResource(R.string.about_source), REPOSITORY_URL) { openLink(REPOSITORY_URL) }
+                ClickRow(stringResource(R.string.about_report), stringResource(R.string.about_report_summary)) { openLink(reportProblemUrl()) }
+                ClickRow(stringResource(R.string.about_license), stringResource(R.string.about_license_summary)) { openLink(LICENSE_URL) }
+                ClickRow(stringResource(R.string.about_licenses), stringResource(R.string.about_licenses_summary), onOpenLicenses)
+            }
+            Spacer(Modifier.height(16.dp))
+            listOf(R.string.about_privacy, R.string.about_trademark).forEach { line ->
+                Text(
+                    text = stringResource(line),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun seconds(millis: Long?): String =
+    if (millis == null) stringResource(R.string.value_not_measured) else stringResource(R.string.value_seconds, formatSeconds(millis))
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private fun requestAddTile(context: Context, viewModel: MainViewModel) {
+    val manager = context.getSystemService(StatusBarManager::class.java) ?: return
+    manager.requestAddTileService(
+        ComponentName(context, ScanTileService::class.java),
+        context.getString(R.string.tile_label),
+        android.graphics.drawable.Icon.createWithResource(context, R.drawable.ic_tile_scan),
+        context.mainExecutor,
+    ) { result ->
+        val message = when (result) {
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> R.string.message_tile_added
+            StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> R.string.message_tile_already_added
+            else -> null
+        }
+        if (message != null) viewModel.showMessage(UiMessage(message))
+    }
+}
+
+/** A titled group of cards: large outer corners, small corners between its items. */
+@Composable
+private fun SettingsGroup(@StringRes title: Int, content: @Composable ColumnScope.() -> Unit) {
+    Text(
+        text = stringResource(title),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 8.dp),
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(GroupShapes.Outer)),
+        verticalArrangement = Arrangement.spacedBy(GroupShapes.Gap),
+        content = content,
+    )
+}
+
+@Composable
+private fun GroupCard(content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(GroupShapes.Inner),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        content = content,
+    )
+}
+
+@Composable
+private fun SwitchRow(@StringRes title: Int, @StringRes summary: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    GroupCard {
+        ListItem(
+            headlineContent = { Text(stringResource(title)) },
+            supportingContent = { Text(stringResource(summary)) },
+            trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.toggleable(value = checked, onValueChange = onChange, role = Role.Switch),
+        )
+    }
+}
+
+@Composable
+private fun ClickRow(title: String, summary: String?, onClick: () -> Unit) {
+    GroupCard {
+        ListItem(
+            headlineContent = { Text(title) },
+            supportingContent = if (summary != null) {
+                { Text(summary) }
+            } else {
+                null
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = Modifier.selectable(selected = false, onClick = onClick, role = Role.Button),
+        )
+    }
+}
+
+@Composable
+private fun InfoRow(title: String, value: String) {
+    GroupCard {
+        ListItem(
+            headlineContent = { Text(title) },
+            trailingContent = {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Ltr),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
+    }
+}
+
+@Composable
+private fun ThemeModeCard(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    GroupCard {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(12.dp))
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                ThemeMode.entries.forEachIndexed { index, mode ->
+                    SegmentedButton(
+                        selected = selected == mode,
+                        onClick = { onSelect(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
+                    ) {
+                        Text(
+                            stringResource(
+                                when (mode) {
+                                    ThemeMode.SYSTEM -> R.string.theme_system
+                                    ThemeMode.LIGHT -> R.string.theme_light
+                                    ThemeMode.DARK -> R.string.theme_dark
+                                },
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Accent color swatches; [selected] is null while wallpaper colors are in use. */
+@Composable
+private fun AccentCard(selected: Int?, onSelect: (Int) -> Unit) {
+    GroupCard {
+        Column(modifier = Modifier.padding(vertical = 16.dp)) {
+            Text(
+                text = stringResource(R.string.settings_accent),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Text(
+                text = stringResource(if (dynamicColorAvailable) R.string.settings_accent_summary else R.string.settings_accent_summary_no_dynamic),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ACCENT_PRESETS.forEachIndexed { index, color ->
+                    AccentSwatch(
+                        color = Color(color),
+                        selected = selected == color,
+                        label = stringResource(R.string.accent_option, index + 1),
+                        onClick = { onSelect(color) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccentSwatch(color: Color, selected: Boolean, label: String, onClick: () -> Unit) {
+    val ring = if (selected) {
+        Modifier
+            .border(width = 3.dp, color = MaterialTheme.colorScheme.onSurface, shape = CircleShape)
+            .padding(6.dp)
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label }
+            .then(ring)
+            .clip(CircleShape)
+            .background(color),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) {
+            Icon(
+                imageVector = AppIcons.Check,
+                contentDescription = null,
+                tint = if (color.luminance() > 0.5f) Color.Black else Color.White,
+            )
+        }
+    }
+}
+

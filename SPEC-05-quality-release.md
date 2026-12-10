@@ -1,0 +1,80 @@
+# SPEC-05 — Quality and release
+
+## 1. Test strategy
+
+| Layer | What | Where |
+|---|---|---|
+| Unit (JVM) | Every parser (Wi-Fi escapes, vCard folding and QP, MECARD, BIZCARD, events and time zones, mailto/MATMSG, SMS forms, geo, otpauth, EPC, Swiss, UPI, EMVCo/Pix with the BCB test vector and CRC, crypto, FIDO, DPP, Matter, HC1, BCBP, AAMVA, GS1 HRI and raw, product codes, ISBN/ISSN, UPC-E); `UrlSafety`; `PayloadBuilder` (and build → parse round trips); `BarcodeInput`; `CodeEncoder` → ZXing reader round trips for every writable format, including Hebrew in 2D codes; `ViewMapping`; `ScanGate`; history JSON (unknown fields, defaults); CSV quoting | `app/src/test` |
+| Resources | Every English string has a Hebrew translation with the same placeholders | `StringsTest` |
+| Launch (emulator) | The shrunk release APK installs over the previous build and fresh; opens from the launcher, every shortcut action, the tile and the share sheet; survives rotation; creates a code from shared text and checks it ("Scans correctly"), saves it and scans the saved image (share and "Open with"); opens Settings; fails on a crash | `.github/scripts/smoke-test.sh` |
+| Manual (owner) | Real camera, real codes: the round summary's checklist | Phone |
+
+## 2. Static checks
+
+- R8 full mode on release builds; missing rules are printed in the build summary.
+- Before every push (BUILD-PLAYBOOK Appendix D): XML well-formedness, apostrophes in strings, git status.
+- CI prints the APK's permissions and **fails if `android.permission.INTERNET` appears** (D-03), and checks 16 KB zip alignment of native libraries.
+
+## 3. CI/CD
+
+`.github/workflows/build.yml`, on every push to `main` (documentation-only pushes skip it) and on demand:
+
+1. JDK 21, Gradle 9.5.0.
+2. Restore the release key from secrets (until it exists: a debug key kept in the CI cache, with a warning; tags require the release key).
+3. `gradle assembleRelease`; errors go to the run's Summary in a copyable box.
+4. Permission and alignment checks.
+5. Unit tests; failures go to the Summary.
+6. Smoke test on an Android 14 emulator (Pixel 6 profile, x86_64, KVM), over the newest published build and fresh; the screenshot, screen text and log are kept as an artifact.
+7. Only then: publish a pre-release `build-<run>` with `qr-scanner-<run>.apk` and `mapping-<run>.zip`; its notes are `.github/release-notes.md` (the round's summary).
+
+`create-signing-key.yml` (once) and `decode-crash.yml` (decodes obfuscated crash reports in new `Crash:` issues) come from Open Tiles.
+
+## 4. Versioning
+
+- `versionCode` = the CI run number; `versionName` = `0.<minor>.<run>` for development builds; a tag `vX.Y.Z` names an official release.
+- `minorVersion` in `app/build.gradle.kts` goes up every round (v0.1 → 1).
+
+## 5. Signing
+
+One RSA-4096 key, made by *Create release signing key*, kept in the encrypted secrets `RELEASE_KEYSTORE_BASE64` and `RELEASE_KEYSTORE_PASSWORD` (D-11). Builds from forks can't read them. Lost key = users must reinstall: the owner keeps the keystore in a password manager.
+
+## 6. Distribution
+
+| Channel | Status |
+|---|---|
+| GitHub Releases | Every build as a pre-release; tags as releases |
+| Obtainium | Add `https://github.com/EyalShimshi/qr-scanner`, turn on *Include prereleases*; keep *Verify the 'latest' tag* off |
+| F-Droid | Eligible (no proprietary code, no network); needs 3 months of public history, fastlane metadata, and ideally reproducible builds. Not submitted |
+| IzzyOnDroid | Not possible: its inclusion policy rejects apps created with generative AI |
+| Google Play | Not planned (would need targetSdk 37 from Aug 2027 and a developer account) |
+| **Developer verification** | Before sharing widely: register `io.github.eyalshimshi.qrscanner` and the key's SHA-256 in the Android Developer Console (global rollout from 2027; `adb` installs exempt) |
+
+## 7. Crash reporting and diagnostics
+
+- An uncaught-exception handler saves `QR Scanner <version> (<build>)`, the device, Android version and stack trace to `files/last_crash.txt`.
+- The next launch offers *Copy details* / *Report on GitHub* (a pre-filled issue titled `Crash: …`, the report shortened to fit a URL) / *Close*. Nothing is sent automatically.
+- *Decode crash report* comments the de-obfuscated trace on the issue.
+- Settings → Performance shows the camera start time, the frame decode time and the time to find a code.
+
+## 8. Licensing and notices
+
+- The app: GPL-3.0-or-later.
+- Bundled: zxing-cpp (Apache-2.0), ZXing (Apache-2.0, with its NOTICE), AndroidX/CameraX (Apache-2.0; camera-core includes libyuv, BSD-3-Clause), Kotlin and kotlinx (Apache-2.0), Material Icons (Apache-2.0). Apache-2.0 is compatible with GPLv3.
+- **Settings → Open-source licenses** lists each with its copyright line and license; `THIRD_PARTY_NOTICES.md` in the repository does the same.
+- "QR Code is a registered trademark of DENSO WAVE INCORPORATED." in About and the README.
+
+## 9. Privacy
+
+| Data | Where | Leaves the phone? |
+|---|---|---|
+| Camera frames | Memory only, analysed and dropped | Never |
+| History | `files/history.json` | Only when you share or export it; excluded from backups |
+| Settings | SharedPreferences | Never |
+| Crash report | `files/last_crash.txt` | Only if you tap *Report on GitHub* (opens the browser) |
+
+The app has no internet permission, so it can't send anything itself.
+
+## 10. Operations
+
+- Owner tests every round on the phone; problems become issues (playbook §8).
+- Library updates: check zxing-cpp releases when the toolchain reaches Kotlin 2.4 (D-15); CameraX and Compose with the toolchain.

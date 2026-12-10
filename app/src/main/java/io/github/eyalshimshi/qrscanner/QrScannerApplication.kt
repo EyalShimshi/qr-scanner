@@ -1,0 +1,41 @@
+package io.github.eyalshimshi.qrscanner
+
+import android.app.Application
+import android.os.SystemClock
+import androidx.camera.lifecycle.ProcessCameraProvider
+import io.github.eyalshimshi.qrscanner.data.HistoryRepository
+import io.github.eyalshimshi.qrscanner.data.SettingsRepository
+import io.github.eyalshimshi.qrscanner.data.qrScannerPreferences
+import io.github.eyalshimshi.qrscanner.scan.ScanEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+/** The app's long-lived objects, created once (no dependency-injection framework). */
+class AppContainer(application: Application) {
+    /** Work that outlives screens: saving history. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val settings = SettingsRepository(application.qrScannerPreferences())
+    val history = HistoryRepository(application.filesDir, scope)
+    val engine = ScanEngine()
+
+    /** When the process started, for the cold-start timing in Settings → Performance. */
+    val startedAt: Long = SystemClock.elapsedRealtime()
+}
+
+class QrScannerApplication : Application() {
+
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        CrashReporter.install(this)
+        container = AppContainer(this)
+        // Anticipate the first scan (DESIGN-PHILOSOPHY §5): load the decoder and start CameraX's
+        // initialization in the background, so the camera opens sooner. Neither opens the camera.
+        container.scope.launch(Dispatchers.Default) { container.engine.warmUp() }
+        ProcessCameraProvider.getInstance(this)
+    }
+}

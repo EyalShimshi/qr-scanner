@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher shortcuts (long-press the icon). The actions are handled in MainActivity.handleIntent. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_image"
+        android:shortcutId="scan_image"
+        android:shortcutLongLabel="@string/shortcut_scan_image_long"
+        android:shortcutShortLabel="@string/shortcut_scan_image_short">
+        <intent
+            android:action="io.github.eyalshimshi.qrscanner.action.SCAN_IMAGE"
+            android:targetClass="io.github.eyalshimshi.qrscanner.MainActivity"
+            android:targetPackage="io.github.eyalshimshi.qrscanner" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_create"
+        android:shortcutId="create"
+        android:shortcutLongLabel="@string/shortcut_create_long"
+        android:shortcutShortLabel="@string/shortcut_create_short">
+        <intent
+            android:action="io.github.eyalshimshi.qrscanner.action.CREATE"
+            android:targetClass="io.github.eyalshimshi.qrscanner.MainActivity"
+            android:targetPackage="io.github.eyalshimshi.qrscanner" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_history"
+        android:shortcutId="history"
+        android:shortcutLongLabel="@string/shortcut_history_long"
+        android:shortcutShortLabel="@string/shortcut_history_short">
+        <intent
+            android:action="io.github.eyalshimshi.qrscanner.action.HISTORY"
+            android:targetClass="io.github.eyalshimshi.qrscanner.MainActivity"
+            android:targetPackage="io.github.eyalshimshi.qrscanner" />
+    </shortcut>
+</shortcuts>

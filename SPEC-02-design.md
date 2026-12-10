@@ -1,0 +1,207 @@
+# SPEC-02 — Design
+
+The look follows [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) (Material 3, calm, native). This file maps it onto a scanner.
+
+## 1. Principles for a scanner
+
+1. **The camera is the home.** The app opens on a live viewfinder; scanning needs zero taps.
+2. **Feedback you can feel.** A confirm haptic, the viewfinder snapping onto the code, a card that springs up. Every press reacts at once.
+3. **See before you act.** A code is a stranger's message: show what it is and where it goes, then offer the action.
+4. **One obvious action.** Each content type has a primary action; the rest are secondary.
+5. **Quiet chrome over the camera.** Translucent tonal buttons; no clutter over the picture.
+
+## 2. Design system
+
+- **Colors:** dynamic (wallpaper) colors on Android 12+, otherwise the accent pick (default `#6750A4`), generated with DESIGN-PHILOSOPHY §2.2 (Shidur's `SeedScheme`). Theme: System · Light · Dark, plus Pure black. Over the camera, controls use `surfaceContainerHigh` at 80% with `onSurface` icons, so they read on any picture.
+- **Type:** Roboto, the M3 scale; tabular figures for timings and counts.
+- **Shapes:** result card 28 dp top corners (sheet); content-type icon in a squircle (28% corners); grouped settings 24/4 dp, 2 dp gaps; code preview on a white 20 dp card; viewfinder corners 28 dp radius.
+- **Icons:** Material Icons Round, bundled as vectors (Apache-2.0, `AppIcons.kt`); outlined for unselected tabs.
+- **Content-type identity:** every type has an icon and a short name (Link, Wi-Fi, Contact…); the icon sits in a `secondaryContainer` squircle, the "artwork" of this app.
+
+## 3. Information architecture
+
+```mermaid
+flowchart TD
+    Launch([Launcher icon / Quick Settings tile]) --> Scan
+    Shortcuts([Launcher shortcuts]) --> ScanImage[Photo picker] & History & Create
+    ShareImage([Share / Open with: image]) --> ImageResult[Result card: codes in the image]
+    ShareText([Share: text or link]) --> Editor
+    subgraph Tabs[Bottom navigation]
+      Scan[Scan]
+      History[History]
+      Create[Create]
+    end
+    Scan -->|code found| Card[Result card] -->|action| Apps([Browser, Wi-Fi dialog, Contacts, Calendar…])
+    Scan -->|continuous| Tray[Session tray] --> SessionList[Session list] --> Detail
+    Scan --> ScanImage --> ImageResult
+    History --> Detail[Details] --> FullScreen[Full-screen code]
+    Create --> Editor[Template editor] --> FullScreen
+    Editor -->|Share / Save| Apps
+    Scan & History & Create --> Settings[Settings] --> Licenses[Open-source licenses]
+```
+
+## 4. Navigation and layout
+
+- **Bottom navigation** (compact widths): Scan · History · Create, with labels; a **navigation rail** at 600 dp and wider. Settings is a gear icon at the top end of each tab.
+- **Edge to edge.** The camera runs under the status bar; lists scroll under the navigation bar.
+- **Back:** predictive back everywhere (`enableOnBackInvokedCallback`); the result card closes first, then the editor, then the tab returns to Scan.
+- **Rotation and large screens:** the camera keeps working in landscape; lists cap their width at 640 dp.
+
+## 5. Screens
+
+### 5.1 Scan
+
+```
+┌────────────────────────────────┐
+│ (⚡) (≡∞)            (🖼) (⚙) │  flashlight · continuous · scan image · settings
+│                                │
+│        ╭─        ─╮            │
+│                                │  live camera, edge to edge
+│        ╰─        ─╯            │  corners spring onto a found code
+│                                │
+│      [ Point at a code ]       │  hint pill (or "2.0×" zoom chip)
+│ ┌────────────────────────────┐ │
+│ │ 3 codes · example.com   ›  │ │  continuous-mode tray
+│ └────────────────────────────┘ │
+├────────────────────────────────┤
+│   [Scan]    History    Create  │
+└────────────────────────────────┘
+```
+
+- The viewfinder is a soft frame of four rounded corners, 70% of the shorter side; everything visible on screen is scanned, not only the frame.
+- Tap to focus shows a ring that shrinks and fades; pinch zooms; a "1.0×" chip appears while zoomed and resets on tap.
+- **No permission:** a centered card: camera icon, "Scan with your camera", "QR Scanner reads codes with the camera. Nothing leaves your phone.", *Allow camera* (or *Open settings*), *Scan an image instead*.
+- **No camera:** the same card without the camera buttons.
+
+### 5.2 Result card (bottom sheet)
+
+```
+┌────────────────────────────────┐
+│ ╭──╮ Wi-Fi network             │  type (icon squircle + name)
+│ ╰──╯ HomeNet                   │  main value, large
+│  Security   WPA/WPA2           │  details
+│  Password   ••••••••   (👁)    │
+│ ┌────────────────────────────┐ │
+│ │       Join network         │ │  primary action (filled)
+│ └────────────────────────────┘ │
+│ (Copy password) (Copy) (Share) │  secondary actions (tonal)
+│  QR code · found in 0.4 s      │  metadata
+└────────────────────────────────┘
+```
+
+- **Links:** host in `titleLarge`, full link below in `bodyMedium` (LTR, selectable); warnings as `errorContainer` rows with an icon and one line ("Shortened link: the real address is hidden"). Primary: *Open link*.
+- **Several codes in an image:** chips above the content ("1 of 3") to switch.
+- **Blocked link types:** no open action; a warning row says why.
+
+### 5.3 History
+
+```
+┌────────────────────────────────┐
+│ ( 🔍 Search history     ) (⚙) │  search pill + settings
+│ [★ Starred] [Links] [Wi-Fi] ›  │  filter chips (scroll)
+│ Today                          │
+│ ╭──╮ example.com           ☆   │  row: type squircle, title,
+│ ╰──╯ Link · 12:04              │  "type · time", star
+│ ╭──╮ HomeNet               ★   │
+│ ╰──╯ Wi-Fi · 11:58             │
+│ Yesterday                      │
+│ …                              │
+├────────────────────────────────┤
+│    Scan    [History]   Create  │
+└────────────────────────────────┘
+```
+
+- Overflow menu: *Export as CSV*, *Clear history*. Long-press a row: *Copy*, *Share*, *Delete*.
+- **Empty:** "No scans yet. Codes you scan show up here." + *Scan a code*. **History off:** "History is off" + *Turn on*. **No matches:** "Nothing matches “…”".
+
+### 5.4 Details
+
+- Top bar: back, type name, star, share, delete.
+- The code on a white card (tap for full screen), then the result card's content and actions, then metadata (date, format, source) and *Raw text* (expandable, monospace, selectable).
+
+### 5.5 Create
+
+```
+┌────────────────────────────────┐
+│ Create                    (⚙) │
+│ QR code                        │
+│ [Text] [Link] [Wi-Fi] [Contact]│  tiles: icon + label (20 dp)
+│ [Email] [Phone] [SMS] [Place]  │
+│ [Event]                        │
+│ Barcode                        │
+│ [EAN-13] [EAN-8] [UPC-A] …     │
+├────────────────────────────────┤
+│    Scan     History  [Create]  │
+└────────────────────────────────┘
+```
+
+### 5.6 Editor
+
+```
+┌────────────────────────────────┐
+│ ←  Wi-Fi network               │
+│ ┌────────────────────────────┐ │
+│ │        ▓▓ ▓▓▓ ▓▓           │ │  live preview on white
+│ └────────────────────────────┘ │
+│   ✓ Scans correctly            │  self-check line
+│ Network name  [HomeNet      ]  │
+│ Password      [••••••••  👁 ]  │
+│ Security [WPA/WPA2|WPA3|WEP|None]│
+│ Hidden network            ( ) │
+│ (Share) (Save) (Full screen) (Copy text) │
+└────────────────────────────────┘
+```
+
+- Errors appear under the field ("EAN-13 needs 12 digits; the 13th is the check digit").
+- **Full screen:** white background, the code as large as fits, full brightness, the content text below; back or tap to close.
+
+### 5.7 Settings
+
+Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning) · **History** (Save history, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after) · **About** (Version, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
+
+## 6. States
+
+| State | Treatment |
+|---|---|
+| Camera starting | Black with the viewfinder corners; no spinner |
+| No permission / no camera | Card (§5.1) |
+| Scanning | Hint pill "Point at a code" |
+| Code found | Corners spring to it; card slides up |
+| Image without codes | Snackbar "No code found in that image. Try a sharper or closer picture." |
+| Image can't be read | Snackbar "Can't open that image." |
+| Action with no app | Snackbar "No app on this phone can do that." |
+| Empty history / off / no matches | Cards (§5.3) |
+| Invalid input when creating | The preview dims; the error is under the field |
+| After a crash | Dialog: *Copy details* · *Report on GitHub* · *Close* |
+
+## 7. Motion and haptics
+
+| Moment | Treatment |
+|---|---|
+| Code found | `CONFIRM` haptic; corners spring (damping 0.6, medium-low stiffness) to the code's box; card slides up |
+| Card closed | Corners spring back to the viewfinder |
+| Tap to focus | A ring shrinks from 72 to 56 dp and fades |
+| Continuous mode adds a code | Tray count bumps with a small scale spring |
+| Star | Star fills with a pop and a light haptic |
+| Reduced motion (system scale 0 or the *Animations* switch off) | Corners jump; no pop; fades only |
+
+## 8. Words
+
+- Sentence case, verbs on buttons: *Join network*, *Open link*, *Add contact*, *Scan an image*.
+- Errors say what happened and what to do.
+- Settings state effect and cost: "Vibrate when a code is found", "Beep when a code is found (uses the notification volume)".
+- One name per thing: "Scan" everywhere (tab, tile, shortcut); "Create a code"; "History".
+- Disclaimers: "QR Code is a registered trademark of DENSO WAVE INCORPORATED."
+
+## 9. Localization and RTL
+
+- English and Hebrew (`values-iw`); per-app language through the system on Android 13+ (`locales_config.xml`).
+- Codes' content (links, SSIDs, IBANs, numbers) is shown left-to-right (`TextDirection.Content` or forced LTR for links) and wrapped in Unicode isolates inside sentences.
+- Back arrows mirror; the flashlight, camera and code icons don't.
+
+## 10. Accessibility
+
+- Every icon button has a label ("Turn on flashlight", "Scan an image").
+- The result card's title is a polite live region, so TalkBack reads the result.
+- History rows read as one sentence: "Wi-Fi, HomeNet, 11:58, starred".
+- Targets at least 48 dp; 200% text wraps; the code preview has a description ("QR code for: …").

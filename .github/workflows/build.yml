@@ -1,0 +1,254 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+    # A tag such as v1.0.0 makes an official release.
+    tags: ["v*"]
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+  workflow_dispatch:
+  schedule:
+    # Weekly, so the cached debug signing key is never evicted (GitHub drops caches unused for 7 days).
+    - cron: "41 3 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  KEYSTORE_CACHE_KEY: qrscanner-debug-keystore-v1
+
+jobs:
+  keep-signing-key:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Touch the cached debug signing key
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ${{ env.KEYSTORE_CACHE_KEY }}
+
+  build:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle 9.5.0
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.5.0"
+
+      # Until the release key is added as repository secrets (MAINTAINING.md), every build is signed
+      # with the same cached debug key, so a new APK still installs over the previous one.
+      - name: Restore the debug signing key
+        id: keystore
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ${{ env.KEYSTORE_CACHE_KEY }}
+
+      - name: Restore the release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          IS_TAG: ${{ github.ref_type == 'tag' }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            if [ "$IS_TAG" = "true" ]; then
+              echo "::error::Releases must be signed with the release key. Add the RELEASE_KEYSTORE_BASE64 and RELEASE_KEYSTORE_PASSWORD secrets first (MAINTAINING.md)."
+              exit 1
+            fi
+            echo "::warning::No release key yet: signed with a temporary key. Run the Create release signing key workflow (MAINTAINING.md)."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Build the release APK
+        id: build
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          APP_VERSION_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -o pipefail
+          gradle assembleRelease 2>&1 | tee build.log
+
+      # Collects the useful error lines so they can be copied from the run's Summary page.
+      - name: Show build errors in the summary
+        if: failure() && steps.build.outcome == 'failure'
+        run: |
+          {
+            echo "## Build errors (copy everything in the box below)"
+            echo '```'
+            grep -E '^e: ' build.log | head -n 120 || true
+            grep -E -A 12 '^\* What went wrong' build.log | head -n 80 || true
+            grep -E 'AAPT: error|error: resource|ERROR:' build.log | head -n 40 || true
+            # R8 writes the keep rules for classes a library update left missing.
+            rules=app/build/outputs/mapping/release/missing_rules.txt
+            if [ -f "$rules" ]; then
+              echo "R8 suggests adding these lines to app/proguard-rules.pro:"
+              cat "$rules"
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the debug signing key
+        if: steps.keystore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: ${{ env.KEYSTORE_CACHE_KEY }}
+
+      # The privacy promise (SPEC.md D-03) and Google Play's 16 KB page size, checked on the APK itself.
+      - name: Check the APK
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
+          "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
+          if grep -q "android.permission.INTERNET" permissions.txt; then
+            message="The APK asks for internet access, which QR Scanner promises never to do (SPEC.md D-03). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
+            echo "::error::$message"
+            echo "## APK check: $message" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if ! "$tools/zipalign" -c -P 16 -v 4 "$apk" > zipalign.txt; then
+            tail -n 20 zipalign.txt
+            echo "::error::The APK's native libraries aren't aligned to 16 KB pages, which Google Play requires."
+            exit 1
+          fi
+          mkdir -p native
+          unzip -q -o "$apk" 'lib/arm64-v8a/*' 'lib/x86_64/*' -d native || true
+          for library in native/lib/*/*.so; do
+            [ -f "$library" ] || continue
+            for align in $(readelf -lW "$library" | awk '$1 == "LOAD" { print $NF }' | sort -u); do
+              if [ $((align)) -lt 16384 ]; then
+                echo "::warning::$library has $align-byte segments; Android 15+ phones with 16 KB pages can't load it."
+              fi
+            done
+          done
+          echo "APK: $(( $(stat -c %s "$apk") / 1024 )) KB, permissions: $(grep -oE "name='[^']+'" permissions.txt | tr '\n' ' ')" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rename the APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "qr-scanner-${{ github.run_number }}.apk"
+          # Decodes crash reports from this build (see the Decode crash report workflow); zipped,
+          # it's a tenth of the size.
+          cp app/build/outputs/mapping/release/mapping.txt "mapping-${{ github.run_number }}.txt"
+          zip -q -9 "mapping-${{ github.run_number }}.zip" "mapping-${{ github.run_number }}.txt"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "qr-scanner-${{ github.ref_name }}.apk"
+          fi
+
+      - name: Upload the APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qr-scanner-apk-${{ github.run_number }}
+          path: qr-scanner-${{ github.run_number }}.apk
+
+      - name: Run unit tests
+        id: tests
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest 2>&1 | tee test.log
+
+      - name: Show test failures in the summary
+        if: failure() && steps.tests.outcome == 'failure'
+        run: |
+          {
+            echo "## Test failures (copy everything in the box below)"
+            echo '```'
+            grep -E -B 2 -A 12 'FAILED$|^e: ' test.log | head -n 160 || true
+            grep -E -A 12 '^\* What went wrong' test.log | head -n 40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The smoke test installs this build over the newest published one, as phones will.
+      - name: Download the previous build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --limit 30 --json tagName --jq '[.[].tagName | select(startswith("build-"))][0] // ""' 2>/dev/null || true)
+          if [ -n "$tag" ] && gh release download "$tag" --pattern 'qr-scanner-*.apk' --output previous.apk; then
+            echo "Previous build: $tag"
+          else
+            echo "No previous build to update from."
+          fi
+
+      # R8 can remove code that's only reached by reflection or from native code, which shows only
+      # when the app runs, so nothing is published until the APK has worked on an emulator.
+      - name: Let the emulator use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test on an emulator
+        id: smoke
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash .github/scripts/smoke-test.sh qr-scanner-${{ github.run_number }}.apk mapping-${{ github.run_number }}.txt previous.apk
+
+      - name: Keep the smoke test's screenshot and log
+        if: failure() && steps.smoke.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-${{ github.run_number }}
+          path: |
+            smoke-test-screen.png
+            decoded.txt
+            window.xml
+          if-no-files-found: ignore
+
+      - name: Write the release notes
+        run: |
+          {
+            echo "Development build ${{ github.run_number }} of commit ${{ github.sha }}."
+            echo
+            echo "**Install:** open this page on your phone and tap \`qr-scanner-${{ github.run_number }}.apk\`, or run \`adb install -r qr-scanner-${{ github.run_number }}.apk\` on a computer. Updates: Obtainium, with pre-releases on."
+            echo
+            cat .github/release-notes.md
+          } > release-notes.md
+
+      - name: Publish a GitHub pre-release with the APK
+        if: github.ref_type == 'branch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: QR Scanner build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          body_path: release-notes.md
+          files: |
+            qr-scanner-${{ github.run_number }}.apk
+            mapping-${{ github.run_number }}.zip
+
+      - name: Publish the official release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: QR Scanner ${{ github.ref_name }}
+          prerelease: false
+          body_path: release-notes.md
+          files: |
+            qr-scanner-${{ github.ref_name }}.apk
+            mapping-${{ github.run_number }}.zip

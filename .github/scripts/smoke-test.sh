@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+# Runs the release APK on an emulator before it's published (BUILD-PLAYBOOK.md §3). R8 removes code
+# it thinks is unused, and code reached only by reflection or from native code breaks only when the
+# app runs. Installs the APK over the previous build (when there is one) and fresh, then:
+#   - opens it from the launcher, every shortcut, the Quick Settings tile, and the share sheet;
+#   - creates a QR code from shared text and waits for its self-check ("Scans correctly": ZXing
+#     draws the code and zxing-cpp's native reader reads it back, SPEC.md D-21);
+#   - saves that code and scans the saved image through the share sheet;
+#   - opens Settings, rotates the screen, goes to the home screen;
+# and fails if the app crashes or a step doesn't show what it should. Crashes are shown with the
+# original names, decoded with the build's mapping file. Steps find buttons by their English text.
+# Usage: smoke-test.sh <apk> <mapping.txt> [previous apk]
+set -u
+
+apk=$1
+mapping=$2
+previous=${3:-}
+pkg=io.github.eyalshimshi.qrscanner
+activity="$pkg/.MainActivity"
+link="https://github.com/EyalShimshi/qr-scanner"
+retrace="$ANDROID_HOME/cmdline-tools/latest/bin/retrace"
+
+# Fails the test; the details go to the log and to the run's Summary page.
+fail() {
+  local message=$1 details=${2:-}
+  echo "::error::$message"
+  {
+    echo "## Smoke test: $message"
+    if [ -n "$details" ] && [ -f "$details" ]; then
+      echo '```'
+      cat "$details"
+      echo '```'
+    fi
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  if [ -n "$details" ] && [ -f "$details" ]; then cat "$details"; fi
+  exit 1
+}
+
+warn() {
+  echo "::warning::$1"
+  echo "- Smoke test warning: $1" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
+# Writes $1 with the original class and method names to decoded.txt.
+decode() {
+  "$retrace" "$mapping" "$1" > decoded.txt 2>&1 || cp "$1" decoded.txt
+}
+
+# Saves the screen's accessibility tree to window.xml.
+dump_screen() {
+  timeout 30 adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1
+  adb shell cat /sdcard/window.xml > window.xml 2> /dev/null || : > window.xml
+}
+
+# Writes the text on the screen and the app's log to decoded.txt, and a screenshot.
+collect_diagnostics() {
+  local pid
+  pid=$(adb shell pidof "$pkg" | tr -d '\r')
+  dump_screen
+  {
+    echo "--- Text on the screen ---"
+    grep -oE '(text|content-desc)="[^"]+"' window.xml | head -n 80
+    echo "--- QR Scanner's log ---"
+    if [ -n "$pid" ]; then adb logcat -d --pid="$pid" | tail -n 200; fi
+    echo "--- Crash log ---"
+    adb logcat -d -b crash | tail -n 80
+  } > diagnostics.txt 2>&1
+  adb exec-out screencap -p > smoke-test-screen.png 2> /dev/null || true
+  decode diagnostics.txt
+}
+
+check_no_crash() {
+  adb logcat -d -b crash > crash.txt
+  if grep -q "Process: $pkg" crash.txt; then
+    decode crash.txt
+    adb exec-out screencap -p > smoke-test-screen.png 2> /dev/null || true
+    fail "QR Scanner crashed $1" decoded.txt
+  fi
+}
+
+check_running() {
+  check_no_crash "$1"
+  if ! adb shell pidof "$pkg" > /dev/null; then
+    collect_diagnostics
+    fail "QR Scanner isn't running $1" decoded.txt
+  fi
+}
+
+# Whether the screen shows an element with the text or description $1.
+on_screen() {
+  dump_screen
+  grep -qE "(text|content-desc)=\"$1\"" window.xml
+}
+
+# Waits up to $2 seconds for $1 to show on the screen, failing on a crash ($3 says when).
+wait_for() {
+  local deadline=$((SECONDS + $2))
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    check_no_crash "$3"
+    if on_screen "$1"; then return 0; fi
+    sleep 2
+  done
+  return 1
+}
+
+# Taps the element with the text or description $1, scrolling down to find it.
+tap() {
+  local attempt bounds x1 y1 x2 y2
+  for attempt in 1 2 3 4; do
+    dump_screen
+    bounds=$(grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]+\"" window.xml | head -n 1 |
+      grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]')
+    if [ -n "$bounds" ]; then
+      read -r x1 y1 x2 y2 <<< "$(echo "$bounds" | tr -c '0-9' ' ')"
+      adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+      return 0
+    fi
+    adb shell input swipe $((width / 2)) $((height * 7 / 10)) $((width / 2)) $((height * 3 / 10)) 400
+    sleep 1
+  done
+  return 1
+}
+
+# Opens the app with an intent (am start arguments) and waits for $1 to show.
+open_and_expect() {
+  local expected=$1 when=$2
+  shift 2
+  adb shell am start -W "$@" -n "$activity" > /dev/null
+  if ! wait_for "$expected" 30 "$when"; then
+    collect_diagnostics
+    fail "\"$expected\" didn't show $when" decoded.txt
+  fi
+}
+
+size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
+width=${size%x*}
+height=${size#*x}
+echo "Screen: ${width}x${height}"
+
+# --- An update over the previous build, as phones get it ---
+if [ -n "$previous" ] && [ -f "$previous" ]; then
+  echo "Installing the previous build, then this one over it"
+  adb uninstall "$pkg" > /dev/null 2>&1 || true
+  if adb install -g "$previous" > /dev/null; then
+    adb shell am start -W -n "$activity" > /dev/null
+    sleep 8
+    if output=$(adb install -r -g "$apk" 2>&1); then
+      # Only this build's crashes count.
+      adb logcat -b all -c || true
+      open_and_expect "History" "after updating from the previous build"
+      check_running "after updating from the previous build"
+      echo "Updated over the previous build"
+    elif echo "$output" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE"; then
+      warn "This build is signed with a different key than the previous one, so phones must uninstall the old app once (expected only when the release key is first added)."
+    else
+      fail "The APK didn't install over the previous build: $output"
+    fi
+  else
+    warn "The previous build didn't install on the emulator; skipped the update check."
+  fi
+fi
+
+# --- A fresh install ---
+echo "Installing fresh"
+adb uninstall "$pkg" > /dev/null 2>&1 || true
+adb install -g "$apk" > /dev/null || fail "The APK didn't install"
+adb logcat -b all -c || true
+
+echo "Opening QR Scanner from the launcher"
+open_and_expect "History" "when opened from the launcher"
+sleep 5
+check_running "while the camera scans"
+
+echo "Rotating the screen"
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 4
+check_running "after rotating the screen"
+adb shell settings put system user_rotation 0
+sleep 3
+check_running "after rotating the screen back"
+
+echo "Creating a QR code from shared text"
+open_and_expect "Scans correctly" "after creating a QR code from shared text (ZXing drew it; zxing-cpp should read it back)" \
+  -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "$link"
+echo "The created QR code scans correctly"
+
+echo "Saving the QR code and scanning the saved image"
+if ! tap "Save"; then
+  collect_diagnostics
+  fail "The editor has no Save button" decoded.txt
+fi
+sleep 5
+check_running "while saving the QR code"
+image=$(adb shell content query --uri content://media/external/images/media --projection _id:relative_path 2> /dev/null |
+  tr -d '\r' | grep "QR Scanner" | grep -oE "_id=[0-9]+" | tail -n 1 | cut -d= -f2)
+if [ -z "$image" ]; then
+  warn "The saved QR code wasn't found in the photo library, so scanning an image wasn't tested."
+else
+  open_and_expect "Open link" "after scanning the saved QR code image" \
+    -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$image"
+  echo "The saved image scans"
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
+  open_and_expect "Open link" "after opening the saved image with QR Scanner" \
+    -a android.intent.action.VIEW -t image/png -d "content://media/external/images/media/$image"
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
+fi
+
+echo "Opening the launcher shortcuts"
+open_and_expect "Search history" "from the History shortcut" -a "$pkg.action.HISTORY"
+open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
+
+echo "Opening Settings"
+if ! tap "Settings"; then
+  collect_diagnostics
+  fail "Create has no Settings button" decoded.txt
+fi
+if ! wait_for "Theme" 15 "while opening Settings"; then
+  collect_diagnostics
+  fail "Settings didn't open" decoded.txt
+fi
+adb shell input keyevent KEYCODE_BACK
+sleep 2
+
+adb shell am start -W -a "$pkg.action.SCAN_IMAGE" -n "$activity" > /dev/null
+sleep 6
+check_running "from the Scan image shortcut (photo picker)"
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+check_running "after closing the photo picker"
+
+open_and_expect "History" "from the Scan action" -a "$pkg.action.SCAN"
+
+echo "Opening from the Quick Settings tile"
+if adb shell cmd statusbar add-tile "$pkg/.ScanTileService" > /dev/null 2>&1; then
+  adb shell input keyevent KEYCODE_HOME
+  sleep 3
+  adb shell cmd statusbar click-tile "$pkg/.ScanTileService" > /dev/null 2>&1 || true
+  sleep 6
+  check_running "from the Quick Settings tile"
+  adb shell cmd statusbar collapse > /dev/null 2>&1 || true
+else
+  warn "The emulator couldn't add the Quick Settings tile, so the tile wasn't tested."
+fi
+
+echo "Going to the home screen"
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+check_no_crash "in the background"
+
+echo "Smoke test passed: QR Scanner opened from every entry point, created a QR code that scans correctly, and scanned it from an image."
+echo "Smoke test passed: opened from every entry point, created a QR code that scans correctly, and scanned it from an image." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"

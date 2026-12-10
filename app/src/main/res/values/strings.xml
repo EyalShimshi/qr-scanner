@@ -1,0 +1,418 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">QR Scanner</string>
+
+    <!-- Navigation, launcher shortcuts, tile and share targets -->
+    <string name="nav_scan">Scan</string>
+    <string name="nav_history">History</string>
+    <string name="nav_create">Create</string>
+    <string name="tile_label">Scan code</string>
+    <string name="shortcut_scan_image_short">Scan image</string>
+    <string name="shortcut_scan_image_long">Scan an image</string>
+    <string name="shortcut_create_short">Create</string>
+    <string name="shortcut_create_long">Create a code</string>
+    <string name="shortcut_history_short">History</string>
+    <string name="shortcut_history_long">Scan history</string>
+    <string name="share_scan_label">Scan for codes</string>
+    <string name="share_create_label">Create QR code</string>
+
+    <!-- Scan screen -->
+    <string name="scan_hint">Point at a code</string>
+    <string name="scan_hint_continuous">Point at codes, one after another</string>
+    <string name="scan_reading_image">Reading the image…</string>
+    <string name="scan_zoom">%1$s×</string>
+    <plurals name="scan_session_count">
+        <item quantity="one">%1$d code</item>
+        <item quantity="other">%1$d codes</item>
+    </plurals>
+    <string name="action_done">Done</string>
+    <string name="cd_flashlight_on">Turn on flashlight</string>
+    <string name="cd_flashlight_off">Turn off flashlight</string>
+    <string name="cd_continuous_on">Turn on continuous scanning</string>
+    <string name="cd_continuous_off">Turn off continuous scanning</string>
+    <string name="cd_scan_image">Scan an image</string>
+    <string name="permission_title">Scan with your camera</string>
+    <string name="permission_body">QR Scanner reads codes with the camera. Nothing leaves your phone.</string>
+    <string name="no_camera_title">No camera found</string>
+    <string name="no_camera_body">You can still scan codes in images and create codes.</string>
+    <string name="action_allow_camera">Allow camera</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_scan_image_instead">Scan an image instead</string>
+    <string name="action_scan_image">Scan an image</string>
+
+    <!-- Result card -->
+    <plurals name="result_codes_in_image">
+        <item quantity="one">%1$d code in this image</item>
+        <item quantity="other">%1$d codes in this image</item>
+    </plurals>
+    <string name="result_found_after">%1$s · found in %2$s s</string>
+
+    <!-- Content types -->
+    <string name="type_link">Link</string>
+    <string name="type_wifi">Wi-Fi network</string>
+    <string name="type_contact">Contact</string>
+    <string name="type_event">Event</string>
+    <string name="type_phone">Phone number</string>
+    <string name="type_sms">Text message</string>
+    <string name="type_email">Email</string>
+    <string name="type_location">Location</string>
+    <string name="type_otp">Authenticator account</string>
+    <string name="type_payment">Payment</string>
+    <string name="type_payment_pix">Pix payment</string>
+    <string name="type_payment_sepa">SEPA transfer</string>
+    <string name="type_payment_swiss">Swiss QR bill</string>
+    <string name="type_payment_upi">UPI payment</string>
+    <string name="type_crypto">Crypto payment</string>
+    <string name="type_app">App</string>
+    <string name="type_passkey">Passkey</string>
+    <string name="type_wifi_device">Wi-Fi device setup</string>
+    <string name="type_matter">Smart-home device</string>
+    <string name="type_product">Product</string>
+    <string name="type_book">Book</string>
+    <string name="type_magazine">Magazine</string>
+    <string name="type_gs1">Product details</string>
+    <string name="type_boarding_pass">Boarding pass</string>
+    <string name="type_id_card">Driver’s license</string>
+    <string name="type_health">Health certificate</string>
+    <string name="type_other_link">App link</string>
+    <string name="type_binary">Binary data</string>
+    <string name="type_text">Text</string>
+
+    <!-- Result titles -->
+    <plurals name="title_bytes">
+        <item quantity="one">%1$d byte</item>
+        <item quantity="other">%1$d bytes</item>
+    </plurals>
+    <string name="title_health">Health certificate</string>
+    <string name="title_matter">Matter device</string>
+    <string name="title_otp_migration">Authenticator export</string>
+    <string name="title_passkey">Sign in with a passkey</string>
+    <string name="title_wifi_device">Wi-Fi device</string>
+
+    <!-- Result notes -->
+    <string name="note_opens_in">Opens in the %1$s app if it’s installed.</string>
+    <string name="note_app">Leads to this app’s page in the app store.</string>
+    <string name="note_health">A signed health certificate. Only an official app can check it.</string>
+    <string name="note_matter">To add this device, open your smart-home app (such as Google Home) and scan the code there.</string>
+    <string name="note_otp_secret">Holds a secret key. Add it to an authenticator app and don’t share it.</string>
+    <string name="note_passkey">Another device wants to sign in with a passkey from this phone. Bluetooth needs to be on.</string>
+    <string name="note_payment">Before you pay, check the amount and who gets the money in your banking app.</string>
+    <string name="note_product">A barcode holds only a number. Search the web to learn more.</string>
+    <string name="note_wifi_device">Connect this device to your Wi-Fi with Easy Connect.</string>
+    <string name="note_wifi_enterprise">Enterprise networks need settings a QR code can’t add. Copy the details and join from Wi-Fi settings.</string>
+
+    <!-- Warnings -->
+    <string name="warn_not_encrypted">Not encrypted (http): others on the network can see what you send</string>
+    <string name="warn_numeric_host">Goes to a bare IP address instead of a named site</string>
+    <string name="warn_lookalike">Uses non-Latin letters that can imitate another site. Also written as %1$s</string>
+    <string name="warn_user_info">Text before an @ can hide the real site. This link goes to %1$s</string>
+    <string name="warn_shortener">Shortened link: the real address is hidden</string>
+    <string name="warn_port">Uses an unusual port</string>
+    <string name="warn_long">A very long link: check where it goes</string>
+    <string name="warn_hidden_characters">Had hidden characters, which were removed</string>
+    <string name="warn_blocked_scheme">Links of this type can harm your phone, so QR Scanner won’t open them</string>
+    <string name="warn_payment_checksum">The code’s checksum is wrong: it may be damaged or altered</string>
+
+    <!-- Actions on results -->
+    <string name="action_open_link">Open link</string>
+    <string name="action_open_app">Open in app</string>
+    <string name="action_open_food_facts">Open Food Facts</string>
+    <string name="action_open_library">Open Library</string>
+    <string name="action_open_store">Open in store</string>
+    <string name="action_open_wallet">Open wallet</string>
+    <string name="action_open_authenticator">Add to authenticator</string>
+    <string name="action_open_payment_app">Pay with an app</string>
+    <string name="action_continue_passkey">Continue</string>
+    <string name="action_join_wifi">Join network</string>
+    <string name="action_add_contact">Add contact</string>
+    <string name="action_add_event">Add to calendar</string>
+    <string name="action_call">Call</string>
+    <string name="action_send_sms">Send text</string>
+    <string name="action_send_email">Send email</string>
+    <string name="action_show_map">Show on map</string>
+    <string name="action_search_web">Search the web</string>
+    <string name="action_connect_device">Set up device</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_copy_password">Copy password</string>
+    <string name="action_copy_number">Copy number</string>
+    <string name="action_copy_address">Copy address</string>
+    <string name="action_copy_account">Copy account</string>
+    <string name="action_copy_code">Copy code</string>
+    <string name="action_copy_link">Copy link</string>
+    <string name="action_copy_email">Copy email</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="cd_show_password">Show password</string>
+    <string name="cd_hide_password">Hide password</string>
+
+    <!-- Messages -->
+    <string name="message_copied">Copied</string>
+    <string name="message_no_app">No app on this phone can do that.</string>
+    <string name="message_easy_connect_unsupported">This phone can’t set up devices with Easy Connect.</string>
+    <string name="message_wifi_password_copied">Password copied. Pick the network and paste it.</string>
+    <string name="message_wifi_settings">Pick the network in Wi-Fi settings.</string>
+    <string name="message_image_unreadable">Can’t open that image.</string>
+    <string name="message_image_no_code">No code found in that image. Try a sharper or closer picture.</string>
+    <string name="message_deleted">Deleted</string>
+    <string name="message_history_cleared">History cleared</string>
+    <string name="message_saved_to_gallery">Saved to Pictures/QR Scanner</string>
+    <string name="message_save_failed">Couldn’t save the image</string>
+    <string name="message_tile_added">Added to Quick Settings</string>
+    <string name="message_tile_already_added">Already in Quick Settings</string>
+
+    <!-- Fields -->
+    <string name="field_account">Account</string>
+    <string name="field_address">Address</string>
+    <string name="field_all_day">All day</string>
+    <string name="field_amount">Amount</string>
+    <string name="field_bic">BIC</string>
+    <string name="field_birth_date">Date of birth</string>
+    <string name="field_birthday">Birthday</string>
+    <string name="field_booking_reference">Booking reference</string>
+    <string name="field_cc">Cc</string>
+    <string name="field_city">City</string>
+    <string name="field_company">Company</string>
+    <string name="field_content">Content</string>
+    <string name="field_coordinates">Coordinates</string>
+    <string name="field_data">Data</string>
+    <string name="field_date">Date</string>
+    <string name="field_description">Description</string>
+    <string name="field_digits">Digits</string>
+    <string name="field_eap_method">EAP method</string>
+    <string name="field_email">Email</string>
+    <string name="field_ends">Ends</string>
+    <string name="field_expires">Expires</string>
+    <string name="field_first_name">First name</string>
+    <string name="field_flight">Flight</string>
+    <string name="field_hidden_network">Hidden network</string>
+    <string name="field_identity">Identity</string>
+    <string name="field_isbn10">ISBN-10</string>
+    <string name="field_issn">ISSN</string>
+    <string name="field_issued_by">Issued by</string>
+    <string name="field_job_title">Job title</string>
+    <string name="field_last_name">Last name</string>
+    <string name="field_latitude">Latitude</string>
+    <string name="field_legs">Flights</string>
+    <string name="field_licence_number">License number</string>
+    <string name="field_link">Link</string>
+    <string name="field_location">Location</string>
+    <string name="field_longitude">Longitude</string>
+    <string name="field_message">Message</string>
+    <string name="field_network_name">Network name</string>
+    <string name="field_note">Note</string>
+    <string name="field_organization">Organization</string>
+    <string name="field_otp_type">Type</string>
+    <string name="field_passenger">Passenger</string>
+    <string name="field_password">Password</string>
+    <string name="field_phone">Phone</string>
+    <string name="field_pix_key">Pix key</string>
+    <string name="field_place_name">Place name</string>
+    <string name="field_reference">Reference</string>
+    <string name="field_seat">Seat</string>
+    <string name="field_security">Security</string>
+    <string name="field_setup_code">Setup code</string>
+    <string name="field_starts">Starts</string>
+    <string name="field_subject">Subject</string>
+    <string name="field_text">Text</string>
+    <string name="field_title">Title</string>
+    <string name="field_to">To</string>
+    <string name="field_upca">UPC-A</string>
+    <string name="field_website">Website</string>
+
+    <!-- Field values -->
+    <string name="value_yes">Yes</string>
+    <string name="value_otp_time">Time-based (TOTP)</string>
+    <string name="value_otp_counter">Counter-based (HOTP)</string>
+    <string name="security_open">None (open)</string>
+    <string name="security_wpa">WPA/WPA2</string>
+    <string name="security_wpa3">WPA3</string>
+    <string name="security_wep">WEP (outdated)</string>
+    <string name="security_enterprise">Enterprise (802.1X)</string>
+    <string name="security_short_wpa">WPA/WPA2</string>
+    <string name="security_short_wpa3">WPA3</string>
+    <string name="security_short_wep">WEP</string>
+    <string name="security_short_none">None</string>
+
+    <!-- GS1 data (logistics and pharmacy barcodes) -->
+    <string name="gs1_sscc">Shipping unit (SSCC)</string>
+    <string name="gs1_gtin">Product number (GTIN)</string>
+    <string name="gs1_contained">Contents (GTIN)</string>
+    <string name="gs1_batch">Batch or lot</string>
+    <string name="gs1_production">Produced</string>
+    <string name="gs1_packaging">Packed</string>
+    <string name="gs1_best_before">Best before</string>
+    <string name="gs1_sell_by">Sell by</string>
+    <string name="gs1_expiry">Expires</string>
+    <string name="gs1_serial">Serial number</string>
+    <string name="gs1_count">Count</string>
+    <string name="gs1_net_kg">Net weight (kg)</string>
+    <string name="gs1_net_lb">Net weight (lb)</string>
+    <string name="gs1_price">Price</string>
+    <string name="gs1_order">Order number</string>
+    <string name="gs1_location">Location (GLN)</string>
+    <string name="gs1_url">Link</string>
+    <string name="gs1_other">Data (%1$s)</string>
+
+    <!-- Code formats that need words -->
+    <string name="format_qr">QR code</string>
+    <string name="format_micro_qr">Micro QR code</string>
+    <string name="format_rmqr">rMQR code</string>
+    <string name="format_other">Other code</string>
+
+    <!-- History -->
+    <string name="history_search">Search history</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_more">More options</string>
+    <string name="cd_settings">Settings</string>
+    <string name="action_export_csv">Export as CSV</string>
+    <string name="action_clear_history">Clear history</string>
+    <string name="filter_starred">Starred</string>
+    <string name="filter_links">Links</string>
+    <string name="filter_wifi">Wi-Fi</string>
+    <string name="filter_contacts">Contacts</string>
+    <string name="filter_products">Products</string>
+    <string name="filter_payments">Payments</string>
+    <string name="filter_text">Text</string>
+    <string name="filter_created">Created</string>
+    <string name="history_today">Today</string>
+    <string name="history_yesterday">Yesterday</string>
+    <string name="history_created">Created</string>
+    <string name="history_empty_title">No scans yet</string>
+    <string name="history_empty_body">Codes you scan show up here.</string>
+    <string name="action_scan_code">Scan a code</string>
+    <string name="history_off_title">History is off</string>
+    <string name="history_off_body">Turn it on to keep the codes you scan on this phone.</string>
+    <string name="history_off_banner">History is off. New scans aren’t saved.</string>
+    <string name="action_turn_on">Turn on</string>
+    <string name="history_no_matches_title">No matches</string>
+    <string name="history_no_matches_query">Nothing matches “%1$s”.</string>
+    <string name="history_no_matches_filter">Nothing in history matches this filter.</string>
+    <string name="action_show_all">Show all</string>
+    <string name="cd_star">Star</string>
+    <string name="cd_unstar">Remove star</string>
+
+    <!-- Details -->
+    <string name="cd_back">Back</string>
+    <string name="cd_code_image">%1$s image</string>
+    <string name="detail_meta">%1$s · %2$s · %3$s</string>
+    <string name="detail_show_raw">Show raw text</string>
+    <string name="detail_hide_raw">Hide raw text</string>
+    <string name="source_camera">Camera</string>
+    <string name="source_image">Image</string>
+    <string name="source_created">Created here</string>
+
+    <!-- Create -->
+    <string name="create_section_qr">QR code</string>
+    <string name="create_section_barcodes">Barcode</string>
+    <string name="template_text">Text</string>
+    <string name="template_link">Link</string>
+    <string name="template_wifi">Wi-Fi</string>
+    <string name="template_contact">Contact</string>
+    <string name="template_email">Email</string>
+    <string name="template_phone">Phone</string>
+    <string name="template_sms">SMS</string>
+    <string name="template_place">Place</string>
+    <string name="template_event">Event</string>
+
+    <!-- Editor -->
+    <string name="editor_fill_in">Fill in the fields to make a code</string>
+    <string name="editor_drawing">Drawing…</string>
+    <string name="editor_scans_correctly">Scans correctly</string>
+    <string name="editor_cant_encode">Too much for this code: shorten the content</string>
+    <string name="editor_hard_to_scan">This code may be hard to scan</string>
+    <string name="action_save_image">Save</string>
+    <string name="action_full_screen">Full screen</string>
+    <string name="action_copy_text">Copy text</string>
+    <string name="cd_full_screen_code">Code in full screen</string>
+    <string name="fullscreen_hint">Tap to close</string>
+    <string name="help_ean13">12 digits; the 13th is the check digit</string>
+    <string name="help_ean8">7 digits; the 8th is the check digit</string>
+    <string name="help_upca">11 digits; the 12th is the check digit</string>
+    <string name="help_upce">7 digits starting with 0 or 1; the 8th is the check digit</string>
+    <string name="help_code128">Letters, digits and symbols from a standard keyboard</string>
+    <string name="help_code39" formatted="false">Capital letters, digits, space and - . $ / + %</string>
+    <string name="help_itf">An even number of digits</string>
+    <string name="help_codabar">Digits and - $ : / . +, optionally between A, B, C or D</string>
+    <string name="help_any_text">Any text</string>
+    <string name="error_required">Required</string>
+    <string name="error_digits_only">Digits only</string>
+    <string name="error_wrong_length">Enter %1$d digits, or %2$d with the check digit</string>
+    <string name="error_check_digit">The check digit should be %1$s</string>
+    <string name="error_upce_start">UPC-E starts with 0 or 1</string>
+    <string name="error_even_digits">Needs an even number of digits</string>
+    <string name="error_ascii">Only letters, digits and symbols from a standard keyboard (no accents or emoji)</string>
+    <string name="error_code39" formatted="false">Only capital letters, digits, space and - . $ / + %</string>
+    <string name="error_codabar">Only digits and - $ : / . +</string>
+    <string name="error_codabar_guards">A, B, C and D go only at the start and the end</string>
+    <string name="error_too_long">Too long: up to %1$d characters</string>
+    <string name="error_latitude">Enter a latitude from −90 to 90</string>
+    <string name="error_longitude">Enter a longitude from −180 to 180</string>
+    <string name="error_end_before_start">Ends before it starts</string>
+    <string name="error_wifi_password">WPA passwords have 8 to 63 characters</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_colors">Colors</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_pure_black">Pure black</string>
+    <string name="settings_pure_black_summary">Use a black background in the dark theme</string>
+    <string name="settings_dynamic_color">Wallpaper colors</string>
+    <string name="settings_dynamic_color_summary">Take the app’s colors from your wallpaper</string>
+    <string name="settings_accent">Accent color</string>
+    <string name="settings_accent_summary">Used when wallpaper colors are off</string>
+    <string name="settings_accent_summary_no_dynamic">The app’s main color</string>
+    <string name="accent_option">Accent color %1$d</string>
+    <string name="settings_interface">Interface</string>
+    <string name="settings_animations">Animations</string>
+    <string name="settings_animations_summary">Turn off to keep motion to a minimum</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_summary">Choose the app’s language in system settings</string>
+    <string name="settings_add_tile">Add to Quick Settings</string>
+    <string name="settings_add_tile_summary">Start scanning from the Quick Settings panel</string>
+    <string name="settings_scanning">Scanning</string>
+    <string name="settings_vibrate">Vibrate</string>
+    <string name="settings_vibrate_summary">Vibrate when a code is found</string>
+    <string name="settings_beep">Beep</string>
+    <string name="settings_beep_summary">Beep when a code is found (uses the notification volume)</string>
+    <string name="settings_continuous">Continuous scanning</string>
+    <string name="settings_continuous_summary">Keep scanning and collect the codes in a list</string>
+    <string name="settings_history">History</string>
+    <string name="settings_save_history">Save history</string>
+    <string name="settings_save_history_summary">Keep scanned and created codes on this phone</string>
+    <string name="settings_clear_history_summary">Delete every saved code, starred ones too</string>
+    <string name="settings_performance">Performance</string>
+    <string name="perf_cold_start">App start</string>
+    <string name="perf_camera_ready">Camera ready</string>
+    <string name="perf_decode">Decoding a frame</string>
+    <string name="perf_found_after">Code found after</string>
+    <string name="value_not_measured">Not measured yet</string>
+    <string name="value_seconds">%1$s s</string>
+    <string name="value_milliseconds">%1$d ms</string>
+    <string name="settings_about">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_source">Source code</string>
+    <string name="about_report">Report a problem</string>
+    <string name="about_report_summary">Opens a new issue on GitHub</string>
+    <string name="about_license">License</string>
+    <string name="about_license_summary">Free software under the GNU GPL, version 3 or later</string>
+    <string name="about_licenses">Open-source licenses</string>
+    <string name="about_licenses_summary">The libraries QR Scanner is built with</string>
+    <string name="about_privacy">QR Scanner has no internet access. Your scans and history never leave this phone.</string>
+    <string name="about_trademark">QR Code is a registered trademark of DENSO WAVE INCORPORATED.</string>
+    <string name="licenses_intro">QR Scanner is built with these open-source libraries. Thanks to their authors.</string>
+    <string name="licenses_show_apache">Apache License 2.0</string>
+    <string name="licenses_show_notices">Notices</string>
+
+    <!-- After a crash -->
+    <string name="crash_title">QR Scanner stopped</string>
+    <string name="crash_body">Sorry about that. A report helps fix it; it holds technical details only, never your scans.</string>
+    <string name="crash_copy">Copy details</string>
+    <string name="crash_report">Report on GitHub</string>
+</resources>

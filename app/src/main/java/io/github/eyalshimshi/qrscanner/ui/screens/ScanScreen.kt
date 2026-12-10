@@ -1,0 +1,319 @@
+package io.github.eyalshimshi.qrscanner.ui.screens
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.eyalshimshi.qrscanner.R
+import io.github.eyalshimshi.qrscanner.data.AppSettings
+import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
+import io.github.eyalshimshi.qrscanner.ui.MainViewModel
+import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
+import io.github.eyalshimshi.qrscanner.ui.components.Presenter
+import io.github.eyalshimshi.qrscanner.ui.components.confirmHaptic
+import io.github.eyalshimshi.qrscanner.ui.components.findActivity
+import io.github.eyalshimshi.qrscanner.ui.theme.LocalAnimationsEnabled
+import java.util.Locale
+
+/** The scanner: the app's home (SPEC-02 §5.1). Everything visible on screen is scanned. */
+@Composable
+fun ScanScreen(
+    viewModel: MainViewModel,
+    settings: AppSettings,
+    onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit,
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    var granted by remember { mutableStateOf(hasCameraPermission(context)) }
+    var blocked by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { result ->
+        granted = result
+        viewModel.settingsRepository.setCameraAsked()
+        val activity = context.findActivity()
+        blocked = !result && activity != null && !activity.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+    }
+    val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.scanImage(uri)
+    }
+    val launchPicker: () -> Unit = {
+        pickImage.launch(PickVisualMediaRequest(mediaType = ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    // The permission may change in the system settings while the app is away.
+    LifecycleResumeEffect(Unit) {
+        granted = hasCameraPermission(context)
+        onPauseOrDispose { }
+    }
+    // First open: ask right away; scanning is why the app was opened.
+    LaunchedEffect(Unit) {
+        if (hasCamera && !granted && !settings.cameraAsked) permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+    val pickRequested by viewModel.pickImage.collectAsStateWithLifecycle()
+    LaunchedEffect(pickRequested) {
+        if (pickRequested) {
+            viewModel.consumePickImage()
+            launchPicker()
+        }
+    }
+    val vibrate by rememberUpdatedState(settings.vibrate)
+    LaunchedEffect(viewModel) {
+        viewModel.found.collect { if (vibrate) view.confirmHaptic() }
+    }
+
+    val handle = remember { CameraHandle() }
+    val codeBox by viewModel.codeBox.collectAsStateWithLifecycle()
+    val session by viewModel.session.collectAsStateWithLifecycle()
+    val imageBusy by viewModel.imageBusy.collectAsStateWithLifecycle()
+    val bottomPadding = LocalBottomBarPadding.current
+    val cameraOn = hasCamera && granted
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+    ) {
+        if (cameraOn) {
+            CameraPreview(
+                handle = handle,
+                analyzer = viewModel.analyzer,
+                onBinding = viewModel::onCameraBinding,
+                onStreaming = viewModel::onCameraStreaming,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Viewfinder(codeBox = codeBox, handle = handle, bottomPadding = bottomPadding, modifier = Modifier.fillMaxSize())
+        } else {
+            PermissionCard(
+                hasCamera = hasCamera,
+                blocked = blocked,
+                onAllow = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                onOpenSettings = {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    context.startActivity(intent)
+                },
+                onScanImage = launchPicker,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp),
+            )
+        }
+
+        // Keeps the status bar and the controls readable over any picture.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 96.dp)
+                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            if (cameraOn && handle.hasFlash) {
+                FilledTonalIconToggleButton(
+                    checked = handle.torchOn,
+                    onCheckedChange = { handle.setTorch(it) },
+                ) {
+                    Icon(
+                        imageVector = if (handle.torchOn) AppIcons.FlashOn else AppIcons.FlashOff,
+                        contentDescription = stringResource(if (handle.torchOn) R.string.cd_flashlight_off else R.string.cd_flashlight_on),
+                    )
+                }
+            }
+            if (cameraOn) {
+                FilledTonalIconToggleButton(
+                    checked = settings.continuous,
+                    onCheckedChange = { viewModel.setContinuous(it) },
+                ) {
+                    Icon(
+                        imageVector = AppIcons.BurstMode,
+                        contentDescription = stringResource(if (settings.continuous) R.string.cd_continuous_off else R.string.cd_continuous_on),
+                    )
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            OverlayButton(onClick = launchPicker) {
+                Icon(AppIcons.PhotoLibrary, contentDescription = stringResource(R.string.cd_scan_image))
+            }
+            OverlayButton(onClick = onOpenSettings) {
+                Icon(AppIcons.Settings, contentDescription = stringResource(R.string.cd_settings))
+            }
+        }
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomPadding + 16.dp)
+                .padding(horizontal = 16.dp),
+        ) {
+            if (cameraOn && handle.zoomRatio > 1.05f) {
+                OverlayPill(onClick = handle::resetZoom) {
+                    Text(stringResource(R.string.scan_zoom, String.format(Locale.US, "%.1f", handle.zoomRatio)))
+                }
+            }
+            val latest = session.firstOrNull()
+            when {
+                imageBusy -> OverlayPill {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.size(12.dp))
+                    Text(stringResource(R.string.scan_reading_image))
+                }
+                settings.continuous && latest != null -> SessionTray(
+                    count = session.size,
+                    latest = remember(latest.record.id) { Presenter.title(context, latest.content, latest.record.text) },
+                    onOpen = onOpenHistory,
+                    onDone = viewModel::endSession,
+                )
+                cameraOn -> OverlayPill {
+                    Text(stringResource(if (settings.continuous) R.string.scan_hint_continuous else R.string.scan_hint))
+                }
+            }
+        }
+    }
+}
+
+private fun hasCameraPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+/** A round 48 dp button that reads on any picture. */
+@Composable
+private fun OverlayButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        content = content,
+    )
+}
+
+@Composable
+private fun OverlayPill(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val clickable = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .then(clickable),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+/** Continuous mode's tray: how many codes this session saved, the latest one, and Done. */
+@Composable
+private fun SessionTray(count: Int, latest: String, onOpen: () -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val animations = LocalAnimationsEnabled.current
+    val bump = remember { Animatable(1f) }
+    LaunchedEffect(count) {
+        if (animations && count > 1) {
+            bump.snapTo(1.08f)
+            bump.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessMedium))
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onOpen),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = context.resources.getQuantityString(R.plurals.scan_session_count, count, count),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = bump.value
+                        scaleY = bump.value
+                    },
+                )
+                Text(latest, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(onClick = onDone) {
+                Icon(AppIcons.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.action_done))
+            }
+        }
+    }
+}

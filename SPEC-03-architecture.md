@@ -1,0 +1,129 @@
+# SPEC-03 — Architecture
+
+## 1. Overview
+
+```mermaid
+flowchart LR
+    subgraph UI[Compose UI]
+      Scan[ScanScreen + CameraPreview] --> VM[MainViewModel]
+      History[HistoryScreen / DetailScreen] --> VM
+      Create[CreateScreen / EditorScreen] --> VM
+      Settings[SettingsScreen] --> VM
+    end
+    Camera[CameraX LifecycleCameraController] -->|YUV frames| Analyzer[FrameAnalyzer]
+    Analyzer -->|zxing-cpp| Engine[ScanEngine]
+    Analyzer -->|detections| VM
+    VM --> Gate[ScanGate]
+    VM --> Parser[ContentParser]
+    VM --> HistoryRepo[HistoryRepository: history.json]
+    VM --> SettingsRepo[SettingsRepository: SharedPreferences]
+    Create --> Encoder[CodeEncoder: ZXing core] --> Image[CodeImage: Bitmap] -->|self-check| Engine
+    VM --> Launcher[Launcher: intents]
+```
+
+One activity, Compose, one Gradle module. Long-lived objects live in `AppContainer`, created by the `Application` (no DI framework). One `MainViewModel` holds the app's state; screens are stateless where possible.
+
+## 2. Stack
+
+| Part | Choice | Version | Source |
+|---|---|---|---|
+| Build | AGP (Kotlin built in), Gradle | 9.2.1, 9.5.0 | Shidur and Open Tiles CI |
+| Language | Kotlin, JVM target 17 | 2.3.21 | same |
+| SDK | compile / target / min | 37 / 36 / 30 | D-04 |
+| UI | Compose BOM (UI 1.12.1, Material 3 1.4.0) | 2026.09.00 | same |
+| Activity / lifecycle / core | activity-compose, lifecycle-*-compose, core-ktx | 1.13.0, 2.11.0, 1.19.0 | same |
+| Navigation | navigation-compose (type-safe routes) | 2.9.8 | Shidur |
+| Serialization | kotlinx-serialization-json + plugin | 1.11.0 | same |
+| Coroutines | kotlinx-coroutines-android | 1.11.0 | same |
+| Camera | CameraX camera-camera2, camera-lifecycle, camera-view | 1.7.0 (stable 2026-11-18; minSdk 24) | [Google Maven](https://developer.android.com/jetpack/androidx/releases/camera) |
+| Reading codes | `io.github.zxing-cpp:android` | 3.1.1 (D-15) | Maven Central; Apache-2.0; ships `-keep class zxingcpp.** { *; }`; 16 KB-aligned |
+| Creating codes | `com.google.zxing:core` | 3.5.4 | Maven Central; Apache-2.0; pure Java (also used by unit tests) |
+| Tests | JUnit | 4.13.2 | same |
+
+**APIs checked in sources before use:** zxing-cpp 3.1.1 `BarcodeReader` (options, `read(ImageProxy)`, `read(Bitmap, Rect, Int)`, result fields; positions are relative to the cropped, rotated image; bitmaps must be RGBA_8888 or A_8), CameraX 1.7.0 `CameraController` / `LifecycleCameraController` / `PreviewView` / `TapToFocusInfo`, Material 3 1.4.0 (`ModalBottomSheet`, `TopAppBar` and `TimePicker` are experimental: opted in per file; `SegmentedButton`, `FilterChip`, `DatePicker` are stable), ZXing 3.5.4 writers (hints below).
+
+## 3. Packages
+
+| Package | Contents |
+|---|---|
+| `qrscanner` | `QrScannerApplication`, `AppContainer`, `MainActivity`, `CrashReporter`, `ScanTileService` |
+| `scan` | `BarcodeFormat` (our stable format names), `ScanEngine` (zxing-cpp readers), `FrameAnalyzer`, `ViewMapping` (pure), `ScanGate` (pure), `ImageScanner` |
+| `content` | `ParsedContent` (sealed types), `ContentParser` and one parser file per family, `UrlSafety`, `ProductCodes`, `Csv` — all pure Kotlin, unit-tested |
+| `create` | `Template` (what can be created), `PayloadBuilder` and `BarcodeInput` (pure), `CodeEncoder` (ZXing → `CodeMatrix`, pure JVM), `CodeImage` (Android bitmaps, PNG, self-check) |
+| `data` | `Settings` (prefs as flows), `ScanRecord`, `HistoryRepository` |
+| `actions` | `ContentActions` (which actions a content offers; pure), `Launcher` (the intents) |
+| `ui` | `MainViewModel`, `QrScannerApp` (shell, navigation), `Routes`, `theme/`, `components/`, `screens/` |
+
+## 4. The camera pipeline
+
+1. `CameraPreview` (an `AndroidView` with `PreviewView`, `COMPATIBLE` mode so it animates with Compose) gets a `LifecycleCameraController` bound to the navigation entry's lifecycle: leaving the Scan tab or the app stops the camera.
+2. Use cases: preview + image analysis only; both 16:9 (`AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY`); analysis at 1280×720 (`ResolutionStrategy`, closest higher then lower), `STRATEGY_KEEP_ONLY_LATEST`, YUV_420_888, on one background thread.
+3. `FrameAnalyzer`: computes the part of the frame visible on screen (`ViewMapping.visibleCrop`, FILL_CENTER), sets it as the image's crop rect, reads it with zxing-cpp (`tryHarder`, `tryRotate`, `tryInvert`, `tryDownscale` on, as zxing-cpp's C++ defaults; up to 4 symbols), keeps the valid results, maps their corners to view coordinates (`ViewMapping.toView`), and reports them with the frame's decode time.
+4. `ScanGate` decides what's new: normal mode shows the code nearest the center and ignores it after the card closes until it has been out of view for 1.5 s; continuous mode accepts each code once per session, at most one per 500 ms.
+5. `MainViewModel` parses the content, saves the record (if history is on), triggers feedback (haptic, beep) and shows the card or bumps the tray.
+6. While the card is open the analyzer skips frames (saves battery).
+
+**Images:** `ImageScanner` decodes with `ImageDecoder` (software allocator, longest side ≤ 2560 px, converted to ARGB_8888 when needed), reads with every option on and up to 255 symbols, off the main thread.
+
+**Timings** (Settings → Performance): camera ready = binding to the first `STREAMING` preview state; decode time = average over the last 30 frames; found after = from scanning (re)start to the accepted code.
+
+## 5. Content parsing
+
+`ContentParser.parse(text, format, contentType, bytes)` returns a `ParsedContent` (sealed). Detection order and every format: [SPEC-04 §2](SPEC-04-data.md#2-detection-order). Parsers never throw: anything malformed falls back to the next rule, finally `Text`. `ContentActions.of(content)` lists the actions (primary first), and `Launcher` turns an action into an intent, catching `ActivityNotFoundException`.
+
+## 6. Creating codes
+
+- `Template` lists QR templates (Text, Link, Wi-Fi, Contact, Email, Phone, SMS, Place, Event) and barcode formats. `PayloadBuilder` turns form fields into a payload ([SPEC-04 §4](SPEC-04-data.md#4-what-qr-scanner-writes)); `BarcodeInput` validates digits, character sets and check digits with plain-language errors.
+- `CodeEncoder` calls ZXing's `MultiFormatWriter` with size 0×0 (one pixel per module) and `MARGIN=0`, and returns a `CodeMatrix`; `CodeImage` adds the quiet zone (QR 4 modules, 2D 2, 1D 10) and scales with whole pixels.
+- **Hints (checked in ZXing 3.5.4):**
+  - QR: `ERROR_CORRECTION=M` (falls back to L when too long); `CHARACTER_SET=UTF-8` only when the text isn't plain ASCII (adds an ECI header).
+  - Data Matrix: `DATA_MATRIX_COMPACT=true` + `CHARACTER_SET=UTF-8` for non-ASCII (the only path that honors the charset).
+  - Aztec and PDF417: `CHARACTER_SET=UTF-8` for non-ASCII; PDF417 `MARGIN=0` (its default is 30 px).
+  - Code 39/93: basic character set only, uppercased (ZXing would silently switch to "extended" mode, which many scanners can't read).
+- **Self-check:** the rendered bitmap is decoded with zxing-cpp (`isPure`, then a normal pass); the result must equal the payload (Codabar compared without its guard letters).
+- **Output:** PNG (white background, at least 1024 px wide) shared through a `FileProvider` (`cache/shared/`), or saved with `MediaStore` to `Pictures/QR Scanner` (no permission on Android 10+).
+
+## 7. Data
+
+- **Settings:** one SharedPreferences file exposed as a `Flow<AppSettings>` (Shidur's pattern).
+- **History:** `files/history.json`, `{"version":1,"scans":[…]}` ([SPEC-04 §5](SPEC-04-data.md#5-the-history-file)). Loaded once in the background; held in a `StateFlow`; every change is queued to a conflated channel that one writer coroutine drains, writing a temp file and renaming it (atomic). At most 10,000 entries (oldest unstarred dropped).
+- **Session state** (the shown result, continuous session, timings) lives in the ViewModel.
+
+## 8. Platform integrations
+
+| Integration | How |
+|---|---|
+| Launcher shortcuts | `res/xml/shortcuts.xml`: actions `…action.SCAN_IMAGE`, `…action.CREATE`, `…action.HISTORY` on `MainActivity` |
+| Quick Settings tile | `ScanTileService` → `startActivityAndCollapse(PendingIntent)` on Android 14+, the `Intent` overload before; `StatusBarManager.requestAddTileService` from Settings on 13+ |
+| Share / Open with | `SEND` `text/plain` → editor; `SEND` and `VIEW` `image/*` → image scan |
+| Wi-Fi | `Settings.ACTION_WIFI_ADD_NETWORKS` with one `WifiNetworkSuggestion` (WPA2 `setWpa2Passphrase`, WPA3 `setWpa3Passphrase`, open, hidden `setIsHiddenSsid`); WEP or an invalid passphrase → copy password + `Settings.Panel.ACTION_INTERNET_CONNECTIVITY` |
+| Wi-Fi Easy Connect | `Settings.ACTION_PROCESS_WIFI_EASY_CONNECT_URI` with the `DPP:` URI, when `WifiManager.isEasyConnectSupported()` |
+| Contacts | `ContactsContract.Intents.Insert.ACTION` with `RawContacts.CONTENT_TYPE`, NAME/PHONE/EMAIL/COMPANY/JOB_TITLE/POSTAL/NOTES, extra phones, emails and websites as `Insert.DATA` rows |
+| Calendar | `ACTION_INSERT` on `CalendarContract.Events.CONTENT_URI` with begin/end millis, all-day, title, location, description |
+| Phone, SMS, email, maps | `ACTION_DIAL tel:`, `ACTION_SENDTO smsto:` + `sms_body`, `ACTION_SENDTO mailto:` + extras, `ACTION_VIEW geo:` |
+| Clipboard | `ClipboardManager`; passwords and OTP setups flagged `EXTRA_IS_SENSITIVE`; our own "Copied" message only below Android 13 |
+| Brightness | Full-screen code sets the window's `screenBrightness` to 1 while shown |
+| Haptics | `View.performHapticFeedback(HapticFeedbackConstants.CONFIRM)` (respects the system setting) |
+| Beep | `ToneGenerator(STREAM_NOTIFICATION)` `TONE_PROP_BEEP`, off by default |
+
+## 9. Permissions
+
+| Permission | Why |
+|---|---|
+| `CAMERA` | Scanning. `android.hardware.camera.any` is declared not required, so phones and Chromebooks without a camera can still scan images and create codes |
+| *(none else)* | No internet, storage, location, Wi-Fi or contacts permissions: the system and other apps do that work through intents. CI prints the APK's permissions and fails on `INTERNET` |
+
+## 10. Security
+
+- Nothing opens without a tap; blocked link schemes never open; intents for links use `CATEGORY_BROWSABLE`.
+- No exported components except the launcher activity (with its share and view filters) and the tile service (protected by `BIND_QUICK_SETTINGS_TILE`); the `FileProvider` isn't exported.
+- `allowBackup="false"`; no data leaves the phone except what the user shares.
+
+## 11. Technical spikes
+
+| Spike | Question | Result |
+|---|---|---|
+| S-01 | Can CI exercise the native decoder without a camera? | Yes: share text → editor → self-check decodes the rendered code with zxing-cpp in the shrunk release build; the smoke test waits for "Scans correctly" |
+| S-02 | zxing-cpp vs our Kotlin toolchain | 3.2.x is built with Kotlin 2.4 metadata; 3.1.1 matches 2.3.x (D-15) |
+| S-03 | Mapping detections onto the preview | Pure math in `ViewMapping`, unit-tested for 0/90/180/270° rotations and crops |
+| S-04 | Hebrew in 2D codes | ZXing needs `CHARACTER_SET` (and compaction for Data Matrix); unit tests round-trip Hebrew through every 2D format |

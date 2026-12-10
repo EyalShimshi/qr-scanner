@@ -1,0 +1,93 @@
+# QR Scanner — Specification
+
+> **A free, open-source Android app that scans every kind of QR code and barcode, keeps a private history, and creates codes on the spot. No ads, no tracking, no internet access.**
+
+| | |
+|---|---|
+| **Status** | v0.1, round 1 (first installable version) |
+| **Date** | 2026-12-10 |
+| **License** | GPL-3.0-or-later |
+| **Distribution** | GitHub Releases (APK, Obtainium) |
+| **Process / look** | [BUILD-PLAYBOOK.md](BUILD-PLAYBOOK.md) / [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) |
+
+---
+
+## Documents
+
+| # | Document | Contents |
+|---|---|---|
+| 01 | [Product](SPEC-01-product.md) | Problem, prior art, goals and non-goals, personas, release scope, **functional requirements F-01…**, non-functional requirements, backlog |
+| 02 | [Design](SPEC-02-design.md) | Principles, information architecture, navigation, **every screen** (wireframes), states, motion, RTL, accessibility, words |
+| 03 | [Architecture](SPEC-03-architecture.md) | Stack and versions, packages, the camera pipeline, content parsing, creating codes, storage, permissions, intents, **technical spikes** |
+| 04 | [Content formats](SPEC-04-data.md) | The "data" of this app: every payload format it reads and writes, detection order, the history file, governance |
+| 05 | [Quality and release](SPEC-05-quality-release.md) | Tests, CI, versioning, signing, distribution, crash reports, privacy, licensing |
+| 06 | [Roadmap and risks](SPEC-06-roadmap-risks.md) | Milestones, risks, **open questions** |
+
+## At a glance
+
+- **Scan:** opens straight onto the camera. Reads QR, Micro QR, rMQR, Aztec, Data Matrix, PDF417, MaxiCode, EAN/UPC, Code 39/93/128, Codabar, ITF, DataBar and more, including inverted and sideways codes, with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). A haptic tick, an optional beep, and the viewfinder corners spring onto the code; a result card slides up. Flashlight, pinch to zoom, tap to focus. Photos and screenshots too (photo picker, Share, Open with).
+- **Understands the content:** links (with safety warnings), Wi-Fi (one tap to join), contacts, events, phone, SMS, email, places, one-time-password setups, SEPA/Swiss/UPI/EMVCo payments, crypto addresses, app links, passkey sign-ins, Wi-Fi Easy Connect, Matter, product codes and ISBNs, GS1 data, boarding passes, driver's licences. Nothing opens until you tap.
+- **Continuous mode:** keeps scanning and saves each new code, for stock-taking and tickets.
+- **History:** on the phone only; search, filters, stars, delete with Undo, CSV export; an off switch.
+- **Create:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and barcodes (EAN-13/8, UPC-A/E, Code 128/39/93, ITF, Codabar, Data Matrix, Aztec, PDF417). Every code is read back by the scanner before you share it ("Scans correctly"). Share, save to the gallery, or show full screen at full brightness. Share any text or link to QR Scanner to make a code.
+- **Shortcuts:** launcher shortcuts and a Quick Settings tile.
+- **Look:** Material 3, wallpaper colors, accents, dark and pure black. English and Hebrew.
+- **Privacy:** the camera is the only permission. No internet access, no accounts, no ads, no analytics.
+
+## Decision log
+
+| # | Topic | Decision | Source / rationale |
+|---|---|---|---|
+| D-01 | Name and ID | **QR Scanner**, package `io.github.eyalshimshi.qrscanner` | Owner (name); agent (ID, like Shidur and Open Tiles). "QR Code" is Denso Wave's trademark; "QR Scanner" doesn't use it, and the notice is in About and the README ([05 §8](SPEC-05-quality-release.md#8-licensing-and-notices)) |
+| D-02 | Scanning engine | **zxing-cpp** reads; **ZXing (Java) core** creates | Owner. zxing-cpp: Apache-2.0, every format, fast native code, F-Droid-friendly; its Android wrapper can't write ([03 §2](SPEC-03-architecture.md#2-stack)). ML Kit is proprietary, sends usage data and rules out F-Droid |
+| D-03 | Internet | **No INTERNET permission**; links and product searches open in the browser | Owner. The app can't send anything; CI fails a build whose APK asks for the internet |
+| D-04 | Platform | **minSdk 30** (Android 11, 93.5% of phones), targetSdk 36, compileSdk 37 | Owner. Wi-Fi join is then one system dialog on every phone. [apilevels.com](https://apilevels.com/), 2026-12-10 |
+| D-05 | After a scan | **A result card** with the right one-tap action; nothing opens by itself | Owner. Safe against malicious codes |
+| D-06 | History | **On by default**, on the phone only, with an off switch and *Clear history* | Owner |
+| D-07 | v0.1 scope | The core plus **image scanning, barcode creation, share-to-create, shortcuts and tile, continuous mode, stars and filters** | Owner picked every option |
+| D-08 | Languages | **English + Hebrew** | Owner |
+| D-09 | License | **GPL-3.0-or-later** | Owner |
+| D-10 | Pushing | The agent commits and pushes | Owner |
+| D-11 | Signing | **Release key in encrypted repository secrets** from day 1, made once by a workflow | Owner; playbook §7 |
+| D-12 | Visibility | **Public now** (the owner flips the switch) | Owner |
+| D-13 | Distribution | **GitHub Releases + Obtainium**; the app stays F-Droid-eligible. IzzyOnDroid is ruled out: it rejects apps written with generative AI | Agent; research ([05 §6](SPEC-05-quality-release.md#6-distribution)) |
+| D-14 | Stack | Kotlin 2.3.21 (built into AGP 9.2.1), Gradle 9.5.0, Compose BOM 2026.09.00 (Material 3 1.4.0), CameraX 1.7.0, Navigation Compose 2.9.8, kotlinx.serialization 1.11.0; one module, no DI framework | Agent: versions copied from Shidur's and Open Tiles' CI-tested builds |
+| D-15 | zxing-cpp version | **3.1.1**, not the newest 3.2.2 | 3.2.x is compiled with Kotlin 2.4 (metadata 2.4.0, stdlib 2.4.20); our compiler is 2.3.21. 3.1.1 matches it exactly. Upgrade with the toolchain |
+| D-16 | Camera API | CameraX **`LifecycleCameraController` + `PreviewView`** | Agent: the combination zxing-cpp's own demo uses; tap-to-focus, pinch-to-zoom, torch and lifecycle come built in. Signatures checked in the 1.7.0 sources |
+| D-17 | Storage | History in **one JSON file** (kotlinx.serialization), settings in SharedPreferences exposed as flows | Agent: playbook §4, simplest storage that works; no code generation |
+| D-18 | Parsing | **Content is parsed when shown**, from the stored text; only the text, format and metadata are stored | Agent: parser improvements reach old history |
+| D-19 | Link safety | Host shown first, full link below; warnings for http, numeric hosts, look-alike letters, `user@host`, link shorteners and unusual ports; `intent:`, `javascript:`, `file:`, `content:` and `data:` are never opened | Agent; practice of privacy-focused scanners |
+| D-20 | Wi-Fi join | **`Settings.ACTION_WIFI_ADD_NETWORKS`** (Android 11+): a system dialog saves the network. WEP and invalid passwords fall back to *Copy password* + Wi-Fi settings | Agent; no Wi-Fi permissions needed |
+| D-21 | Self-check | **Every created code is decoded back** with the scanner; the screen says *Scans correctly*. The CI smoke test uses it to run the native decoder in the shrunk release build | Agent |
+| D-22 | Developer verification | Register the package and key fingerprint before sharing widely (Google's global rollout starts 2027; `adb` installs are exempt) | Research: [developer.android.com/developer-verification](https://developer.android.com/developer-verification) |
+| D-23 | Navigation | **Three tabs: Scan · History · Create**; Settings from a gear icon; the app opens on Scan | Agent: DESIGN-PHILOSOPHY §3.1, "one tap to value" |
+| D-24 | Backups | `allowBackup="false"`: history never leaves the phone, not even to a cloud backup | Agent: privacy promise; CSV export is the way to move history |
+
+## Next steps
+
+1. **Owner:** create the signing key once ([MAINTAINING.md](MAINTAINING.md#signing-key)) and make the repository public (Settings → General).
+2. **Owner:** install the newest build from the [releases page](https://github.com/EyalShimshi/qr-scanner/releases) and try the checklist in the round summary.
+3. Round 2 menu: [06 §1](SPEC-06-roadmap-risks.md#1-milestones).
+
+## Implementation notes: first build (v0.1)
+
+| Spec says | v0.1 does | Why / next step |
+|---|---|---|
+| zxing-cpp, newest (3.2.2) | 3.1.1 | Kotlin metadata 2.4 vs our 2.3.21 compiler (D-15). Upgrade with the toolchain |
+| Codes outlined where they are found | The viewfinder corners spring to the code's bounding box | The mapping from camera frames to the screen is unit-tested; a full polygon outline is a later polish |
+| Event dates | Platform-neutral `java.time`, local time zone; all-day when the code has dates only | Time-zone conversions for `TZID` use the phone's tz database |
+| Multiple codes in one camera frame | The one nearest the center wins; images list every code they contain | Choosing among several live codes is backlog (B-04) |
+| Performance numbers | Camera start, frame decode time and time to find, in Settings → Performance | Kept in memory for the session |
+| Data Matrix creation | Square symbols only | ZXing picks rectangles for some lengths; squares are what people and older readers expect. A shape option can come later |
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **Payload** | The text (or bytes) stored in a code |
+| **Format / symbology** | The kind of code: QR, EAN-13, Data Matrix… |
+| **Content type** | What the payload means: a link, a Wi-Fi network, a contact… |
+| **Result card** | The sheet that slides up after a scan, with the content and its actions |
+| **Continuous mode** | Scanning that doesn't stop at each code; every new code is saved |
+| **Self-check** | Decoding a created code again with the scanner before it is shared |
+| **HRI** | Human-readable interpretation: how a scanner prints a code's content, e.g. GS1 data as `(01)…(17)…` |

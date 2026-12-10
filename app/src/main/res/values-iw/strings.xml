@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation, launcher shortcuts, tile and share targets -->
+    <string name="nav_scan">סריקה</string>
+    <string name="nav_history">היסטוריה</string>
+    <string name="nav_create">יצירה</string>
+    <string name="tile_label">סריקת קוד</string>
+    <string name="shortcut_scan_image_short">סריקת תמונה</string>
+    <string name="shortcut_scan_image_long">סריקת קוד מתמונה</string>
+    <string name="shortcut_create_short">יצירה</string>
+    <string name="shortcut_create_long">יצירת קוד</string>
+    <string name="shortcut_history_short">היסטוריה</string>
+    <string name="shortcut_history_long">היסטוריית סריקות</string>
+    <string name="share_scan_label">סריקת קודים</string>
+    <string name="share_create_label">יצירת קוד QR</string>
+
+    <!-- Scan screen -->
+    <string name="scan_hint">יש לכוון אל קוד</string>
+    <string name="scan_hint_continuous">יש לכוון אל הקודים, אחד אחרי השני</string>
+    <string name="scan_reading_image">קריאת התמונה…</string>
+    <string name="scan_zoom">%1$s×</string>
+    <plurals name="scan_session_count">
+        <item quantity="one">קוד אחד</item>
+        <item quantity="two">שני קודים</item>
+        <item quantity="other">%1$d קודים</item>
+    </plurals>
+    <string name="action_done">סיום</string>
+    <string name="cd_flashlight_on">הדלקת הפנס</string>
+    <string name="cd_flashlight_off">כיבוי הפנס</string>
+    <string name="cd_continuous_on">הפעלת סריקה רציפה</string>
+    <string name="cd_continuous_off">כיבוי סריקה רציפה</string>
+    <string name="cd_scan_image">סריקת תמונה</string>
+    <string name="permission_title">סריקה עם המצלמה</string>
+    <string name="permission_body">QR Scanner קורא קודים בעזרת המצלמה. שום דבר לא יוצא מהטלפון.</string>
+    <string name="no_camera_title">לא נמצאה מצלמה</string>
+    <string name="no_camera_body">עדיין אפשר לסרוק קודים בתמונות וליצור קודים.</string>
+    <string name="action_allow_camera">מתן גישה למצלמה</string>
+    <string name="action_open_settings">פתיחת ההגדרות</string>
+    <string name="action_scan_image_instead">סריקת תמונה במקום</string>
+    <string name="action_scan_image">סריקת תמונה</string>
+
+    <!-- Result card -->
+    <plurals name="result_codes_in_image">
+        <item quantity="one">קוד אחד בתמונה</item>
+        <item quantity="two">שני קודים בתמונה</item>
+        <item quantity="other">%1$d קודים בתמונה</item>
+    </plurals>
+    <string name="result_found_after">%1$s · נמצא תוך %2$s שנ׳</string>
+
+    <!-- Content types -->
+    <string name="type_link">קישור</string>
+    <string name="type_wifi">רשת Wi-Fi</string>
+    <string name="type_contact">איש קשר</string>
+    <string name="type_event">אירוע</string>
+    <string name="type_phone">מספר טלפון</string>
+    <string name="type_sms">הודעת טקסט</string>
+    <string name="type_email">אימייל</string>
+    <string name="type_location">מיקום</string>
+    <string name="type_otp">חשבון לאפליקציית אימות</string>
+    <string name="type_payment">תשלום</string>
+    <string name="type_payment_pix">תשלום Pix</string>
+    <string name="type_payment_sepa">העברת SEPA</string>
+    <string name="type_payment_swiss">חשבונית QR שווייצרית</string>
+    <string name="type_payment_upi">תשלום UPI</string>
+    <string name="type_crypto">תשלום בקריפטו</string>
+    <string name="type_app">אפליקציה</string>
+    <string name="type_passkey">מפתח גישה</string>
+    <string name="type_wifi_device">הגדרת מכשיר Wi-Fi</string>
+    <string name="type_matter">מכשיר בית חכם</string>
+    <string name="type_product">מוצר</string>
+    <string name="type_book">ספר</string>
+    <string name="type_magazine">כתב עת</string>
+    <string name="type_gs1">פרטי מוצר</string>
+    <string name="type_boarding_pass">כרטיס עלייה למטוס</string>
+    <string name="type_id_card">רישיון נהיגה</string>
+    <string name="type_health">תעודת בריאות</string>
+    <string name="type_other_link">קישור לאפליקציה</string>
+    <string name="type_binary">נתונים בינאריים</string>
+    <string name="type_text">טקסט</string>
+
+    <!-- Result titles -->
+    <plurals name="title_bytes">
+        <item quantity="one">בייט אחד</item>
+        <item quantity="two">שני בייטים</item>
+        <item quantity="other">%1$d בייטים</item>
+    </plurals>
+    <string name="title_health">תעודת בריאות</string>
+    <string name="title_matter">מכשיר Matter</string>
+    <string name="title_otp_migration">ייצוא מאפליקציית אימות</string>
+    <string name="title_passkey">כניסה עם מפתח גישה</string>
+    <string name="title_wifi_device">מכשיר Wi-Fi</string>
+
+    <!-- Result notes -->
+    <string name="note_opens_in">ייפתח באפליקציה %1$s אם היא מותקנת.</string>
+    <string name="note_app">מוביל לדף של האפליקציה בחנות האפליקציות.</string>
+    <string name="note_health">תעודת בריאות חתומה. רק אפליקציה רשמית יכולה לבדוק אותה.</string>
+    <string name="note_matter">כדי להוסיף את המכשיר, יש לפתוח את אפליקציית הבית החכם (כמו Google Home) ולסרוק בה את הקוד.</string>
+    <string name="note_otp_secret">מכיל מפתח סודי. כדאי להוסיף אותו לאפליקציית אימות ולא לשתף אותו.</string>
+    <string name="note_passkey">מכשיר אחר מבקש להיכנס עם מפתח גישה מהטלפון הזה. ה-Bluetooth צריך להיות מופעל.</string>
+    <string name="note_payment">לפני התשלום כדאי לבדוק באפליקציית הבנק את הסכום ואת מקבל הכסף.</string>
+    <string name="note_product">ברקוד מכיל רק מספר. אפשר לחפש אותו באינטרנט כדי לדעת עוד.</string>
+    <string name="note_wifi_device">חיבור המכשיר לרשת ה-Wi-Fi באמצעות Easy Connect.</string>
+    <string name="note_wifi_enterprise">רשתות ארגוניות דורשות הגדרות שקוד QR לא יכול להוסיף. אפשר להעתיק את הפרטים ולהתחבר דרך הגדרות ה-Wi-Fi.</string>
+
+    <!-- Warnings -->
+    <string name="warn_not_encrypted">לא מוצפן (http): אחרים ברשת יכולים לראות מה נשלח</string>
+    <string name="warn_numeric_host">מוביל לכתובת IP במקום לאתר עם שם</string>
+    <string name="warn_lookalike">משתמש באותיות לא לטיניות שיכולות לחקות אתר אחר. נכתב גם כך: %1$s</string>
+    <string name="warn_user_info">טקסט שלפני @ יכול להסתיר את האתר האמיתי. הקישור מוביל אל %1$s</string>
+    <string name="warn_shortener">קישור מקוצר: הכתובת האמיתית מוסתרת</string>
+    <string name="warn_port">משתמש בפורט לא רגיל</string>
+    <string name="warn_long">קישור ארוך מאוד: כדאי לבדוק לאן הוא מוביל</string>
+    <string name="warn_hidden_characters">היו בו תווים נסתרים, והם הוסרו</string>
+    <string name="warn_blocked_scheme">קישורים מהסוג הזה עלולים להזיק לטלפון, ולכן QR Scanner לא פותח אותם</string>
+    <string name="warn_payment_checksum">סכום הביקורת של הקוד שגוי: ייתכן שהקוד פגום או ששונה</string>
+
+    <!-- Actions on results -->
+    <string name="action_open_link">פתיחת הקישור</string>
+    <string name="action_open_app">פתיחה באפליקציה</string>
+    <string name="action_open_food_facts">פתיחה ב-Open Food Facts</string>
+    <string name="action_open_library">פתיחה ב-Open Library</string>
+    <string name="action_open_store">פתיחה בחנות</string>
+    <string name="action_open_wallet">פתיחת הארנק</string>
+    <string name="action_open_authenticator">הוספה לאפליקציית אימות</string>
+    <string name="action_open_payment_app">תשלום באפליקציה</string>
+    <string name="action_continue_passkey">המשך</string>
+    <string name="action_join_wifi">התחברות לרשת</string>
+    <string name="action_add_contact">הוספת איש קשר</string>
+    <string name="action_add_event">הוספה ליומן</string>
+    <string name="action_call">חיוג</string>
+    <string name="action_send_sms">שליחת הודעה</string>
+    <string name="action_send_email">שליחת אימייל</string>
+    <string name="action_show_map">הצגה במפה</string>
+    <string name="action_search_web">חיפוש באינטרנט</string>
+    <string name="action_connect_device">הגדרת המכשיר</string>
+    <string name="action_copy">העתקה</string>
+    <string name="action_copy_password">העתקת הסיסמה</string>
+    <string name="action_copy_number">העתקת המספר</string>
+    <string name="action_copy_address">העתקת הכתובת</string>
+    <string name="action_copy_account">העתקת החשבון</string>
+    <string name="action_copy_code">העתקת הקוד</string>
+    <string name="action_copy_link">העתקת הקישור</string>
+    <string name="action_copy_email">העתקת האימייל</string>
+    <string name="action_share">שיתוף</string>
+    <string name="action_delete">מחיקה</string>
+    <string name="action_undo">ביטול</string>
+    <string name="action_ok">אישור</string>
+    <string name="action_cancel">ביטול</string>
+    <string name="action_close">סגירה</string>
+    <string name="cd_show_password">הצגת הסיסמה</string>
+    <string name="cd_hide_password">הסתרת הסיסמה</string>
+
+    <!-- Messages -->
+    <string name="message_copied">הועתק</string>
+    <string name="message_no_app">אין בטלפון אפליקציה שיכולה לעשות את זה.</string>
+    <string name="message_easy_connect_unsupported">הטלפון הזה לא יכול להגדיר מכשירים באמצעות Easy Connect.</string>
+    <string name="message_wifi_password_copied">הסיסמה הועתקה. אפשר לבחור את הרשת ולהדביק אותה.</string>
+    <string name="message_wifi_settings">אפשר לבחור את הרשת בהגדרות ה-Wi-Fi.</string>
+    <string name="message_image_unreadable">אי אפשר לפתוח את התמונה.</string>
+    <string name="message_image_no_code">לא נמצא קוד בתמונה. כדאי לנסות תמונה חדה יותר או קרובה יותר.</string>
+    <string name="message_deleted">נמחק</string>
+    <string name="message_history_cleared">ההיסטוריה נמחקה</string>
+    <string name="message_saved_to_gallery">נשמר ב-Pictures/QR Scanner</string>
+    <string name="message_save_failed">שמירת התמונה נכשלה</string>
+    <string name="message_tile_added">נוסף להגדרות המהירות</string>
+    <string name="message_tile_already_added">כבר נמצא בהגדרות המהירות</string>
+
+    <!-- Fields -->
+    <string name="field_account">חשבון</string>
+    <string name="field_address">כתובת</string>
+    <string name="field_all_day">כל היום</string>
+    <string name="field_amount">סכום</string>
+    <string name="field_bic">BIC</string>
+    <string name="field_birth_date">תאריך לידה</string>
+    <string name="field_birthday">יום הולדת</string>
+    <string name="field_booking_reference">קוד הזמנה</string>
+    <string name="field_cc">עותק</string>
+    <string name="field_city">עיר</string>
+    <string name="field_company">חברה</string>
+    <string name="field_content">תוכן</string>
+    <string name="field_coordinates">קואורדינטות</string>
+    <string name="field_data">נתונים</string>
+    <string name="field_date">תאריך</string>
+    <string name="field_description">תיאור</string>
+    <string name="field_digits">ספרות</string>
+    <string name="field_eap_method">שיטת EAP</string>
+    <string name="field_email">אימייל</string>
+    <string name="field_ends">סיום</string>
+    <string name="field_expires">תוקף עד</string>
+    <string name="field_first_name">שם פרטי</string>
+    <string name="field_flight">טיסה</string>
+    <string name="field_hidden_network">רשת מוסתרת</string>
+    <string name="field_identity">זהות</string>
+    <string name="field_isbn10">ISBN-10</string>
+    <string name="field_issn">ISSN</string>
+    <string name="field_issued_by">הונפק על ידי</string>
+    <string name="field_job_title">תפקיד</string>
+    <string name="field_last_name">שם משפחה</string>
+    <string name="field_latitude">קו רוחב</string>
+    <string name="field_legs">טיסות</string>
+    <string name="field_licence_number">מספר רישיון</string>
+    <string name="field_link">קישור</string>
+    <string name="field_location">מיקום</string>
+    <string name="field_longitude">קו אורך</string>
+    <string name="field_message">הודעה</string>
+    <string name="field_network_name">שם הרשת</string>
+    <string name="field_note">הערה</string>
+    <string name="field_organization">ארגון</string>
+    <string name="field_otp_type">סוג</string>
+    <string name="field_passenger">שם בכרטיס</string>
+    <string name="field_password">סיסמה</string>
+    <string name="field_phone">טלפון</string>
+    <string name="field_pix_key">מפתח Pix</string>
+    <string name="field_place_name">שם המקום</string>
+    <string name="field_reference">אסמכתה</string>
+    <string name="field_seat">מושב</string>
+    <string name="field_security">אבטחה</string>
+    <string name="field_setup_code">קוד הגדרה</string>
+    <string name="field_starts">התחלה</string>
+    <string name="field_subject">נושא</string>
+    <string name="field_text">טקסט</string>
+    <string name="field_title">כותרת</string>
+    <string name="field_to">אל</string>
+    <string name="field_upca">UPC-A</string>
+    <string name="field_website">אתר</string>
+
+    <!-- Field values -->
+    <string name="value_yes">כן</string>
+    <string name="value_otp_time">מבוסס זמן (TOTP)</string>
+    <string name="value_otp_counter">מבוסס מונה (HOTP)</string>
+    <string name="security_open">ללא (רשת פתוחה)</string>
+    <string name="security_wpa">WPA/WPA2</string>
+    <string name="security_wpa3">WPA3</string>
+    <string name="security_wep">WEP (מיושן)</string>
+    <string name="security_enterprise">ארגונית (802.1X)</string>
+    <string name="security_short_wpa">WPA/WPA2</string>
+    <string name="security_short_wpa3">WPA3</string>
+    <string name="security_short_wep">WEP</string>
+    <string name="security_short_none">ללא</string>
+
+    <!-- GS1 data (logistics and pharmacy barcodes) -->
+    <string name="gs1_sscc">יחידת משלוח (SSCC)</string>
+    <string name="gs1_gtin">מספר מוצר (GTIN)</string>
+    <string name="gs1_contained">תכולה (GTIN)</string>
+    <string name="gs1_batch">אצווה</string>
+    <string name="gs1_production">תאריך ייצור</string>
+    <string name="gs1_packaging">תאריך אריזה</string>
+    <string name="gs1_best_before">מומלץ לשימוש עד</string>
+    <string name="gs1_sell_by">למכירה עד</string>
+    <string name="gs1_expiry">תוקף עד</string>
+    <string name="gs1_serial">מספר סידורי</string>
+    <string name="gs1_count">כמות</string>
+    <string name="gs1_net_kg">משקל נטו (ק״ג)</string>
+    <string name="gs1_net_lb">משקל נטו (ליברות)</string>
+    <string name="gs1_price">מחיר</string>
+    <string name="gs1_order">מספר הזמנה</string>
+    <string name="gs1_location">מיקום (GLN)</string>
+    <string name="gs1_url">קישור</string>
+    <string name="gs1_other">נתונים (%1$s)</string>
+
+    <!-- Code formats that need words -->
+    <string name="format_qr">קוד QR</string>
+    <string name="format_micro_qr">קוד Micro QR</string>
+    <string name="format_rmqr">קוד rMQR</string>
+    <string name="format_other">קוד אחר</string>
+
+    <!-- History -->
+    <string name="history_search">חיפוש בהיסטוריה</string>
+    <string name="cd_clear_search">ניקוי החיפוש</string>
+    <string name="cd_more">אפשרויות נוספות</string>
+    <string name="cd_settings">הגדרות</string>
+    <string name="action_export_csv">ייצוא כ-CSV</string>
+    <string name="action_clear_history">מחיקת ההיסטוריה</string>
+    <string name="filter_starred">מסומנים בכוכב</string>
+    <string name="filter_links">קישורים</string>
+    <string name="filter_wifi">Wi-Fi</string>
+    <string name="filter_contacts">אנשי קשר</string>
+    <string name="filter_products">מוצרים</string>
+    <string name="filter_payments">תשלומים</string>
+    <string name="filter_text">טקסט</string>
+    <string name="filter_created">נוצרו כאן</string>
+    <string name="history_today">היום</string>
+    <string name="history_yesterday">אתמול</string>
+    <string name="history_created">נוצר כאן</string>
+    <string name="history_empty_title">עוד אין סריקות</string>
+    <string name="history_empty_body">קודים שנסרקים יופיעו כאן.</string>
+    <string name="action_scan_code">סריקת קוד</string>
+    <string name="history_off_title">ההיסטוריה כבויה</string>
+    <string name="history_off_body">אפשר להפעיל אותה כדי לשמור בטלפון את הקודים שנסרקים.</string>
+    <string name="history_off_banner">ההיסטוריה כבויה. סריקות חדשות לא נשמרות.</string>
+    <string name="action_turn_on">הפעלה</string>
+    <string name="history_no_matches_title">אין תוצאות</string>
+    <string name="history_no_matches_query">אין תוצאות עבור \"%1$s\".</string>
+    <string name="history_no_matches_filter">אין בהיסטוריה פריטים שמתאימים למסנן הזה.</string>
+    <string name="action_show_all">הצגת הכול</string>
+    <string name="cd_star">סימון בכוכב</string>
+    <string name="cd_unstar">הסרת הכוכב</string>
+
+    <!-- Details -->
+    <string name="cd_back">חזרה</string>
+    <string name="cd_code_image">תמונה של %1$s</string>
+    <string name="detail_meta">%1$s · %2$s · %3$s</string>
+    <string name="detail_show_raw">הצגת הטקסט הגולמי</string>
+    <string name="detail_hide_raw">הסתרת הטקסט הגולמי</string>
+    <string name="source_camera">מצלמה</string>
+    <string name="source_image">תמונה</string>
+    <string name="source_created">נוצר כאן</string>
+
+    <!-- Create -->
+    <string name="create_section_qr">קוד QR</string>
+    <string name="create_section_barcodes">ברקוד</string>
+    <string name="template_text">טקסט</string>
+    <string name="template_link">קישור</string>
+    <string name="template_wifi">Wi-Fi</string>
+    <string name="template_contact">איש קשר</string>
+    <string name="template_email">אימייל</string>
+    <string name="template_phone">טלפון</string>
+    <string name="template_sms">SMS</string>
+    <string name="template_place">מקום</string>
+    <string name="template_event">אירוע</string>
+
+    <!-- Editor -->
+    <string name="editor_fill_in">יש למלא את השדות כדי ליצור קוד</string>
+    <string name="editor_drawing">הקוד בהכנה…</string>
+    <string name="editor_scans_correctly">נסרק כראוי</string>
+    <string name="editor_cant_encode">יותר מדי תוכן לקוד הזה: יש לקצר את התוכן</string>
+    <string name="editor_hard_to_scan">ייתכן שיהיה קשה לסרוק את הקוד הזה</string>
+    <string name="action_save_image">שמירה</string>
+    <string name="action_full_screen">מסך מלא</string>
+    <string name="action_copy_text">העתקת הטקסט</string>
+    <string name="cd_full_screen_code">הקוד במסך מלא</string>
+    <string name="fullscreen_hint">הקשה לסגירה</string>
+    <string name="help_ean13">12 ספרות; ה-13 היא ספרת הביקורת</string>
+    <string name="help_ean8">7 ספרות; ה-8 היא ספרת הביקורת</string>
+    <string name="help_upca">11 ספרות; ה-12 היא ספרת הביקורת</string>
+    <string name="help_upce">7 ספרות שמתחילות ב-0 או ב-1; ה-8 היא ספרת הביקורת</string>
+    <string name="help_code128">אותיות באנגלית, ספרות וסימנים ממקלדת רגילה</string>
+    <string name="help_code39" formatted="false">אותיות גדולות באנגלית, ספרות, רווח והסימנים - . $ / + %</string>
+    <string name="help_itf">מספר זוגי של ספרות</string>
+    <string name="help_codabar">ספרות והסימנים - $ : / . +, אפשר בין A, B, C או D</string>
+    <string name="help_any_text">כל טקסט</string>
+    <string name="error_required">שדה חובה</string>
+    <string name="error_digits_only">ספרות בלבד</string>
+    <string name="error_wrong_length">יש להזין %1$d ספרות, או %2$d עם ספרת הביקורת</string>
+    <string name="error_check_digit">ספרת הביקורת צריכה להיות %1$s</string>
+    <string name="error_upce_start">UPC-E מתחיל ב-0 או ב-1</string>
+    <string name="error_even_digits">נדרש מספר זוגי של ספרות</string>
+    <string name="error_ascii">רק אותיות באנגלית, ספרות וסימנים ממקלדת רגילה (בלי עברית, ניקוד או אימוג׳י)</string>
+    <string name="error_code39" formatted="false">רק אותיות גדולות באנגלית, ספרות, רווח והסימנים - . $ / + %</string>
+    <string name="error_codabar">רק ספרות והסימנים - $ : / . +</string>
+    <string name="error_codabar_guards">A, B, C ו-D מותרים רק בהתחלה ובסוף</string>
+    <string name="error_too_long">ארוך מדי: עד %1$d תווים</string>
+    <string name="error_latitude">קו הרוחב צריך להיות בין &#x200E;−90 ל-90</string>
+    <string name="error_longitude">קו האורך צריך להיות בין &#x200E;−180 ל-180</string>
+    <string name="error_end_before_start">הסיום לפני ההתחלה</string>
+    <string name="error_wifi_password">סיסמת WPA צריכה להכיל 8 עד 63 תווים</string>
+
+    <!-- Settings -->
+    <string name="settings_title">הגדרות</string>
+    <string name="settings_colors">צבעים</string>
+    <string name="settings_theme">עיצוב</string>
+    <string name="theme_system">לפי המערכת</string>
+    <string name="theme_light">בהיר</string>
+    <string name="theme_dark">כהה</string>
+    <string name="settings_pure_black">שחור מלא</string>
+    <string name="settings_pure_black_summary">רקע שחור בעיצוב הכהה</string>
+    <string name="settings_dynamic_color">צבעי הטפט</string>
+    <string name="settings_dynamic_color_summary">צבעי האפליקציה לפי הטפט</string>
+    <string name="settings_accent">צבע הדגשה</string>
+    <string name="settings_accent_summary">בשימוש כשצבעי הטפט כבויים</string>
+    <string name="settings_accent_summary_no_dynamic">הצבע הראשי של האפליקציה</string>
+    <string name="accent_option">צבע הדגשה %1$d</string>
+    <string name="settings_interface">ממשק</string>
+    <string name="settings_animations">אנימציות</string>
+    <string name="settings_animations_summary">כיבוי מצמצם את התנועה למינימום</string>
+    <string name="settings_language">שפה</string>
+    <string name="settings_language_summary">בחירת שפת האפליקציה בהגדרות המערכת</string>
+    <string name="settings_add_tile">הוספה להגדרות המהירות</string>
+    <string name="settings_add_tile_summary">התחלת סריקה מלוח ההגדרות המהירות</string>
+    <string name="settings_scanning">סריקה</string>
+    <string name="settings_vibrate">רטט</string>
+    <string name="settings_vibrate_summary">רטט כשנמצא קוד</string>
+    <string name="settings_beep">צפצוף</string>
+    <string name="settings_beep_summary">צפצוף כשנמצא קוד (בעוצמת ההתראות)</string>
+    <string name="settings_continuous">סריקה רציפה</string>
+    <string name="settings_continuous_summary">המשך הסריקה ואיסוף הקודים ברשימה</string>
+    <string name="settings_history">היסטוריה</string>
+    <string name="settings_save_history">שמירת היסטוריה</string>
+    <string name="settings_save_history_summary">שמירת הקודים שנסרקו ונוצרו בטלפון הזה</string>
+    <string name="settings_clear_history_summary">מחיקת כל הקודים השמורים, כולל המסומנים בכוכב</string>
+    <string name="settings_performance">ביצועים</string>
+    <string name="perf_cold_start">הפעלת האפליקציה</string>
+    <string name="perf_camera_ready">המצלמה מוכנה</string>
+    <string name="perf_decode">פענוח פריים</string>
+    <string name="perf_found_after">הקוד נמצא אחרי</string>
+    <string name="value_not_measured">עוד לא נמדד</string>
+    <string name="value_seconds">%1$s שנ׳</string>
+    <string name="value_milliseconds">%1$d אלפיות שנייה</string>
+    <string name="settings_about">מידע</string>
+    <string name="about_version">גרסה</string>
+    <string name="about_source">קוד מקור</string>
+    <string name="about_report">דיווח על בעיה</string>
+    <string name="about_report_summary">פתיחת דיווח חדש ב-GitHub</string>
+    <string name="about_license">רישיון</string>
+    <string name="about_license_summary">תוכנה חופשית לפי רישיון GNU GPL, גרסה 3 ואילך</string>
+    <string name="about_licenses">רישיונות קוד פתוח</string>
+    <string name="about_licenses_summary">הספריות ש-QR Scanner בנוי מהן</string>
+    <string name="about_privacy">ל-QR Scanner אין גישה לאינטרנט. הסריקות וההיסטוריה לא יוצאות מהטלפון.</string>
+    <string name="about_trademark">QR Code הוא סימן מסחרי רשום של DENSO WAVE INCORPORATED.</string>
+    <string name="licenses_intro">QR Scanner בנוי עם ספריות הקוד הפתוח האלה. תודה ליוצרים שלהן.</string>
+    <string name="licenses_show_apache">Apache License 2.0</string>
+    <string name="licenses_show_notices">הודעות</string>
+
+    <!-- After a crash -->
+    <string name="crash_title">QR Scanner הפסיק לפעול</string>
+    <string name="crash_body">סליחה על זה. דיווח יעזור לתקן את הבעיה. הוא כולל רק פרטים טכניים, אף פעם לא את הסריקות.</string>
+    <string name="crash_copy">העתקת הפרטים</string>
+    <string name="crash_report">דיווח ב-GitHub</string>
+</resources>
