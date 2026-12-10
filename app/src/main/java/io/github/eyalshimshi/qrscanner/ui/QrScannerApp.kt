@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -172,8 +173,8 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
                         popExitTransition = {
                             fadeOut(tween(RESULT_EXIT_MS)) + slideOutVertically(tween(RESULT_EXIT_MS)) { it / RESULT_SLIDE_FRACTION }
                         },
-                    ) {
-                        ResultScreen(viewModel = viewModel, onBack = { navController.popBackStack() })
+                    ) { entry ->
+                        ResultScreen(viewModel = viewModel, onBack = { navController.popIfTop(entry) })
                     }
                     composable<HistoryRoute> {
                         HistoryScreen(
@@ -190,27 +191,27 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
                             onOpenSettings = { navController.navigate(SettingsRoute) },
                         )
                     }
-                    composable<SettingsRoute> {
+                    composable<SettingsRoute> { entry ->
                         SettingsScreen(
                             viewModel = viewModel,
                             settings = settings,
-                            onBack = { navController.popBackStack() },
+                            onBack = { navController.popIfTop(entry) },
                             onOpenLicenses = { navController.navigate(LicensesRoute) },
                         )
                     }
-                    composable<LicensesRoute> {
-                        LicensesScreen(onBack = { navController.popBackStack() })
+                    composable<LicensesRoute> { entry ->
+                        LicensesScreen(onBack = { navController.popIfTop(entry) })
                     }
                     composable<DetailRoute> { entry ->
                         val route = entry.toRoute<DetailRoute>()
-                        DetailScreen(viewModel = viewModel, id = route.id, onBack = { navController.popBackStack() })
+                        DetailScreen(viewModel = viewModel, id = route.id, onBack = { navController.popIfTop(entry) })
                     }
                     composable<EditorRoute> { entry ->
                         val route = entry.toRoute<EditorRoute>()
                         EditorScreen(
                             viewModel = viewModel,
                             template = Template.fromName(route.template),
-                            onBack = { navController.popBackStack() },
+                            onBack = { navController.popIfTop(entry) },
                         )
                     }
                 }
@@ -347,6 +348,14 @@ private const val RESULT_SLIDE_FRACTION = 12
 /** The result screen never becomes part of a tab's saved state: it closes before the tab is left. */
 private fun NavHostController.closeResultScreen() {
     if (currentDestination?.hasRoute(ResultRoute::class) == true) popBackStack()
+}
+
+/**
+ * Closes the screen of [entry] only while it's on top: a second tap on a back arrow, or on *Scan again*,
+ * while the screen is already leaving would otherwise close the screen below it too (an empty app).
+ */
+private fun NavHostController.popIfTop(entry: NavBackStackEntry) {
+    if (currentBackStackEntry?.id == entry.id) popBackStack()
 }
 
 private fun NavHostController.navigateTopLevel(destination: TopLevelDestination) {

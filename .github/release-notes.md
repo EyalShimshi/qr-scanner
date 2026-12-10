@@ -6,6 +6,11 @@
 - **A firmer vibration when a code is found:** one strong pulse instead of the light tick, so you feel it even through a case. *Settings → Vibrate* still turns it off.
 - **QR Scanner has a page on [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scanner/)**, with a download button that always offers the newest build.
 
+**Fixed**
+- Tapping a back arrow (or *Scan again*) twice quickly could also close the screen below it and leave the app empty.
+- Deleting a code from its details went back to the Scan tab instead of History.
+- Health certificates showed a plain square instead of their lock icon.
+
 **To test**
 1. Install this build over 0.1: it updates in place and keeps your history.
 2. Scan any QR code: you feel a firm buzz, and the result fills the screen. The green camera dot in the status bar goes away.
