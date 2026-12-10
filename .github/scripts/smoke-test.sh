@@ -46,10 +46,30 @@ decode() {
   "$retrace" "$mapping" "$1" > decoded.txt 2>&1 || cp "$1" decoded.txt
 }
 
-# Saves the screen's accessibility tree to window.xml.
+# Saves the screen's accessibility tree to window.xml. A system app's "isn't responding" dialog can
+# cover the app on a busy emulator; it's waited out.
 dump_screen() {
-  timeout 30 adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1
-  adb shell cat /sdcard/window.xml > window.xml 2> /dev/null || : > window.xml
+  local attempt
+  for attempt in 1 2 3; do
+    timeout 30 adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1
+    adb shell cat /sdcard/window.xml > window.xml 2> /dev/null || : > window.xml
+    if grep -q 'responding"' window.xml && tap_in_dump "Wait"; then
+      echo "Waited out a system dialog: $(grep -oE 'text="[^"]*responding"' window.xml | head -n 1)"
+      sleep 3
+      continue
+    fi
+    return 0
+  done
+}
+
+# Taps the element with the text or description $1 in the last dump of the screen.
+tap_in_dump() {
+  local bounds x1 y1 x2 y2
+  bounds=$(grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]+\"" window.xml | head -n 1 |
+    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]')
+  if [ -z "$bounds" ]; then return 1; fi
+  read -r x1 y1 x2 y2 <<< "$(echo "$bounds" | tr -c '0-9' ' ')"
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 }
 
 # Writes the text on the screen and the app's log to decoded.txt, and a screenshot.
@@ -105,16 +125,10 @@ wait_for() {
 
 # Taps the element with the text or description $1, scrolling down to find it.
 tap() {
-  local attempt bounds x1 y1 x2 y2
+  local attempt
   for attempt in 1 2 3 4; do
     dump_screen
-    bounds=$(grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]+\"" window.xml | head -n 1 |
-      grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]')
-    if [ -n "$bounds" ]; then
-      read -r x1 y1 x2 y2 <<< "$(echo "$bounds" | tr -c '0-9' ' ')"
-      adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
-      return 0
-    fi
+    if tap_in_dump "$1"; then return 0; fi
     adb shell input swipe $((width / 2)) $((height * 7 / 10)) $((width / 2)) $((height * 3 / 10)) 400
     sleep 1
   done
@@ -136,6 +150,12 @@ size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
 width=${size%x*}
 height=${size#*x}
 echo "Screen: ${width}x${height}"
+
+# A freshly booted emulator is slow, and system apps can stop responding for a while; their dialogs
+# would cover QR Scanner. Crashes are still caught from the crash log.
+adb shell settings put global hide_error_dialogs 1
+adb shell input keyevent KEYCODE_HOME
+sleep 10
 
 # --- An update over the previous build, as phones get it ---
 if [ -n "$previous" ] && [ -f "$previous" ]; then
