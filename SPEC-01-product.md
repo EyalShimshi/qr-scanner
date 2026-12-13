@@ -88,7 +88,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | ID | Requirement | Pri | Acceptance criteria |
 |---|---|---|---|
 | F-30 | **QR templates** | P0 | Text, Link, Wi-Fi, Contact, Email, Phone, SMS, Place, Event; a live preview while typing |
-| F-31 | **Barcodes** | P0 | EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, Code 93, ITF, Codabar, Data Matrix, Aztec, PDF417, with input rules and check digits explained |
+| F-31 | **Barcodes** | P0 | Every format the scanner reads back (D-32), in three groups. **2D:** Data Matrix, Aztec, PDF417, Micro QR, rMQR, MicroPDF417, MaxiCode. **Retail:** EAN-13, EAN-8, UPC-A, UPC-E, ISBN, GS1 DataBar, DataBar Limited, DataBar Expanded. **Industrial:** Code 128, GS1-128, ITF, ITF-14, Code 39, Code 39 Full ASCII, Code 93, Codabar, Telepen, Code 32, PZN. Input rules and check digits explained ([SPEC-04 §4](SPEC-04-data.md#4-what-qr-scanner-writes)); each tile's icon is shaped like its code. Acceptance: CI reads a sample of every kind back with zxing-cpp |
 | F-32 | **Self-check** | P0 | Every preview is decoded by the scanner; the screen says *Scans correctly* or explains the problem |
 | F-33 | **Output** | P0 | *Share* (PNG), *Save to gallery*, *Show full screen* (full brightness), *Copy text*. Created codes are kept in history, marked Created |
 | F-34 | **Share to create** | P0 | Sharing text or a link to QR Scanner opens the matching template, filled in |

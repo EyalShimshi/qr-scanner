@@ -41,6 +41,8 @@ private class Library(val name: String, val copyright: String, val license: Stri
 private val LIBRARIES = listOf(
     Library("zxing-cpp (io.github.zxing-cpp:android)", "Copyright the zxing-cpp authors", "Apache License 2.0"),
     Library("ZXing (com.google.zxing:core)", "Copyright the ZXing authors", "Apache License 2.0, with NOTICE (below)"),
+    Library("zint (ported in QR Scanner's MaxiCode, Micro QR, rMQR, MicroPDF417, DataBar and Telepen encoders)", "Copyright 2008-2026 Robin Stuart; 2006 Kentaro Fukuchi", "BSD 3-Clause License (below)"),
+    Library("GS1 Barcode Syntax Dictionary", "Copyright 2021-2025 GS1 AISBL; 2020-2021 the BWIPP project and the Zint project", "Apache License 2.0"),
     Library("AndroidX: CameraX, Compose, Activity, Lifecycle, Navigation, Core", "Copyright The Android Open Source Project", "Apache License 2.0"),
     Library("libyuv (in CameraX)", "Copyright 2011 The LibYuv Project Authors", "BSD 3-Clause License (below)"),
     Library("Kotlin, kotlinx.coroutines, kotlinx.serialization", "Copyright JetBrains s.r.o. and contributors", "Apache License 2.0"),

@@ -309,7 +309,9 @@
 
     <!-- Create -->
     <string name="create_section_qr">קוד QR</string>
-    <string name="create_section_barcodes">ברקוד</string>
+    <string name="create_section_2d">קודים דו-ממדיים</string>
+    <string name="create_section_retail">מוצרים וספרים</string>
+    <string name="create_section_industrial">משלוחים ותעשייה</string>
     <string name="template_text">טקסט</string>
     <string name="template_link">קישור</string>
     <string name="template_wifi">Wi-Fi</string>
@@ -324,7 +326,7 @@
     <string name="editor_fill_in">יש למלא את השדות כדי ליצור קוד</string>
     <string name="editor_drawing">הקוד בהכנה…</string>
     <string name="editor_scans_correctly">נסרק כראוי</string>
-    <string name="editor_cant_encode">יותר מדי תוכן לקוד הזה: יש לקצר את התוכן</string>
+    <string name="editor_cant_encode">הקוד הזה לא יכול להכיל את התוכן: יש לקצר או לבדוק אותו</string>
     <string name="editor_hard_to_scan">ייתכן שיהיה קשה לסרוק את הקוד הזה</string>
     <string name="action_save_image">שמירה</string>
     <string name="action_full_screen">מסך מלא</string>
@@ -340,6 +342,22 @@
     <string name="help_itf">מספר זוגי של ספרות</string>
     <string name="help_codabar">ספרות והסימנים - $ : / . +, אפשר בין A, B, C או D</string>
     <string name="help_any_text">כל טקסט</string>
+    <string name="help_code39_full">אותיות באנגלית, ספרות וסימנים ממקלדת רגילה; אותיות קטנות ורוב הסימנים נספרים פעמיים מתוך 80</string>
+    <string name="help_isbn">מספר ISBN-13 (שמתחיל ב-978 או ב-979) או ISBN-10; אפשר עם מקפים</string>
+    <string name="help_itf14">13 ספרות של GTIN לקרטון; ה-14 היא ספרת הביקורת</string>
+    <string name="help_gs1">נתוני GS1 בסוגריים, למשל &#x2066;(01)09501101530003(10)ABC123&#x2069;</string>
+    <string name="help_databar">13 ספרות של GTIN; ה-14 היא ספרת הביקורת</string>
+    <string name="help_databar_limited">13 ספרות שמתחילות ב-0 או ב-1; ה-14 היא ספרת הביקורת</string>
+    <string name="help_code32">8 ספרות של קוד תרופה איטלקי; ה-9 היא ספרת הביקורת</string>
+    <string name="help_pzn">7 ספרות של מספר בית מרקחת גרמני; ה-8 היא ספרת הביקורת</string>
+    <string name="help_micro_qr">קצר: עד 35 ספרות, 21 אותיות גדולות באנגלית וספרות, או 15 תווים ממקלדת רגילה</string>
+    <string name="help_maxicode">עד כ-90 אותיות לטיניות, ספרות וסימנים, או 138 ספרות</string>
+    <string name="error_isbn">יש להזין ISBN:‏ 13 ספרות שמתחילות ב-978 או ב-979, או ISBN-10</string>
+    <string name="error_gs1">יש לכתוב נתוני GS1 בצורה &#x2066;(AI)value&#x2069;, למשל &#x2066;(01)09501101530003(10)ABC&#x2069;</string>
+    <string name="error_gs1_value">&#x2066;(%1$s)&#x2069; אינו קוד GS1, או שהערך שלו לא תקין</string>
+    <string name="error_latin">רק אותיות לטיניות, ספרות וסימנים (בלי עברית או אימוג׳י)</string>
+    <string name="error_databar_limited">‏DataBar Limited מקבל רק GTIN שמתחיל ב-0 או ב-1</string>
+    <string name="error_pzn">אין PZN עם 7 הספרות האלה: ספרת הביקורת שלהן הייתה 10</string>
     <string name="error_required">שדה חובה</string>
     <string name="error_digits_only">ספרות בלבד</string>
     <string name="error_wrong_length">יש להזין %1$d ספרות, או %2$d עם ספרת הביקורת</string>

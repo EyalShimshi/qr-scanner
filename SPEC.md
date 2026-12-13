@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | v0.3, round 3 (in progress: dark-theme colors, quick motion, pickers in Create, a place map, updates, new barcode formats) |
+| **Status** | v0.3, round 3: dark-theme colors, quick motion, pickers in Create, a place map, updates, every barcode format the scanner reads back |
 | **Date** | 2026-12-13 |
 | **License** | GPL-3.0-or-later |
 | **Distribution** | GitHub Releases (APK, Obtainium) |
@@ -29,7 +29,7 @@
 - **Understands the content:** links (with safety warnings), Wi-Fi (one tap to join), contacts, events, phone, SMS, email, places, one-time-password setups, SEPA/Swiss/UPI/EMVCo payments, crypto addresses, app links, passkey sign-ins, Wi-Fi Easy Connect, Matter, product codes and ISBNs, GS1 data, boarding passes, driver's licences. Nothing opens until you tap.
 - **Continuous mode:** keeps scanning and saves each new code, for stock-taking and tickets.
 - **History:** on the phone only; search, filters, stars, delete with Undo, CSV export; an off switch.
-- **Create:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and barcodes (EAN-13/8, UPC-A/E, Code 128/39/93, ITF, Codabar, Data Matrix, Aztec, PDF417). Every code is read back by the scanner before you share it ("Scans correctly"). Share, save to the gallery, or show full screen at full brightness. Share any text or link to QR Scanner to make a code.
+- **Create:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and 26 other kinds in three groups: 2D (Data Matrix, Aztec, PDF417, Micro QR, rMQR, MicroPDF417, MaxiCode), products and books (EAN-13/8, UPC-A/E, ISBN, GS1 DataBar, Limited, Expanded), shipping and industry (Code 128, GS1-128, ITF, ITF-14, Code 39, Full ASCII, Code 93, Codabar, Telepen, Code 32, PZN), each tile with an icon shaped like its code. Every code is read back by the scanner before you share it ("Scans correctly"). Share, save to the gallery, or show full screen at full brightness. Share any text or link to QR Scanner to make a code.
 - **Fills codes in from the phone:** choose a contact or a number, the Wi-Fi network you're on, a place on an OpenStreetMap map (search, *My location*); email domains complete with one tap.
 - **Updates itself the safe way:** a daily check of GitHub's releases; *Update* opens the APK in the browser and Android installs it.
 - **Shortcuts:** launcher shortcuts and a Quick Settings tile.
@@ -103,6 +103,11 @@
 | Contact picker | `ActivityResultContracts.PickContact`, then `READ_CONTACTS` for the `Data` rows of that one contact | Without the permission only the display name is readable (Android's documentation) |
 | Current Wi-Fi network | `WifiManager.getConnectionInfo()` (deprecated on 12+, still filled for apps with fine location) and the scan results' capabilities for the security | Transition WPA2/WPA3 networks get WPA, which every phone can join; Enhanced Open (OWE) gets no password |
 | Updates | `HttpURLConnection` + kotlinx.serialization's JSON tree; announced once, a dot on the settings buttons, a card in Settings | Stips+'s rules, its OkHttp swapped for the platform's client |
+| New barcode formats (D-32) | ZXing writes 13 formats; QR Scanner's own encoders (`create/symbols/`, ported from zint and checked against zxing-cpp's readers) write Micro QR, rMQR, MicroPDF417, MaxiCode, DataBar (Omnidirectional, Limited, Expanded) and Telepen; GS1-128, Full ASCII, Code 32 and PZN are written through ZXing's Code 128 and Code 39 | No Java library writes these. CI draws samples of every kind and reads them back with zxing-cpp's Python package (SPEC-05 §1) |
+| Character sets | rMQR and MicroPDF417 write non-ASCII text behind an ECI (UTF-8; MicroPDF417 Latin-1 as ECI 3); Micro QR takes ASCII only; MaxiCode Latin-1 | Micro QR has no ECI, and readers guess wrongly for text like `25°C` (Shift_JIS) |
+| Code 39 Full ASCII | Its own format (`CODE_39_FULL_ASCII`; zxing-cpp's `CODE_39_EXT`): every character outside `0–9 A–Z`, space, `-` and `.` is written as a pair | Plain Code 39 text like `50%OFF` reads differently on Full ASCII readers; the pairs make the created code unambiguous, and History draws it the same way again |
+| MaxiCode drawing | Hexagons and the bullseye with zint's geometry (`MaxiCodeShape`), smoothed | Readers sample hexagon centers inside the symbol's bounding box; the proportions must hold |
+| MicroPDF417 size | The smallest variant of 6 rows or more | zxing-cpp finds 4-row symbols only when it tries harder |
 
 ## Glossary
 
@@ -115,6 +120,9 @@
 | **Continuous mode** | Scanning that doesn't stop at each code; every new code is saved |
 | **Self-check** | Decoding a created code again with the scanner before it is shared |
 | **HRI** | Human-readable interpretation: how a scanner prints a code's content, e.g. GS1 data as `(01)…(17)…` |
+| **GTIN** | Global Trade Item Number: the 8 to 14 digits on a product's barcode, the last a check digit |
+| **ECI** | Extended Channel Interpretation: a marker inside a code that names its character set, e.g. UTF-8 |
+| **Full ASCII** | Code 39 (and Code 93) writing characters they lack as pairs: `+A` is `a`, `/D` is `$` |
 | **Picker** | A button in Create that fills fields from the phone: a contact, a number, the current Wi-Fi network, a place on the map |
 | **Tile** | One 256 × 256 px picture of the map at one zoom level, from OpenStreetMap |
 | **Update check** | The daily request for GitHub's list of QR Scanner's releases |

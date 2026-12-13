@@ -84,7 +84,7 @@ object PayloadBuilder {
                     else -> InputCheck.ok(event(v(Field.TITLE), start, end, allDay, v(Field.LOCATION), v(Field.DESCRIPTION), zone))
                 }
             }
-            else -> BarcodeInput.check(template.format, v(Field.CONTENT))
+            else -> BarcodeInput.check(template, v(Field.CONTENT))
         }
     }
 

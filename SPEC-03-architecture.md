@@ -37,7 +37,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Coroutines | kotlinx-coroutines-android | 1.11.0 | same |
 | Camera | CameraX camera-camera2, camera-lifecycle, camera-view | 1.7.0 (stable 2026-11-18; minSdk 24) | [Google Maven](https://developer.android.com/jetpack/androidx/releases/camera) |
 | Reading codes | `io.github.zxing-cpp:android` | 3.1.1 (D-15) | Maven Central; Apache-2.0; ships `-keep class zxingcpp.** { *; }`; 16 KB-aligned |
-| Creating codes | `com.google.zxing:core` | 3.5.4 | Maven Central; Apache-2.0; pure Java (also used by unit tests) |
+| Creating codes | `com.google.zxing:core` | 3.5.4 | Maven Central; Apache-2.0; pure Java (also used by unit tests). What it can't write, QR Scanner's own encoders write (§6), ported from [zint](https://github.com/zint/zint) (BSD-3-Clause) |
 | Tests | JUnit | 4.13.2 | same |
 
 **APIs checked in sources before use:** zxing-cpp 3.1.1 `BarcodeReader` (options, `read(ImageProxy)`, `read(Bitmap, Rect, Int)`, result fields; positions are relative to the cropped, rotated image; bitmaps must be RGBA_8888 or A_8), CameraX 1.7.0 `CameraController` / `LifecycleCameraController` / `PreviewView` / `TapToFocusInfo`, Material 3 1.4.0 (`ModalBottomSheet`, `TopAppBar` and `TimePicker` are experimental: opted in per file; `SegmentedButton`, `FilterChip`, `DatePicker` are stable), ZXing 3.5.4 writers (hints below).
@@ -49,7 +49,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | `qrscanner` | `QrScannerApplication`, `AppContainer`, `MainActivity`, `CrashReporter`, `ScanTileService` |
 | `scan` | `BarcodeFormat` (our stable format names), `ScanEngine` (zxing-cpp readers), `FrameAnalyzer`, `ViewMapping` (pure), `ScanGate` (pure), `ImageScanner` |
 | `content` | `ParsedContent` (sealed types), `ContentParser` and one parser file per family, `UrlSafety`, `ProductCodes`, `Csv` — all pure Kotlin, unit-tested |
-| `create` | `Template` (what can be created), `PayloadBuilder` and `BarcodeInput` (pure), `CodeEncoder` (ZXing → `CodeMatrix`, pure JVM), `CodeImage` (Android bitmaps, PNG, self-check); the pickers' pure parts: `PickedContact`, `PickedPlace`, `EmailDomains`, `CurrentNetwork` |
+| `create` | `Template` (what can be created), `PayloadBuilder`, `BarcodeInput` and `Gs1Input` (pure), `CodeEncoder` (ZXing and `symbols/` → `CodeMatrix`, pure JVM), `symbols/` (QR Scanner's own encoders, pure JVM), `CodeImage` and `MaxiCodeShape` (Android bitmaps, PNG, self-check); the pickers' pure parts: `PickedContact`, `PickedPlace`, `EmailDomains`, `CurrentNetwork` |
 | `map` | The place picker's map: `TileMath` (Web Mercator, cache lifetimes; pure), `MapState` (center, zoom, gestures, visible tiles), `TileStore` (OpenStreetMap tiles in memory and on disk) |
 | `update` | The app's own updates: `UpdateRules` (GitHub releases; pure), `AppUpdates` (daily check, state) |
 | `data` | `Settings` (prefs as flows), `ScanRecord`, `HistoryRepository` |
@@ -76,14 +76,18 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 
 ## 6. Creating codes
 
-- `Template` lists QR templates (Text, Link, Wi-Fi, Contact, Email, Phone, SMS, Place, Event) and barcode formats. `PayloadBuilder` turns form fields into a payload ([SPEC-04 §4](SPEC-04-data.md#4-what-qr-scanner-writes)); `BarcodeInput` validates digits, character sets and check digits with plain-language errors.
-- `CodeEncoder` calls ZXing's `MultiFormatWriter` with size 0×0 (one pixel per module) and `MARGIN=0`, and returns a `CodeMatrix`; `CodeImage` adds the quiet zone (QR 4 modules, 2D 2, 1D 10) and scales with whole pixels.
+- `Template` lists the QR templates (Text, Link, Wi-Fi, Contact, Email, Phone, SMS, Place, Event) and the barcode templates in Create's groups (`TemplateGroup`: 2D codes, products and books, shipping and industry). Some share a format and differ in their input rules: ISBN is EAN-13, ITF-14 is ITF, GS1-128 is Code 128. `PayloadBuilder` turns form fields into a payload ([SPEC-04 §4](SPEC-04-data.md#4-what-qr-scanner-writes)); `BarcodeInput` validates digits, character sets, check digits and GS1 data (`Gs1Input`) with plain-language errors.
+- `CodeEncoder` returns a `CodeMatrix` (modules, no quiet zone):
+  - **ZXing's writers** (`MultiFormatWriter`, size 0×0 for one pixel per module, `MARGIN=0`) for QR, Data Matrix, Aztec, PDF417, EAN/UPC, Code 128, Code 39, Code 93, ITF and Codabar, and for the formats built on them: GS1-128 (FNC1 first and after each variable-length value, ZXing's `ñ` escape), Code 39 Full ASCII (every character outside `0–9 A–Z`, space, `-` and `.` written as its Full ASCII pair, so text like `50%OFF` can't be read as pairs), Code 32 (the 9 digits as 6 base-32 Code 39 characters) and PZN (`-` and 8 digits in Code 39).
+  - **QR Scanner's own encoders** in `create/symbols/` for what ZXing can't write (D-32), ported from zint (BSD-3-Clause) and checked against zxing-cpp's readers: `MicroQrEncoder` (M1–M4, the smallest version at the highest level that fits, the best of 4 masks; one mode for the whole text; ASCII only, as Micro QR has no ECI), `RmqrEncoder` (all 32 sizes, the smallest area at level M, H when it fits too; non-ASCII as UTF-8 behind ECI 26), `MicroPdf417Encoder` (text, byte and numeric compaction; ECI 3 for Latin-1, ECI 26 for other text; the smallest variant of 6 rows or more; rows 2 modules high), `MaxiCodeEncoder` (mode 4, the shortest encodation of Latin-1 text, 93 codewords), `DataBarEncoder` (Omnidirectional, Limited, and single-row Expanded with the GS1 Barcode Syntax Dictionary's AIs) and `TelepenEncoder` (full ASCII).
+- `CodeImage` adds the quiet zone (QR 4 modules, 2D 2, 1D 10) and scales with whole pixels. ITF symbols of 14 digits get bearer bars (4 modules) above and below. MaxiCode is drawn as smoothed hexagons with its bullseye (`MaxiCodeShape`: zint's geometry, since readers sample the hexagons' centers inside the symbol's bounding box).
 - **Hints (checked in ZXing 3.5.4):**
   - QR: `ERROR_CORRECTION=M` (falls back to L when too long); `CHARACTER_SET=UTF-8` only when the text isn't plain ASCII (adds an ECI header).
   - Data Matrix: `DATA_MATRIX_COMPACT=true` + `CHARACTER_SET=UTF-8` for non-ASCII (the only path that honors the charset).
   - Aztec and PDF417: `CHARACTER_SET=UTF-8` for non-ASCII; PDF417 `MARGIN=0` (its default is 30 px).
-  - Code 39/93: basic character set only, uppercased (ZXing would silently switch to "extended" mode, which many scanners can't read).
+  - Code 39/93: basic character set only, uppercased (ZXing would silently switch to "extended" mode, which many scanners can't read); Full ASCII is its own template and format.
 - **Self-check:** the rendered bitmap is decoded with zxing-cpp (`isPure`, then a normal pass); the result must equal the payload (Codabar compared without its guard letters).
+- **In CI:** `CreatedCodesTest` draws samples of every barcode template the way `CodeImage` does (its pixels; MaxiCode's hexagons with AWT from `MaxiCodeShape`), and `.github/scripts/read-created-codes.py` reads each with zxing-cpp 3.1.1's Python package, the app's reader, comparing text and format.
 - **Output:** PNG (white background, at least 1024 px wide) shared through a `FileProvider` (`cache/shared/`), or saved with `MediaStore` to `Pictures/QR Scanner` (no permission on Android 10+).
 
 ## 7. Data

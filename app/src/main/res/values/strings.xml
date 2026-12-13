@@ -308,7 +308,9 @@
 
     <!-- Create -->
     <string name="create_section_qr">QR code</string>
-    <string name="create_section_barcodes">Barcode</string>
+    <string name="create_section_2d">2D codes</string>
+    <string name="create_section_retail">Products and books</string>
+    <string name="create_section_industrial">Shipping and industry</string>
     <string name="template_text">Text</string>
     <string name="template_link">Link</string>
     <string name="template_wifi">Wi-Fi</string>
@@ -323,7 +325,7 @@
     <string name="editor_fill_in">Fill in the fields to make a code</string>
     <string name="editor_drawing">Drawing…</string>
     <string name="editor_scans_correctly">Scans correctly</string>
-    <string name="editor_cant_encode">Too much for this code: shorten the content</string>
+    <string name="editor_cant_encode">This code can\'t hold this content: shorten it or check it</string>
     <string name="editor_hard_to_scan">This code may be hard to scan</string>
     <string name="action_save_image">Save</string>
     <string name="action_full_screen">Full screen</string>
@@ -339,6 +341,22 @@
     <string name="help_itf">An even number of digits</string>
     <string name="help_codabar">Digits and - $ : / . +, optionally between A, B, C or D</string>
     <string name="help_any_text">Any text</string>
+    <string name="help_code39_full">Letters, digits and symbols from a standard keyboard; lowercase letters and most symbols count twice toward 80</string>
+    <string name="help_isbn">An ISBN-13 (978… or 979…) or an ISBN-10; dashes are fine</string>
+    <string name="help_itf14">13 digits of a carton\'s GTIN; the 14th is the check digit</string>
+    <string name="help_gs1">GS1 data in brackets, like (01)09501101530003(10)ABC123</string>
+    <string name="help_databar">13 digits of a GTIN; the 14th is the check digit</string>
+    <string name="help_databar_limited">13 digits starting with 0 or 1; the 14th is the check digit</string>
+    <string name="help_code32">8 digits of an Italian medicine code; the 9th is the check digit</string>
+    <string name="help_pzn">7 digits of a German pharmacy number; the 8th is the check digit</string>
+    <string name="help_micro_qr">Short: up to 35 digits, 21 capitals and digits, or 15 characters from a standard keyboard</string>
+    <string name="help_maxicode">Up to about 90 Latin letters, digits and symbols, or 138 digits</string>
+    <string name="error_isbn">Enter an ISBN: 13 digits starting with 978 or 979, or an ISBN-10</string>
+    <string name="error_gs1">Write GS1 data as (AI)value, like (01)09501101530003(10)ABC</string>
+    <string name="error_gs1_value">(%1$s) isn\'t a GS1 code, or its value isn\'t valid</string>
+    <string name="error_latin">Only Latin letters, digits and symbols (no Hebrew or emoji)</string>
+    <string name="error_databar_limited">DataBar Limited takes only GTINs starting with 0 or 1</string>
+    <string name="error_pzn">No PZN has these 7 digits: their check digit would be 10</string>
     <string name="error_required">Required</string>
     <string name="error_digits_only">Digits only</string>
     <string name="error_wrong_length">Enter %1$d digits, or %2$d with the check digit</string>

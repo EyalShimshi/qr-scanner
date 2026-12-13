@@ -40,12 +40,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.eyalshimshi.qrscanner.R
 import io.github.eyalshimshi.qrscanner.create.Template
+import io.github.eyalshimshi.qrscanner.create.TemplateGroup
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
+import io.github.eyalshimshi.qrscanner.ui.components.FormatIcons
 import io.github.eyalshimshi.qrscanner.ui.components.SettingsIcon
 import io.github.eyalshimshi.qrscanner.ui.components.TypeIcon
 
-/** The templates' icons. */
+/** The templates' icons: what a QR code holds, or the barcode's own shape. */
 fun templateIcon(template: Template): ImageVector = when (template) {
     Template.TEXT -> AppIcons.Notes
     Template.LINK -> AppIcons.Link
@@ -56,9 +58,7 @@ fun templateIcon(template: Template): ImageVector = when (template) {
     Template.SMS -> AppIcons.Sms
     Template.PLACE -> AppIcons.Place
     Template.EVENT -> AppIcons.Event
-    Template.DATA_MATRIX, Template.AZTEC -> AppIcons.QrCode
-    Template.PDF_417 -> AppIcons.QrCode2
-    else -> AppIcons.ViewWeek
+    else -> FormatIcons.of(template)
 }
 
 /** The QR templates' names; barcodes use their symbology's name. */
@@ -77,13 +77,21 @@ fun templateLabel(template: Template): Int? = when (template) {
 }
 
 @Composable
-fun templateName(template: Template): String = templateLabel(template)?.let { stringResource(it) } ?: template.format.displayName
+fun templateName(template: Template): String =
+    templateLabel(template)?.let { stringResource(it) } ?: template.symbology ?: template.format.displayName
 
-/** What can be created (SPEC-02 §5.5). */
+@StringRes
+private fun groupTitle(group: TemplateGroup): Int = when (group) {
+    TemplateGroup.QR -> R.string.create_section_qr
+    TemplateGroup.MATRIX -> R.string.create_section_2d
+    TemplateGroup.RETAIL -> R.string.create_section_retail
+    TemplateGroup.INDUSTRIAL -> R.string.create_section_industrial
+}
+
+/** What can be created (SPEC-02 §5.5), in groups: QR codes, other 2D codes, retail, shipping and industry. */
 @Composable
 fun CreateScreen(onOpenTemplate: (Template) -> Unit, onOpenSettings: () -> Unit, updateWaiting: Boolean = false) {
-    val qr = Template.entries.filter { it.isQrTemplate }
-    val barcodes = Template.entries.filter { !it.isQrTemplate }
+    val groups = TemplateGroup.entries.map { group -> group to Template.entries.filter { it.group == group } }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 104.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = LocalBottomBarPadding.current + 16.dp),
@@ -106,10 +114,10 @@ fun CreateScreen(onOpenTemplate: (Template) -> Unit, onOpenSettings: () -> Unit,
                 }
             }
         }
-        item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.create_section_qr)) }
-        items(qr, key = { it.name }) { template -> TemplateTile(template, onClick = { onOpenTemplate(template) }) }
-        item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(R.string.create_section_barcodes)) }
-        items(barcodes, key = { it.name }) { template -> TemplateTile(template, onClick = { onOpenTemplate(template) }) }
+        for ((group, templates) in groups) {
+            item(key = "group-${group.name}", span = { GridItemSpan(maxLineSpan) }) { SectionTitle(stringResource(groupTitle(group))) }
+            items(templates, key = { it.name }) { template -> TemplateTile(template, onClick = { onOpenTemplate(template) }) }
+        }
     }
 }
 
@@ -140,7 +148,7 @@ private fun TemplateTile(template: Template, onClick: () -> Unit) {
                 .padding(12.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            TypeIcon(templateIcon(template), size = 44.dp)
+            TypeIcon(templateIcon(template), size = 44.dp, iconScale = if (template.isQrTemplate) 0.5f else 0.78f)
             Spacer(Modifier.height(8.dp))
             Text(
                 text = templateName(template),

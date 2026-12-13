@@ -129,15 +129,25 @@ Warnings, each with one plain sentence:
 | Place | `geo:<lat>,<lon>` (+ `?q=<lat>,<lon>(<label>)`) |
 | Event | `BEGIN:VEVENT`, `SUMMARY:`, `DTSTART:` (UTC `…Z`, or `;VALUE=DATE:` all-day), `DTEND:`, `LOCATION:`, `DESCRIPTION:`, `END:VEVENT`; TEXT escapes |
 
-| Barcode | Input rule |
-|---|---|
-| EAN-13 / EAN-8 / UPC-A | 12/7/11 digits (check digit added) or 13/8/12 (check digit verified, with the right one shown) |
-| UPC-E | 7 or 8 digits, starting with 0 or 1 |
-| Code 128 | Printable ASCII, ≤ 80 characters |
-| Code 39 / Code 93 | `A–Z 0–9 - . $ / + %` and space (typed letters are capitalized), ≤ 80 |
-| ITF | Digits, even count, ≤ 80 |
-| Codabar | Digits and `- $ : / . +`, optional `A–D` start/stop letters |
-| Data Matrix / Aztec / PDF417 | Any text (UTF-8 with ECI when not ASCII) |
+| Barcode | Input rule | The code's text |
+|---|---|---|
+| EAN-13 / EAN-8 / UPC-A | 12/7/11 digits (check digit added) or 13/8/12 (check digit verified, with the right one shown) | The digits |
+| UPC-E | 7 or 8 digits, starting with 0 or 1 | The digits |
+| ISBN | An ISBN-13 (978/979; 12 digits get the check digit) or an ISBN-10 (its check character verified); dashes and spaces ignored | The book's EAN-13 |
+| GS1 DataBar / DataBar Limited | A GTIN: 13 digits (check digit added) or 14, `(01)` in front optional; Limited takes GTINs starting with 0 or 1 | `(01)` and 14 digits |
+| DataBar Expanded / GS1-128 | GS1 data as `(AI)value…`, spaces ignored: known AI lengths, values in GS1's 82-character set, fixed lengths and the (00)/(01)/(02) check digits verified. GS1-128 holds ≤ 48 data characters, DataBar Expanded ≤ 74 (its encoder also checks each AI against the GS1 Barcode Syntax Dictionary) | The bracketed form, as zxing-cpp prints it |
+| Code 128 | Printable ASCII, ≤ 80 characters (valid GS1 data in brackets is written as GS1-128) | As typed |
+| ITF | Digits, even count, ≤ 80 | As typed |
+| ITF-14 | A GTIN: 13 digits (check digit added) or 14; drawn with bearer bars | 14 digits |
+| Code 39 / Code 93 | `A–Z 0–9 - . $ / + %` and space (typed letters are capitalized), ≤ 80 | As typed |
+| Code 39 Full ASCII | Printable ASCII; lowercase letters and symbols other than `-` `.` and space take two of the symbol's 80 characters | As typed |
+| Codabar | Digits and `- $ : / . +`, optional `A–D` start/stop letters | As typed |
+| Telepen | Printable ASCII, ≤ 69 characters | As typed |
+| Code 32 | 8 digits (check digit added) or 9, `A` in front optional | `A` and 9 digits |
+| PZN | 7 digits (check digit added) or 8, `PZN` or `-` in front optional; numbers whose check digit would be 10 don't exist | `-` and 8 digits |
+| Data Matrix / Aztec / PDF417 / rMQR / MicroPDF417 | Any text (non-ASCII as UTF-8 behind an ECI; MicroPDF417 uses ECI 3 for Latin-1) | As typed |
+| Micro QR | Printable ASCII: no ECI, so readers guess the character set of anything else. ≤ 35 digits, 21 capitals and digits, or 15 characters | As typed |
+| MaxiCode | Latin-1 (ISO 8859-1) text, mode 4: ≤ 93 codewords (138 digits, 93 capitals, fewer for mixed text) | As typed |
 
 ## 5. The history file
 

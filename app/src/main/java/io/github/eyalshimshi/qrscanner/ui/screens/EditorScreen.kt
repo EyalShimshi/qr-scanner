@@ -327,6 +327,12 @@ private fun errorText(error: InputError, arg: String?): String = when (error) {
     InputError.LONGITUDE -> stringResource(R.string.error_longitude)
     InputError.END_BEFORE_START -> stringResource(R.string.error_end_before_start)
     InputError.WIFI_PASSWORD_LENGTH -> stringResource(R.string.error_wifi_password)
+    InputError.ISBN -> stringResource(R.string.error_isbn)
+    InputError.GS1_FORMAT -> stringResource(R.string.error_gs1)
+    InputError.GS1_VALUE -> stringResource(R.string.error_gs1_value, arg.orEmpty())
+    InputError.LATIN_ONLY -> stringResource(R.string.error_latin)
+    InputError.DATABAR_LIMITED_START -> stringResource(R.string.error_databar_limited)
+    InputError.PZN_NUMBER -> stringResource(R.string.error_pzn)
 }
 
 /** Starting values: events start at the next full hour and last an hour. */
@@ -439,7 +445,7 @@ private fun TemplateFields(
             TextInput(Field.DESCRIPTION, R.string.field_description, value(Field.DESCRIPTION), set, check, singleLine = false)
         }
         else -> {
-            val numeric = template.format.isProductCode || template.format == BarcodeFormat.ITF
+            val numeric = template in NUMERIC_TEMPLATES
             TextInput(
                 key = Field.CONTENT,
                 label = R.string.field_content,
@@ -449,8 +455,8 @@ private fun TemplateFields(
                 singleLine = template.format.isLinear,
                 keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text,
                 ltr = template.format.isLinear,
-                help = barcodeHelp(template.format),
-                capitalization = if (template.format == BarcodeFormat.CODE_39 || template.format == BarcodeFormat.CODE_93) KeyboardCapitalization.Characters else KeyboardCapitalization.None,
+                help = barcodeHelp(template),
+                capitalization = if (template == Template.CODE_39 || template == Template.CODE_93) KeyboardCapitalization.Characters else KeyboardCapitalization.None,
             )
         }
     }
@@ -608,15 +614,31 @@ private fun securityShortLabel(security: WifiSecurity): Int = when (security) {
     else -> R.string.security_short_none
 }
 
-private fun barcodeHelp(format: BarcodeFormat): Int = when (format) {
-    BarcodeFormat.EAN_13 -> R.string.help_ean13
-    BarcodeFormat.EAN_8 -> R.string.help_ean8
-    BarcodeFormat.UPC_A -> R.string.help_upca
-    BarcodeFormat.UPC_E -> R.string.help_upce
-    BarcodeFormat.CODE_128 -> R.string.help_code128
-    BarcodeFormat.CODE_39, BarcodeFormat.CODE_93 -> R.string.help_code39
-    BarcodeFormat.ITF -> R.string.help_itf
-    BarcodeFormat.CODABAR -> R.string.help_codabar
+/** Barcodes typed with the number keyboard. */
+private val NUMERIC_TEMPLATES = setOf(
+    Template.EAN_13, Template.EAN_8, Template.UPC_A, Template.UPC_E, Template.ITF, Template.ITF_14,
+    Template.DATA_BAR, Template.DATA_BAR_LIMITED, Template.CODE_32, Template.PZN,
+)
+
+private fun barcodeHelp(template: Template): Int = when (template) {
+    Template.EAN_13 -> R.string.help_ean13
+    Template.EAN_8 -> R.string.help_ean8
+    Template.UPC_A -> R.string.help_upca
+    Template.UPC_E -> R.string.help_upce
+    Template.ISBN -> R.string.help_isbn
+    Template.CODE_128, Template.TELEPEN -> R.string.help_code128
+    Template.CODE_39_FULL_ASCII -> R.string.help_code39_full
+    Template.CODE_39, Template.CODE_93 -> R.string.help_code39
+    Template.ITF -> R.string.help_itf
+    Template.ITF_14 -> R.string.help_itf14
+    Template.CODABAR -> R.string.help_codabar
+    Template.GS1_128, Template.DATA_BAR_EXPANDED -> R.string.help_gs1
+    Template.DATA_BAR -> R.string.help_databar
+    Template.DATA_BAR_LIMITED -> R.string.help_databar_limited
+    Template.CODE_32 -> R.string.help_code32
+    Template.PZN -> R.string.help_pzn
+    Template.MICRO_QR -> R.string.help_micro_qr
+    Template.MAXICODE -> R.string.help_maxicode
     else -> R.string.help_any_text
 }
 

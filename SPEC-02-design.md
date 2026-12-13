@@ -139,12 +139,21 @@ flowchart TD
 │ [Text] [Link] [Wi-Fi] [Contact]│  tiles: icon + label (20 dp)
 │ [Email] [Phone] [SMS] [Place]  │
 │ [Event]                        │
-│ Barcode                        │
+│ 2D codes                       │
+│ [Data Matrix] [Aztec] [PDF417] │  barcode tiles: the code's shape
+│ [Micro QR] [rMQR] [MicroPDF417]│
+│ [MaxiCode]                     │
+│ Products and books             │
 │ [EAN-13] [EAN-8] [UPC-A] …     │
+│ Shipping and industry          │
+│ [Code 128] [GS1-128] [ITF] …   │
 ├────────────────────────────────┤
 │    Scan     History  [Create]  │
 └────────────────────────────────┘
 ```
+
+- **Icons shaped like the code** (`FormatIcons`), so a format is found by its look: the QR family's finder squares (one for Micro QR, a long strip for rMQR), Data Matrix's L-shaped border, Aztec's square bullseye, PDF417's stacked rows, MaxiCode's rings among dots, retail codes' long guard bars (an open book over ISBN), DataBar's short wide bars, ITF-14's bearer frame, and each linear code's own rhythm of bars. They're drawn on the 24-unit icon grid; the dots are a fixed pattern, not real data. Barcode tiles show the icon larger (78% of the tile's icon box, against 50% for the QR templates' symbols).
+- Barcode tiles are labeled with the symbology's own name, the same in every language.
 
 ### 5.6 Editor
 

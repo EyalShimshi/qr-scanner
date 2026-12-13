@@ -99,7 +99,7 @@ fun actionIcon(action: ContentAction): ImageVector = when (action) {
 
 /** The content type's icon in a squircle: this app's "artwork" (DESIGN-PHILOSOPHY §2.8). */
 @Composable
-fun TypeIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp) {
+fun TypeIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp, iconScale: Float = 0.5f) {
     Box(
         modifier = modifier
             .size(size)
@@ -107,7 +107,7 @@ fun TypeIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 48.dp)
             .background(MaterialTheme.colorScheme.secondaryContainer),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(size * 0.5f))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(size * iconScale))
     }
 }
 

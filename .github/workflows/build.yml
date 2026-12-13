@@ -156,6 +156,26 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The unit tests drew a code of every format Create makes (CreatedCodesTest); zxing-cpp, the
+      # reader the app scans with, must read each back as encoded (SPEC-05: created-code check).
+      - name: Set up Python for zxing-cpp
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Read the created codes with zxing-cpp
+        run: |
+          python -m pip install --quiet zxing-cpp==3.1.1 pillow
+          python .github/scripts/read-created-codes.py app/build/created-codes
+
+      - name: Keep the created codes
+        if: always() && steps.tests.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: created-codes-${{ github.run_number }}
+          path: app/build/created-codes
+          if-no-files-found: ignore
+
       # The smoke test installs this build over the newest published one, as phones will.
       - name: Download the previous build
         env:

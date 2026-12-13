@@ -12,7 +12,7 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
   - payments (Pix, SEPA, Swiss QR bill, UPI, crypto), boarding passes, driver's licenses, products, books and GS1 data.
 - **Scans images:** from the gallery, or share a screenshot to QR Scanner.
 - **History** that stays on the phone: search, filters, stars, export as CSV. It can be turned off.
-- **Creates codes:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and EAN, UPC, Code 128/39/93, ITF, Codabar, Data Matrix, Aztec and PDF417. Every code is scanned back to check it. Share, save, or show it full screen.
+- **Creates codes:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and 26 other kinds: Data Matrix, Aztec, PDF417, Micro QR, rMQR, MicroPDF417, MaxiCode; EAN-13/8, UPC-A/E, ISBN, GS1 DataBar (Omnidirectional, Limited, Expanded); Code 128, GS1-128, ITF, ITF-14, Code 39 (and Full ASCII), Code 93, Codabar, Telepen, Code 32 and PZN. Each kind has an icon shaped like it. Every code is scanned back to check it. Share, save, or show it full screen.
 - **Fills codes in from the phone:** choose a contact or a phone number, use the Wi-Fi network you're on, pick a place on a map (OpenStreetMap, with search and *My location*), and finish email addresses with one tap (@gmail.com, @walla.co.il…).
 - **Quick to reach:** opens on the camera; launcher shortcuts, a Quick Settings tile, and *Share → Create QR code* from any app.
 - English and Hebrew, light and dark themes, Material You colors. Android 11 or newer.

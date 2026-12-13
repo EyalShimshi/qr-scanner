@@ -8,7 +8,7 @@ Nothing is compiled on a computer: every push to `main` runs **Actions → Build
 
 1. builds the shrunk release APK, and writes any compile errors to the run's **Summary** page in a box to copy;
 2. checks the APK: its permissions must be on QR Scanner's list (camera, vibration, internet, contacts, location, Wi-Fi state; a library can add others, and CI names them), and its native code must be aligned for 16 KB memory pages;
-3. runs the unit tests (failures also go to the Summary);
+3. runs the unit tests (failures also go to the Summary), then reads the codes the tests drew, a sample of every kind Create makes, with zxing-cpp, the reader the app scans with ([read-created-codes.py](.github/scripts/read-created-codes.py)); a table of what each read goes to the Summary, and a code that reads differently fails the run (the images are kept as the `created-codes-<run>` artifact);
 4. opens the APK on an Android 14 emulator ([smoke-test.sh](.github/scripts/smoke-test.sh)): over the newest published build and fresh, from every entry point; it creates a QR code from shared text, waits for *Scans correctly*, saves the code and scans the saved image, checks that the camera is off while the result shows, and returns with *Scan again* and Back. On the dark theme it checks that text and icons drawn on the background are light, then it chooses a place on Create's map and fills in the emulator's Wi-Fi network. If anything crashes or doesn't show, the run fails and keeps a screenshot, the screen's text and the log as an artifact;
 5. only then publishes a pre-release `build-<run>` with `qr-scanner-<run>.apk`, `mapping-<run>.zip`, and [.github/release-notes.md](.github/release-notes.md) as its notes.
 

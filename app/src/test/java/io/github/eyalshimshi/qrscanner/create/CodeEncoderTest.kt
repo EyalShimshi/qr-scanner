@@ -7,7 +7,6 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import io.github.eyalshimshi.qrscanner.scan.BarcodeFormat
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -93,13 +92,6 @@ class CodeEncoderTest {
         // ZXing reports Codabar without its start and stop letters.
         assertRoundTrip(BarcodeFormat.CODABAR, "40156", "40156")
         assertRoundTrip(BarcodeFormat.CODABAR, "B40156D", "40156")
-    }
-
-    @Test
-    fun formatsThatCantBeCreated() {
-        assertFalse(CodeEncoder.canDraw(BarcodeFormat.MICRO_QR_CODE))
-        assertFalse(CodeEncoder.canDraw(BarcodeFormat.OTHER))
-        assertTrue(BarcodeFormat.entries.filter { it.canCreate }.all { CodeEncoder.canDraw(it) })
     }
 
     private companion object {

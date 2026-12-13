@@ -56,7 +56,7 @@ object Gs1Parser {
     }
 
     /** How many digits the AI starting with [prefix] has, by its first two digits. */
-    private fun aiLength(prefix: String): Int? = when (prefix) {
+    internal fun aiLength(prefix: String): Int? = when (prefix) {
         "00", "01", "02", "10", "11", "12", "13", "15", "16", "17", "20", "21", "22", "30", "37",
         "90", "91", "92", "93", "94", "95", "96", "97", "98", "99" -> 2
         "23", "24", "25", "40", "41", "42", "71" -> 3
@@ -65,7 +65,7 @@ object Gs1Parser {
     }
 
     /** The fixed value length of [ai], or null when it's variable (ends at a separator). */
-    private fun valueLength(ai: String): Int? = when {
+    internal fun valueLength(ai: String): Int? = when {
         ai == "00" -> 18
         ai == "01" || ai == "02" -> 14
         ai in setOf("11", "12", "13", "15", "16", "17") -> 6
