@@ -64,6 +64,7 @@ import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
+import io.github.eyalshimshi.qrscanner.ui.components.SettingsIcon
 import io.github.eyalshimshi.qrscanner.ui.components.findActivity
 import io.github.eyalshimshi.qrscanner.ui.theme.LocalAnimationsEnabled
 import java.util.Locale
