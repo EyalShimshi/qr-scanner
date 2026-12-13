@@ -76,6 +76,7 @@ import io.github.eyalshimshi.qrscanner.ui.screens.EditorScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.FullScreenCodeView
 import io.github.eyalshimshi.qrscanner.ui.screens.HistoryScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.LicensesScreen
+import io.github.eyalshimshi.qrscanner.ui.screens.PlacePickerScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.ResultScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.ScanScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.SettingsScreen
@@ -223,6 +224,15 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
                         EditorScreen(
                             viewModel = viewModel,
                             template = Template.fromName(route.template),
+                            onBack = { navController.popIfTop(entry) },
+                            onOpenMap = { latitude, longitude -> navController.navigate(PlacePickerRoute(latitude, longitude)) },
+                        )
+                    }
+                    composable<PlacePickerRoute> { entry ->
+                        PlacePickerScreen(
+                            viewModel = viewModel,
+                            route = entry.toRoute<PlacePickerRoute>(),
+                            settings = settings,
                             onBack = { navController.popIfTop(entry) },
                         )
                     }

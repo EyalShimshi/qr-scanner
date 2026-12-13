@@ -81,19 +81,22 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The privacy promise (SPEC.md D-03: the camera is the only permission) and Google Play's 16 KB
-      # page size, checked on the APK itself.
+      # The privacy promise (SPEC.md D-26, D-28, D-30: the permissions QR Scanner may hold) and Google
+      # Play's 16 KB page size, checked on the APK itself.
       - name: Check the APK
         run: |
           apk=app/build/outputs/apk/release/app-release.apk
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
-          # A library's manifest can add permissions; only the camera, vibration (to feel a found code)
-          # and AndroidX's own permission that keeps the app's internal broadcasts private may be in the APK.
+          # A library's manifest can add permissions. Allowed: the camera; vibration (to feel a found
+          # code); internet (update checks and the place picker's map); contacts and location (asked
+          # only when Create's pickers are tapped); Wi-Fi state; and AndroidX's own permission that
+          # keeps the app's internal broadcasts private. REQUEST_INSTALL_PACKAGES must never be here
+          # (D-29: updates go through the browser).
           extra=$(grep -oE "^uses-permission: name='[^']+'" permissions.txt | cut -d "'" -f 2 |
-            grep -vxE 'android\.permission\.(CAMERA|VIBRATE)|io\.github\.eyalshimshi\.qrscanner\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+            grep -vxE 'android\.permission\.(CAMERA|VIBRATE|INTERNET|READ_CONTACTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_WIFI_STATE)|io\.github\.eyalshimshi\.qrscanner\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
           if [ -n "$extra" ]; then
-            message="The APK asks for $(echo $extra | tr ' ' ','), but QR Scanner promises to ask only for the camera and vibration (SPEC.md D-03, D-26). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
+            message="The APK asks for $(echo $extra | tr ' ' ','), which isn't on QR Scanner's list (SPEC.md D-26, D-28, D-30). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
             echo "::error::$message"
             echo "## APK check: $message" >> "$GITHUB_STEP_SUMMARY"
             grep -B 1 -A 3 'uses-permission' app/build/outputs/logs/manifest-merger-release-report.txt || true
@@ -194,6 +197,7 @@ jobs:
           path: |
             smoke-test-screen.png
             dark-*.png
+            map.png
             decoded.txt
             window.xml
           if-no-files-found: ignore

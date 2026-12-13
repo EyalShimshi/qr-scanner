@@ -43,6 +43,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         const val CONTINUOUS = "continuous"
         const val SAVE_HISTORY = "save_history"
         const val CAMERA_ASKED = "camera_asked"
+        const val MAP_LATITUDE = "map_latitude"
+        const val MAP_LONGITUDE = "map_longitude"
+        const val MAP_ZOOM = "map_zoom"
     }
 
     /** The settings now (SharedPreferences are cached in memory after the first read). */
@@ -87,6 +90,24 @@ class SettingsRepository(private val prefs: SharedPreferences) {
     fun setSaveHistory(value: Boolean) = putBoolean(Keys.SAVE_HISTORY, value)
 
     fun setCameraAsked() = putBoolean(Keys.CAMERA_ASKED, true)
+
+    /** Where the place picker's map last looked (latitude, longitude, zoom), or null before the first time. */
+    fun lastMapView(): Triple<Double, Double, Double>? {
+        if (!prefs.contains(Keys.MAP_LATITUDE)) return null
+        return Triple(
+            prefs.getFloat(Keys.MAP_LATITUDE, 0f).toDouble(),
+            prefs.getFloat(Keys.MAP_LONGITUDE, 0f).toDouble(),
+            prefs.getFloat(Keys.MAP_ZOOM, 2f).toDouble(),
+        )
+    }
+
+    fun setLastMapView(latitude: Double, longitude: Double, zoom: Double) {
+        prefs.edit()
+            .putFloat(Keys.MAP_LATITUDE, latitude.toFloat())
+            .putFloat(Keys.MAP_LONGITUDE, longitude.toFloat())
+            .putFloat(Keys.MAP_ZOOM, zoom.toFloat())
+            .apply()
+    }
 
     private fun putString(key: String, value: String) {
         prefs.edit().putString(key, value).apply()

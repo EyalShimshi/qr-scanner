@@ -356,6 +356,33 @@
     <string name="error_end_before_start">הסיום לפני ההתחלה</string>
     <string name="error_wifi_password">סיסמת WPA צריכה להכיל 8 עד 63 תווים</string>
 
+    <!-- Choosing from the phone: contacts, the current Wi-Fi network, places on a map -->
+    <string name="action_choose_contact">בחירת איש קשר</string>
+    <string name="cd_choose_from_contacts">בחירה מאנשי הקשר</string>
+    <string name="action_use_current_network">שימוש ברשת הנוכחית</string>
+    <string name="action_choose_on_map">בחירה במפה</string>
+    <string name="message_contact_unreadable">לא ניתן לקרוא את איש הקשר הזה</string>
+    <string name="message_contact_name_only">מולא רק השם: לשאר נדרשת גישה לאנשי הקשר</string>
+    <string name="message_wifi_filled">הרשת %1$s מולאה. יש להקליד את הסיסמה: אנדרואיד לא משתף סיסמאות שמורות</string>
+    <string name="message_wifi_not_connected">יש להתחבר קודם לרשת Wi-Fi</string>
+    <string name="message_wifi_location_off">יש להפעיל את המיקום: רק אז אנדרואיד מציג את שם הרשת</string>
+    <string name="message_wifi_denied">אנדרואיד מציג את שם הרשת רק לאפליקציות עם גישה למיקום מדויק</string>
+    <string name="message_wifi_no_name">אנדרואיד לא שיתף את שם הרשת</string>
+    <string name="message_location_off">כדי למצוא את המיקום הנוכחי יש להפעיל את המיקום</string>
+    <string name="message_location_denied">כדי למצוא את המיקום הנוכחי יש לאשר גישה למיקום</string>
+    <string name="message_location_unavailable">לא ניתן למצוא את המיקום הנוכחי</string>
+    <string name="place_search_hint">חיפוש מקום</string>
+    <string name="place_no_results">לא נמצאו מקומות</string>
+    <string name="place_search_failed">החיפוש דורש חיבור לאינטרנט</string>
+    <string name="place_pin_hint">יש להזיז את המפה כך שהסיכה תהיה על המקום</string>
+    <string name="place_use">שימוש במקום הזה</string>
+    <string name="place_offline">המפה דורשת חיבור לאינטרנט</string>
+    <string name="cd_map">מפה. אפשר לגרור אותה כדי לשים את הסיכה על המקום</string>
+    <string name="cd_my_location">המיקום שלי</string>
+    <string name="cd_zoom_in">התקרבות</string>
+    <string name="cd_zoom_out">התרחקות</string>
+    <string name="cd_close_results">סגירת התוצאות</string>
+
     <!-- Settings -->
     <string name="settings_title">הגדרות</string>
     <string name="settings_colors">צבעים</string>

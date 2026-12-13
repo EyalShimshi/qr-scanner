@@ -8,6 +8,7 @@
 #   - saves that code and scans the saved image through the share sheet and "Open with": the result
 #     shows full screen with the camera off, and Scan again and Back return to the camera;
 #   - checks on the dark theme that text and icons drawn straight on the background are light;
+#   - chooses a place on Create's map, and fills in the current Wi-Fi network;
 #   - opens Settings, rotates the screen, goes to the home screen;
 # and fails if the app crashes or a step doesn't show what it should. Crashes are shown with the
 # original names, decoded with the build's mapping file. Steps find buttons by their English text.
@@ -302,6 +303,52 @@ fi
 adb shell cmd uimode night no > /dev/null
 sleep 5
 echo "Text and icons are light on the dark theme"
+
+# --- Create's pickers (SPEC.md D-30, D-31): the place map, and the current Wi-Fi network ---
+echo "Choosing a place on the map"
+open_and_expect "QR code" "before choosing a place" -a "$pkg.action.CREATE"
+if ! tap "Place"; then
+  collect_diagnostics
+  fail "Create has no Place template" decoded.txt
+fi
+if ! wait_for "Choose on the map" 15 "while opening the Place editor"; then
+  collect_diagnostics
+  fail "The Place editor has no Choose on the map button" decoded.txt
+fi
+tap "Choose on the map" || true
+if ! wait_for "Use this place" 20 "while opening the map"; then
+  collect_diagnostics
+  fail "The place picker's map didn't open" decoded.txt
+fi
+sleep 3
+check_running "on the place picker's map"
+adb exec-out screencap -p > map.png 2> /dev/null || true
+tap "Use this place" || true
+if ! wait_for "Scans correctly" 20 "after choosing a place on the map"; then
+  collect_diagnostics
+  fail "The place chosen on the map didn't make a code that scans" decoded.txt
+fi
+echo "The place picker filled in a place that scans correctly"
+
+echo "Filling in the current Wi-Fi network"
+open_and_expect "QR code" "before the Wi-Fi editor" -a "$pkg.action.CREATE"
+if ! tap "Wi-Fi"; then
+  collect_diagnostics
+  fail "Create has no Wi-Fi template" decoded.txt
+fi
+if ! wait_for "Use the current network" 15 "while opening the Wi-Fi editor"; then
+  collect_diagnostics
+  fail "The Wi-Fi editor has no Use the current network button" decoded.txt
+fi
+tap "Use the current network" || true
+# The emulator is connected to its own network, AndroidWifi. Android may still withhold the name
+# (location off on the emulator), which the app explains; that's not a failure.
+if wait_for "AndroidWifi" 15 "after Use the current network"; then
+  echo "Filled in the current network: AndroidWifi"
+else
+  check_running "after Use the current network"
+  warn "The emulator's Wi-Fi name wasn't filled in; the screen said: $(grep -oE 'text="[^"]{12,}"' window.xml | head -n 3 | tr '\n' ' ')"
+fi
 
 echo "Opening the launcher shortcuts"
 open_and_expect "Search history" "from the History shortcut" -a "$pkg.action.HISTORY"

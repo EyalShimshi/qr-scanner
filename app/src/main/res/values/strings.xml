@@ -355,6 +355,34 @@
     <string name="error_end_before_start">Ends before it starts</string>
     <string name="error_wifi_password">WPA passwords have 8 to 63 characters</string>
 
+    <!-- Choosing from the phone: contacts, the current Wi-Fi network, places on a map -->
+    <string name="action_choose_contact">Choose a contact</string>
+    <string name="cd_choose_from_contacts">Choose from contacts</string>
+    <string name="action_use_current_network">Use the current network</string>
+    <string name="action_choose_on_map">Choose on the map</string>
+    <string name="message_contact_unreadable">Couldn\'t read that contact</string>
+    <string name="message_contact_name_only">Only the name was filled in: the rest needs access to contacts</string>
+    <string name="message_wifi_filled">Filled in %1$s. Type its password: Android doesn\'t share saved passwords</string>
+    <string name="message_wifi_not_connected">Connect to a Wi-Fi network first</string>
+    <string name="message_wifi_location_off">Turn on location: Android shows the network\'s name only then</string>
+    <string name="message_wifi_denied">Android shows the network\'s name only to apps allowed precise location</string>
+    <string name="message_wifi_no_name">Android didn\'t share the network\'s name</string>
+    <string name="message_location_off">Turn on location to find where you are</string>
+    <string name="message_location_denied">Allow location access to find where you are</string>
+    <string name="message_location_unavailable">Couldn\'t find your location</string>
+    <string name="place_search_hint">Search for a place</string>
+    <string name="place_no_results">No places found</string>
+    <string name="place_search_failed">Searching needs an internet connection</string>
+    <string name="place_pin_hint">Move the map to put the pin on the place</string>
+    <string name="place_use">Use this place</string>
+    <string name="place_offline">The map needs an internet connection</string>
+    <string name="place_attribution" translatable="false">© OpenStreetMap contributors</string>
+    <string name="cd_map">Map. Drag it to put the pin on the place</string>
+    <string name="cd_my_location">My location</string>
+    <string name="cd_zoom_in">Zoom in</string>
+    <string name="cd_zoom_out">Zoom out</string>
+    <string name="cd_close_results">Close the results</string>
+
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_colors">Colors</string>

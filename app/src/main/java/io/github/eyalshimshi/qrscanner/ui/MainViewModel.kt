@@ -18,11 +18,13 @@ import io.github.eyalshimshi.qrscanner.create.CodeEncoder
 import io.github.eyalshimshi.qrscanner.create.CodeImage
 import io.github.eyalshimshi.qrscanner.create.EncodeException
 import io.github.eyalshimshi.qrscanner.create.Field
+import io.github.eyalshimshi.qrscanner.create.PickedPlace
 import io.github.eyalshimshi.qrscanner.create.Template
 import io.github.eyalshimshi.qrscanner.data.AppSettings
 import io.github.eyalshimshi.qrscanner.data.ScanRecord
 import io.github.eyalshimshi.qrscanner.data.ScanSource
 import io.github.eyalshimshi.qrscanner.data.SettingsRepository
+import io.github.eyalshimshi.qrscanner.map.TileStore
 import io.github.eyalshimshi.qrscanner.scan.BarcodeFormat
 import io.github.eyalshimshi.qrscanner.scan.Box
 import io.github.eyalshimshi.qrscanner.scan.Detection
@@ -342,6 +344,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Values for the next editor that opens (text shared from another app). */
     var pendingEditorValues: Map<String, String>? = null
+
+    /** The place picker's map pictures. */
+    val tiles: TileStore get() = container.tiles
+
+    /** A place chosen on the map, waiting for Create → Place to take it. */
+    private val _pickedPlace = MutableStateFlow<PickedPlace?>(null)
+    val pickedPlace: StateFlow<PickedPlace?> = _pickedPlace.asStateFlow()
+
+    fun pickPlace(place: PickedPlace) {
+        _pickedPlace.value = place
+    }
+
+    fun consumePickedPlace() {
+        _pickedPlace.value = null
+    }
 
     fun createFromText(text: String) {
         val template = Template.forSharedText(text)

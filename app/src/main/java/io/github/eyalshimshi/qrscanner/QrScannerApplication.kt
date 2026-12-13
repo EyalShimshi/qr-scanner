@@ -6,11 +6,14 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import io.github.eyalshimshi.qrscanner.data.HistoryRepository
 import io.github.eyalshimshi.qrscanner.data.SettingsRepository
 import io.github.eyalshimshi.qrscanner.data.qrScannerPreferences
+import io.github.eyalshimshi.qrscanner.map.TileStore
 import io.github.eyalshimshi.qrscanner.scan.ScanEngine
+import io.github.eyalshimshi.qrscanner.ui.REPOSITORY_URL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 
 /** The app's long-lived objects, created once (no dependency-injection framework). */
 class AppContainer(application: Application) {
@@ -19,6 +22,11 @@ class AppContainer(application: Application) {
     val settings = SettingsRepository(application.qrScannerPreferences())
     val history = HistoryRepository(application.filesDir, scope)
     val engine = ScanEngine()
+
+    /** The place picker's map pictures, created the first time the map opens. */
+    val tiles: TileStore by lazy {
+        TileStore(File(application.cacheDir, "map-tiles"), "QRScanner/${BuildConfig.VERSION_NAME} (+$REPOSITORY_URL)", scope)
+    }
 
     /** When the process started, for the cold-start timing in Settings → Performance. */
     val startedAt: Long = SystemClock.elapsedRealtime()

@@ -67,6 +67,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eyalshimshi.qrscanner.R
 import io.github.eyalshimshi.qrscanner.actions.Launcher
 import io.github.eyalshimshi.qrscanner.actions.Sharing
@@ -109,7 +110,7 @@ private enum class PickerTarget { START_DATE, START_TIME, END_DATE, END_TIME }
 
 /** Creates one kind of code, with a live, self-checked preview (SPEC-02 §5.6). */
 @Composable
-fun EditorScreen(viewModel: MainViewModel, template: Template, onBack: () -> Unit) {
+fun EditorScreen(viewModel: MainViewModel, template: Template, onBack: () -> Unit, onOpenMap: (latitude: String, longitude: String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val values = rememberSaveable(template, saver = ValuesSaver) {
@@ -118,6 +119,23 @@ fun EditorScreen(viewModel: MainViewModel, template: Template, onBack: () -> Uni
             viewModel.pendingEditorValues?.let { putAll(it) }
             viewModel.pendingEditorValues = null
         }
+    }
+    // A place chosen on the map. Its name replaces the place name only if that wasn't typed.
+    var mapName by rememberSaveable { mutableStateOf<String?>(null) }
+    val pickedPlace by viewModel.pickedPlace.collectAsStateWithLifecycle()
+    LaunchedEffect(pickedPlace) {
+        val place = pickedPlace ?: return@LaunchedEffect
+        if (template == Template.PLACE) {
+            val fields = place.toFields()
+            values[Field.LATITUDE] = fields.getValue(Field.LATITUDE)
+            values[Field.LONGITUDE] = fields.getValue(Field.LONGITUDE)
+            val label = values[Field.LABEL].orEmpty()
+            if (label.isBlank() || label == mapName) {
+                values[Field.LABEL] = fields[Field.LABEL].orEmpty()
+                mapName = fields[Field.LABEL]
+            }
+        }
+        viewModel.consumePickedPlace()
     }
     val check: InputCheck = PayloadBuilder.build(template, values.toMap())
     val payload = check.content
@@ -203,7 +221,14 @@ fun EditorScreen(viewModel: MainViewModel, template: Template, onBack: () -> Uni
             CheckLine(check = check, rendered = rendered, upToDate = upToDate)
             Spacer(Modifier.height(16.dp))
 
-            TemplateFields(template = template, values = values, check = check, onPick = { picker = it })
+            TemplateFields(
+                template = template,
+                values = values,
+                check = check,
+                onPick = { picker = it },
+                showMessage = viewModel::showMessage,
+                onOpenMap = { onOpenMap(values[Field.LATITUDE].orEmpty(), values[Field.LONGITUDE].orEmpty()) },
+            )
 
             Spacer(Modifier.height(20.dp))
             val ready = upToDate && bitmap != null && payload != null
@@ -321,13 +346,28 @@ private fun fileName(format: BarcodeFormat): String =
     "qr-scanner-" + format.name.lowercase().replace('_', '-') + "-" + System.currentTimeMillis() + ".png"
 
 @Composable
-private fun TemplateFields(template: Template, values: SnapshotStateMap<String, String>, check: InputCheck, onPick: (PickerTarget) -> Unit) {
+private fun TemplateFields(
+    template: Template,
+    values: SnapshotStateMap<String, String>,
+    check: InputCheck,
+    onPick: (PickerTarget) -> Unit,
+    showMessage: (UiMessage) -> Unit,
+    onOpenMap: () -> Unit,
+) {
     fun value(key: String) = values[key].orEmpty()
     val set: (String, String) -> Unit = { key, value -> values[key] = value }
     when (template) {
         Template.TEXT -> TextInput(Field.TEXT, R.string.field_text, value(Field.TEXT), set, check, singleLine = false)
         Template.LINK -> TextInput(Field.URL, R.string.field_link, value(Field.URL), set, check, keyboardType = KeyboardType.Uri, ltr = true)
         Template.WIFI -> {
+            CurrentNetworkButton(
+                onNetwork = { network ->
+                    values[Field.SSID] = network.ssid
+                    values[Field.SECURITY] = network.security.name
+                    values[Field.HIDDEN] = network.hidden.toString()
+                },
+                showMessage = showMessage,
+            )
             TextInput(Field.SSID, R.string.field_network_name, value(Field.SSID), set, check)
             val security = PayloadBuilder.securityOf(value(Field.SECURITY))
             if (security != WifiSecurity.OPEN) {
@@ -351,10 +391,12 @@ private fun TemplateFields(template: Template, values: SnapshotStateMap<String, 
             SwitchLine(R.string.field_hidden_network, value(Field.HIDDEN) == "true") { values[Field.HIDDEN] = it.toString() }
         }
         Template.CONTACT -> {
+            ChooseContactButton(onContact = { contact -> values.putAll(contact.toFields()) }, showMessage = showMessage)
             TextInput(Field.FIRST_NAME, R.string.field_first_name, value(Field.FIRST_NAME), set, check, capitalization = KeyboardCapitalization.Words)
             TextInput(Field.LAST_NAME, R.string.field_last_name, value(Field.LAST_NAME), set, check, capitalization = KeyboardCapitalization.Words)
             TextInput(Field.PHONE, R.string.field_phone, value(Field.PHONE), set, check, keyboardType = KeyboardType.Phone, ltr = true)
             TextInput(Field.EMAIL, R.string.field_email, value(Field.EMAIL), set, check, keyboardType = KeyboardType.Email, ltr = true)
+            EmailCompletions(value(Field.EMAIL)) { values[Field.EMAIL] = it }
             TextInput(Field.COMPANY, R.string.field_company, value(Field.COMPANY), set, check)
             TextInput(Field.JOB_TITLE, R.string.field_job_title, value(Field.JOB_TITLE), set, check)
             TextInput(Field.ADDRESS, R.string.field_address, value(Field.ADDRESS), set, check, singleLine = false)
@@ -363,15 +405,23 @@ private fun TemplateFields(template: Template, values: SnapshotStateMap<String, 
         }
         Template.EMAIL -> {
             TextInput(Field.TO, R.string.field_to, value(Field.TO), set, check, keyboardType = KeyboardType.Email, ltr = true)
+            EmailCompletions(value(Field.TO)) { values[Field.TO] = it }
             TextInput(Field.SUBJECT, R.string.field_subject, value(Field.SUBJECT), set, check)
             TextInput(Field.BODY, R.string.field_message, value(Field.BODY), set, check, singleLine = false)
         }
-        Template.PHONE -> TextInput(Field.NUMBER, R.string.field_phone, value(Field.NUMBER), set, check, keyboardType = KeyboardType.Phone, ltr = true)
+        Template.PHONE -> TextInput(
+            Field.NUMBER, R.string.field_phone, value(Field.NUMBER), set, check, keyboardType = KeyboardType.Phone, ltr = true,
+            trailing = { ChooseNumberButton(onNumber = { values[Field.NUMBER] = it }, showMessage = showMessage) },
+        )
         Template.SMS -> {
-            TextInput(Field.NUMBER, R.string.field_phone, value(Field.NUMBER), set, check, keyboardType = KeyboardType.Phone, ltr = true)
+            TextInput(
+                Field.NUMBER, R.string.field_phone, value(Field.NUMBER), set, check, keyboardType = KeyboardType.Phone, ltr = true,
+                trailing = { ChooseNumberButton(onNumber = { values[Field.NUMBER] = it }, showMessage = showMessage) },
+            )
             TextInput(Field.MESSAGE, R.string.field_message, value(Field.MESSAGE), set, check, singleLine = false)
         }
         Template.PLACE -> {
+            ChooseOnMapButton(onClick = onOpenMap)
             TextInput(Field.LATITUDE, R.string.field_latitude, value(Field.LATITUDE), set, check, keyboardType = KeyboardType.Decimal, ltr = true)
             TextInput(Field.LONGITUDE, R.string.field_longitude, value(Field.LONGITUDE), set, check, keyboardType = KeyboardType.Decimal, ltr = true)
             TextInput(Field.LABEL, R.string.field_place_name, value(Field.LABEL), set, check)
@@ -419,6 +469,7 @@ private fun TextInput(
     ltr: Boolean = false,
     help: Int? = null,
     capitalization: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     var visible by rememberSaveable { mutableStateOf(false) }
     val error = if (check.field == key) check.error else null
@@ -453,7 +504,7 @@ private fun TextInput(
                 }
             }
         } else {
-            null
+            trailing
         },
         textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = if (ltr) TextDirection.Ltr else TextDirection.Content),
         modifier = Modifier

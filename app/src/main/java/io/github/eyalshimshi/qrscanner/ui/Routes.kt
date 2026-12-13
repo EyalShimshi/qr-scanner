@@ -26,3 +26,7 @@ data class DetailRoute(val id: Long)
 
 @Serializable
 data class EditorRoute(val template: String)
+
+/** The map for choosing a place in Create → Place, starting at the editor's coordinates when it has some. */
+@Serializable
+data class PlacePickerRoute(val latitude: String = "", val longitude: String = "")

@@ -1,22 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The camera is the only permission the app asks for: no internet, storage, contacts or Wi-Fi
-     permissions. Other apps and the system do that work through intents (SPEC-03 §9). VIBRATE is
-     granted at install, without asking: it lets a found code be felt (SPEC.md D-26). CI fails a build
-     whose APK asks for any other permission. -->
+<!-- Permissions (SPEC.md D-26, D-28, D-30). At start the camera is the only one asked for. Contacts
+     and location are asked for only when their button is tapped in Create (Choose a contact, Use the
+     current network, My location). INTERNET serves the daily update check and the place picker's
+     map pictures, never what is scanned or created. VIBRATE (a found code is felt) and
+     ACCESS_WIFI_STATE are granted at install, without asking. CI fails a build whose APK asks for
+     any other permission. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Media3 (CameraX's video recording, which QR Scanner doesn't use) asks for it to watch the
          network type during playback. -->
     <uses-permission
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
-    <!-- Devices without a camera can still scan images and create codes. -->
+    <!-- Devices without a camera can still scan images and create codes; without GPS or Wi-Fi,
+         Create still works by typing. -->
     <uses-feature
         android:name="android.hardware.camera.any"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.gps"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location.network"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi"
         android:required="false" />
 
     <application
