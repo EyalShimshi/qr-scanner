@@ -3,6 +3,7 @@ package io.github.eyalshimshi.qrscanner.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -24,7 +25,7 @@ fun isDarkTheme(settings: AppSettings): Boolean = when (settings.themeMode) {
     ThemeMode.DARK -> true
 }
 
-/** Whether decorative motion (springs, pops) is on: the in-app switch and the system's animator scale. */
+/** Whether motion is on: the in-app switch and the system's animator scale (see [AppMotionScale]). */
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 
 /** Wallpaper colors exist from Android 12. */
@@ -60,7 +61,11 @@ fun QrScannerTheme(settings: AppSettings, animationsEnabled: Boolean, content: @
     }
     val scheme = if (dark && settings.pureBlack) base.withPureBlack() else base
     CompositionLocalProvider(LocalAnimationsEnabled provides animationsEnabled) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        MaterialTheme(colorScheme = scheme) {
+            // Text and icons outside a Surface take this color; Compose's own default is black,
+            // which disappears on the dark theme's backgrounds.
+            CompositionLocalProvider(LocalContentColor provides scheme.onSurface, content = content)
+        }
     }
 }
 

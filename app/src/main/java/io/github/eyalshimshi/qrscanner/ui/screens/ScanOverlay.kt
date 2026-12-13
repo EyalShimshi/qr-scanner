@@ -68,7 +68,7 @@ fun Viewfinder(codeBox: CodeBox?, handle: CameraHandle, bottomPadding: Dp, modif
     LaunchedEffect(handle.focusTaps) {
         if (handle.focusTaps > 0) {
             ring.snapTo(0f)
-            ring.animateTo(1f, tween(durationMillis = 650))
+            ring.animateTo(1f, tween(durationMillis = 350))
         }
     }
     BoxWithConstraints(modifier) {
@@ -91,7 +91,7 @@ fun Viewfinder(codeBox: CodeBox?, handle: CameraHandle, bottomPadding: Dp, modif
         }
         val rect by animateRectAsState(
             targetValue = target,
-            animationSpec = if (animations) spring<Rect>(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow) else snap<Rect>(),
+            animationSpec = if (animations) spring<Rect>(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium) else snap<Rect>(),
             label = "viewfinder",
         )
         Canvas(Modifier.fillMaxSize()) {

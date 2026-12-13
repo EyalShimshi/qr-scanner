@@ -1,5 +1,6 @@
 package io.github.eyalshimshi.qrscanner
 
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -7,30 +8,36 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
 import io.github.eyalshimshi.qrscanner.ui.NavRequest
 import io.github.eyalshimshi.qrscanner.ui.QrScannerApp
-import io.github.eyalshimshi.qrscanner.ui.components.systemAnimationsOff
+import io.github.eyalshimshi.qrscanner.ui.theme.AppMotionScale
 import io.github.eyalshimshi.qrscanner.ui.theme.QrScannerTheme
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    // createLifecycleAwareWindowRecomposer was experimental in older Compose versions.
+    @OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent)
-        setContent {
+        // The composition's own recomposer, so the Animations switch reaches every animation,
+        // Material's included (AppMotionScale).
+        val motion = AppMotionScale(viewModel.settings.value.animations)
+        val recomposer = window.decorView.createLifecycleAwareWindowRecomposer(motion, lifecycle)
+        setContent(parent = recomposer) {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
-            val context = LocalContext.current
-            val systemMotionOff = remember { context.systemAnimationsOff() }
-            QrScannerTheme(settings, animationsEnabled = settings.animations && !systemMotionOff) {
+            SideEffect { motion.enabled = settings.animations }
+            QrScannerTheme(settings, animationsEnabled = settings.animations && ValueAnimator.areAnimatorsEnabled()) {
                 QrScannerApp(viewModel, settings)
             }
         }

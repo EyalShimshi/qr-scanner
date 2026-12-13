@@ -1,6 +1,8 @@
 package io.github.eyalshimshi.qrscanner.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -77,6 +79,8 @@ import io.github.eyalshimshi.qrscanner.ui.screens.LicensesScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.ResultScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.ScanScreen
 import io.github.eyalshimshi.qrscanner.ui.screens.SettingsScreen
+import io.github.eyalshimshi.qrscanner.ui.theme.LocalAnimationsEnabled
+import io.github.eyalshimshi.qrscanner.ui.theme.Motion
 import io.github.eyalshimshi.qrscanner.ui.theme.isDarkTheme
 
 private class TopLevelDestination(
@@ -117,6 +121,7 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
     val navRequest by viewModel.navRequest.collectAsStateWithLifecycle()
 
     val dark = isDarkTheme(settings)
+    val animations = LocalAnimationsEnabled.current
     SystemBarIcons(darkIcons = (!dark && !onScan) || fullScreen != null)
 
     val density = LocalDensity.current
@@ -149,16 +154,15 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
                 .fillMaxHeight(),
         ) {
             CompositionLocalProvider(LocalBottomBarPadding provides bottomPadding) {
-                NavHost(navController = navController, startDestination = ScanRoute, modifier = Modifier.fillMaxSize()) {
-                    composable<ScanRoute>(
-                        // A result replaces the camera quickly; the camera stops once it's out of view.
-                        exitTransition = {
-                            if (targetState.destination.hasRoute(ResultRoute::class)) fadeOut(tween(RESULT_EXIT_MS)) else null
-                        },
-                        popEnterTransition = {
-                            if (initialState.destination.hasRoute(ResultRoute::class)) fadeIn(tween(RESULT_ENTER_MS)) else null
-                        },
-                    ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = ScanRoute,
+                    modifier = Modifier.fillMaxSize(),
+                    // Navigation's own default is a 700 ms fade.
+                    enterTransition = { Motion.enter(animations) },
+                    exitTransition = { Motion.exit(animations) },
+                ) {
+                    composable<ScanRoute> {
                         ScanScreen(
                             viewModel = viewModel,
                             settings = settings,
@@ -168,10 +172,18 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
                     }
                     composable<ResultRoute>(
                         enterTransition = {
-                            fadeIn(tween(RESULT_ENTER_MS)) + slideInVertically(tween(RESULT_ENTER_MS)) { it / RESULT_SLIDE_FRACTION }
+                            if (animations) {
+                                fadeIn(tween(Motion.ENTER_MS)) + slideInVertically(tween(Motion.ENTER_MS)) { it / RESULT_SLIDE_FRACTION }
+                            } else {
+                                EnterTransition.None
+                            }
                         },
                         popExitTransition = {
-                            fadeOut(tween(RESULT_EXIT_MS)) + slideOutVertically(tween(RESULT_EXIT_MS)) { it / RESULT_SLIDE_FRACTION }
+                            if (animations) {
+                                fadeOut(tween(Motion.EXIT_MS)) + slideOutVertically(tween(Motion.EXIT_MS)) { it / RESULT_SLIDE_FRACTION }
+                            } else {
+                                ExitTransition.None
+                            }
                         },
                     ) { entry ->
                         ResultScreen(viewModel = viewModel, onBack = { navController.popIfTop(entry) })
@@ -338,9 +350,6 @@ private fun SystemBarIcons(darkIcons: Boolean) {
 }
 
 private val NAVIGATION_BAR_HEIGHT = 80.dp
-
-private const val RESULT_ENTER_MS = 250
-private const val RESULT_EXIT_MS = 180
 
 /** The result screen slides in from this fraction of its height below. */
 private const val RESULT_SLIDE_FRACTION = 12

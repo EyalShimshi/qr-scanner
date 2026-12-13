@@ -373,7 +373,7 @@
     <string name="accent_option">צבע הדגשה %1$d</string>
     <string name="settings_interface">ממשק</string>
     <string name="settings_animations">אנימציות</string>
-    <string name="settings_animations_summary">כיבוי מצמצם את התנועה למינימום</string>
+    <string name="settings_animations_summary">כשכבוי, מסכים וכפתורים מתחלפים מיד</string>
     <string name="settings_language">שפה</string>
     <string name="settings_language_summary">בחירת שפת האפליקציה בהגדרות המערכת</string>
     <string name="settings_add_tile">הוספה להגדרות המהירות</string>

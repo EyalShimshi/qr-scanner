@@ -3,7 +3,6 @@ package io.github.eyalshimshi.qrscanner.ui.components
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -41,10 +40,6 @@ fun Context.findActivity(): Activity? {
 fun View.lightHaptic() {
     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
 }
-
-/** Whether the system has animations turned off (developer options or accessibility). */
-fun Context.systemAnimationsOff(): Boolean =
-    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /** A duration such as "0.42 s" (numbers in the Latin style in every language). */
 fun formatSeconds(millis: Long): String = String.format(Locale.US, "%.2f", millis / 1000.0)

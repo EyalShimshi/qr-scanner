@@ -7,6 +7,7 @@
 #     draws the code and zxing-cpp's native reader reads it back, SPEC.md D-21);
 #   - saves that code and scans the saved image through the share sheet and "Open with": the result
 #     shows full screen with the camera off, and Scan again and Back return to the camera;
+#   - checks on the dark theme that text and icons drawn straight on the background are light;
 #   - opens Settings, rotates the screen, goes to the home screen;
 # and fails if the app crashes or a step doesn't show what it should. Crashes are shown with the
 # original names, decoded with the build's mapping file. Steps find buttons by their English text.
@@ -146,6 +147,25 @@ tap() {
   return 1
 }
 
+# Fails unless the element with the text or description $1 has light pixels: on the dark theme,
+# text and icons must be light ($2 names the element). Round 3 found some drawn black.
+check_light() {
+  local bounds x1 y1 x2 y2
+  dump_screen
+  bounds=$(grep -oE "(text|content-desc)=\"$1\"[^>]*bounds=\"[^\"]+\"" window.xml | head -n 1 |
+    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]')
+  if [ -z "$bounds" ]; then
+    collect_diagnostics
+    fail "\"$1\" wasn't on the screen on the dark theme" decoded.txt
+  fi
+  read -r x1 y1 x2 y2 <<< "$(echo "$bounds" | tr -c '0-9' ' ')"
+  adb exec-out screencap > screen.raw
+  if ! python3 "$(dirname "$0")/light-pixels.py" screen.raw "$x1" "$y1" "$x2" "$y2"; then
+    adb exec-out screencap -p > smoke-test-screen.png 2> /dev/null || true
+    fail "$2 is drawn dark on the dark theme's background"
+  fi
+}
+
 # Opens the app with an intent (am start arguments) and waits for $1 to show.
 open_and_expect() {
   local expected=$1 when=$2
@@ -261,6 +281,28 @@ else
   echo "Scan again and Back both return to the camera"
 fi
 
+# --- The dark theme: text and icons outside cards must be light ---
+echo "Checking the dark theme"
+adb shell cmd uimode night yes > /dev/null
+sleep 5
+open_and_expect "Search history" "on the dark theme" -a "$pkg.action.HISTORY"
+check_light "More options" "History's menu button"
+open_and_expect "QR code" "on the dark theme" -a "$pkg.action.CREATE"
+check_light "Create" "Create's title"
+check_light "Settings" "Create's settings button"
+adb exec-out screencap -p > dark-create.png 2> /dev/null || true
+if [ -n "$image" ]; then
+  open_and_expect "Open link" "on the dark theme" \
+    -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$image"
+  check_light "github.com" "The result's title"
+  adb exec-out screencap -p > dark-result.png 2> /dev/null || true
+  adb shell input keyevent KEYCODE_BACK
+  sleep 2
+fi
+adb shell cmd uimode night no > /dev/null
+sleep 5
+echo "Text and icons are light on the dark theme"
+
 echo "Opening the launcher shortcuts"
 open_and_expect "Search history" "from the History shortcut" -a "$pkg.action.HISTORY"
 open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
@@ -303,5 +345,5 @@ adb shell input keyevent KEYCODE_HOME
 sleep 5
 check_no_crash "in the background"
 
-echo "Smoke test passed: QR Scanner opened from every entry point, created a QR code that scans correctly, scanned it from an image with the camera off while the result showed, and returned to the camera."
-echo "Smoke test passed: opened from every entry point, created a QR code that scans correctly, scanned it from an image (camera off while the result showed), and returned to the camera." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+echo "Smoke test passed: QR Scanner opened from every entry point, created a QR code that scans correctly, scanned it from an image with the camera off while the result showed, returned to the camera, and drew light text on the dark theme."
+echo "Smoke test passed: opened from every entry point, created a QR code that scans correctly, scanned it from an image (camera off while the result showed), returned to the camera, and drew light text on the dark theme." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"

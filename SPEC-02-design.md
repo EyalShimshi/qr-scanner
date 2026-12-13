@@ -185,14 +185,17 @@ Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpap
 
 ## 7. Motion and haptics
 
+Quick on purpose (D-34): scanning is a quick task.
+
 | Moment | Treatment |
 |---|---|
-| Code found | One 80 ms vibration at full strength (much firmer than a touch tick); corners spring (damping 0.6, medium-low stiffness) to the code's box; the result screen fades in and rises (250 ms) |
-| Result closed | The result fades and drops (180 ms); the camera starts again behind the viewfinder corners |
-| Tap to focus | A ring shrinks from 72 to 56 dp and fades |
+| Any screen change (tabs, Settings, details, editor) | The new screen fades in over 150 ms while the old one fades out over 90 ms |
+| Code found | One 80 ms vibration at full strength (much firmer than a touch tick); corners spring (damping 0.7, medium stiffness) to the code's box; the result screen fades in and rises (150 ms) |
+| Result closed | The result fades and drops (90 ms); the camera starts again behind the viewfinder corners |
+| Tap to focus | A ring shrinks from 72 to 56 dp and fades (350 ms) |
 | Continuous mode adds a code | Tray count bumps with a small scale spring |
 | Star | Star fills with a pop and a light haptic |
-| Reduced motion (system scale 0 or the *Animations* switch off) | Corners jump; no pop; fades only |
+| Reduced motion (system scale 0 or the *Animations* switch off) | Nothing moves: every animation, Material's own included (switches, ripples, menus), ends at once, because the app's animation scale is 0 |
 
 ## 8. Words
 

@@ -372,7 +372,7 @@
     <string name="accent_option">Accent color %1$d</string>
     <string name="settings_interface">Interface</string>
     <string name="settings_animations">Animations</string>
-    <string name="settings_animations_summary">Turn off to keep motion to a minimum</string>
+    <string name="settings_animations_summary">Off: screens and buttons change instantly</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_summary">Choose the app’s language in system settings</string>
     <string name="settings_add_tile">Add to Quick Settings</string>

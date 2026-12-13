@@ -4,8 +4,8 @@
 
 | | |
 |---|---|
-| **Status** | v0.2, round 2 (full-screen results, stronger vibration, the website page) |
-| **Date** | 2026-12-10 |
+| **Status** | v0.3, round 3 (in progress: dark-theme colors, quick motion, pickers in Create, a place map, updates, new barcode formats) |
+| **Date** | 2026-12-13 |
 | **License** | GPL-3.0-or-later |
 | **Distribution** | GitHub Releases (APK, Obtainium) |
 | **Process / look** | [BUILD-PLAYBOOK.md](BUILD-PLAYBOOK.md) / [DESIGN-PHILOSOPHY.md](DESIGN-PHILOSOPHY.md) |
@@ -40,7 +40,7 @@
 |---|---|---|---|
 | D-01 | Name and ID | **QR Scanner**, package `io.github.eyalshimshi.qrscanner` | Owner (name); agent (ID, like Shidur and Open Tiles). "QR Code" is Denso Wave's trademark; "QR Scanner" doesn't use it, and the notice is in About and the README ([05 §8](SPEC-05-quality-release.md#8-licensing-and-notices)) |
 | D-02 | Scanning engine | **zxing-cpp** reads; **ZXing (Java) core** creates | Owner. zxing-cpp: Apache-2.0, every format, fast native code, F-Droid-friendly; its Android wrapper can't write ([03 §2](SPEC-03-architecture.md#2-stack)). ML Kit is proprietary, sends usage data and rules out F-Droid |
-| D-03 | Internet | **No INTERNET permission**; links and product searches open in the browser | Owner. The app can't send anything; CI fails a build whose APK asks for any permission but the camera and vibration (D-26) |
+| D-03 | Internet | ~~**No INTERNET permission**~~ **Replaced by D-28 (round 3).** Links and product searches still open in the browser | Owner. CI fails a build whose APK asks for a permission that isn't on its list (D-26, D-28, D-30) |
 | D-04 | Platform | **minSdk 30** (Android 11, 93.5% of phones), targetSdk 36, compileSdk 37 | Owner. Wi-Fi join is then one system dialog on every phone. [apilevels.com](https://apilevels.com/), 2026-12-10 |
 | D-05 | After a scan | **A result** with the right one-tap action; nothing opens by itself. Shown full screen since v0.2 (D-25) | Owner. Safe against malicious codes |
 | D-06 | History | **On by default**, on the phone only, with an off switch and *Clear history* | Owner |
@@ -65,6 +65,13 @@
 | D-25 | Result presentation | **Full screen**, replacing the bottom sheet: the camera turns off while a result shows; Back or *Scan again* turns it on. The code just shown is ignored until it has been out of view for 1.5 s with the camera running. Continuous mode keeps its tray and the camera | Owner, round 2. The camera light goes off as soon as there's something to read |
 | D-26 | Found-code vibration | **One 80 ms pulse at full strength** through `Vibrator`, instead of the system's light `CONFIRM` tick. Adds `VIBRATE`, a permission granted at install that Android never asks about | Owner asked for a stronger haptic, round 2; agent picked the means |
 | D-27 | Website | The app's page is **www.shimshii.com/qr-scanner** (the `qr-scanner/` folder of the `EyalShimshi.github.io` repository), plus a card on the homepage; its download button finds the newest build by itself | Owner, round 2; the site's pattern from Stips+ ([MAINTAINING.md](MAINTAINING.md#the-website)) |
+| D-28 | Internet | **`INTERNET`, for two things only:** a daily update check with GitHub's list of releases (D-29) and OpenStreetMap's map pictures while the place picker is open (D-31). Replaces D-03. Update checks have an off switch; nothing scanned or created is ever sent | Owner, round 3: asked for a self-updater and a map. Every network call is listed in the README (DESIGN-PHILOSOPHY §11) |
+| D-29 | Updates | **Stips+'s design:** once a day GitHub's list of releases says whether a newer `build-N` with `qr-scanner-N.apk` is out; *Update* opens that APK in the browser, which downloads it, and Android's installer puts it over the app (same signing key). QR Scanner never downloads or installs apps itself and has no `REQUEST_INSTALL_PACKAGES`: an app that does looks to Play Protect like malware that drops other apps | Owner, round 3 ("without Google Play alerts"); Stips+ D-145 |
+| D-30 | Permissions on demand | **Contacts** (`READ_CONTACTS`) when *Choose a contact* is tapped in Create → Contact; **location** (`ACCESS_FINE_LOCATION`) when *Use current network* (Create → Wi-Fi) or *My location* (place picker) is tapped. Phone and SMS numbers come from Android's number picker, which needs no permission. Each is asked at that moment only; at start the camera is still the only one | Owner, round 3. Android shows the Wi-Fi name only to apps with location access; without contacts access its picker gives an app a single number, email or address |
+| D-31 | Place picker | **An OpenStreetMap map in the app:** drag the map under a pin, search with Android's `Geocoder`, or jump to *My location*. Tiles from `tile.openstreetmap.org` under its usage policy (own User-Agent, visible attribution, kept at least 7 days, no prefetching) | Owner, round 3. MapLibre would add ~20 MB; Google's map SDK needs Play services and an API key |
+| D-32 | New barcode formats | **Every format QR Scanner can read back**, so every created code is still self-checked (D-21): Micro QR, rMQR, MicroPDF417, MaxiCode, GS1 DataBar (Omnidirectional, Limited, Expanded), Telepen, and ISBN, ITF-14, GS1-128, Code 39 Full ASCII, Code 32 and PZN. Formats it can't read (MSI, Code 11, postal codes…) are left out | Owner, round 3 ("all you can find"). ZXing's Java writers make only the first 13; the rest are QR Scanner's own encoders, checked in CI by zxing-cpp |
+| D-33 | Content color | **`LocalContentColor` is `onSurface` at the theme's root.** Text and icons outside a `Surface` (Create's title and gear, History's ⋮, result text) took Compose's default black, invisible on the dark theme. The smoke test checks them on the dark theme | Owner reported it, round 3 |
+| D-34 | Motion | **Screens fade in over 150 ms and out over 90 ms** (Navigation's default was a 700 ms fade). **The *Animations* switch turns off every animation:** the app's recomposer has its own `MotionDurationScale`, 0 while the switch is off and the system's animator scale otherwise, which Material's components follow too | Owner, round 3: "much much quicker", and off should be off |
 
 ## Next steps
 
