@@ -7,6 +7,7 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import io.github.eyalshimshi.qrscanner.scan.BarcodeFormat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -92,6 +93,16 @@ class CodeEncoderTest {
         // ZXing reports Codabar without its start and stop letters.
         assertRoundTrip(BarcodeFormat.CODABAR, "40156", "40156")
         assertRoundTrip(BarcodeFormat.CODABAR, "B40156D", "40156")
+    }
+
+    @Test
+    fun retailCodesMatchTheWayZxingCppReportsThem() {
+        // zxing-cpp 3.1.1 reports UPC-A as a 13-digit EAN-13, and UPC-E as the 13 digits of its UPC-A.
+        assertTrue(CodeImage.matches(BarcodeFormat.UPC_A, "036000291452", "0036000291452"))
+        assertTrue(CodeImage.matches(BarcodeFormat.UPC_E, "01234565", "0012345000065"))
+        assertTrue(CodeImage.matches(BarcodeFormat.UPC_E, "0123456", "0012345000065"))
+        assertFalse(CodeImage.matches(BarcodeFormat.UPC_E, "01234565", "0012345000072"))
+        assertFalse(CodeImage.matches(BarcodeFormat.EAN_13, "4006381333931", "4006381333932"))
     }
 
     private companion object {

@@ -86,7 +86,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
   - Data Matrix: `DATA_MATRIX_COMPACT=true` + `CHARACTER_SET=UTF-8` for non-ASCII (the only path that honors the charset).
   - Aztec and PDF417: `CHARACTER_SET=UTF-8` for non-ASCII; PDF417 `MARGIN=0` (its default is 30 px).
   - Code 39/93: basic character set only, uppercased (ZXing would silently switch to "extended" mode, which many scanners can't read); Full ASCII is its own template and format.
-- **Self-check:** the rendered bitmap is decoded with zxing-cpp (`isPure`, then a normal pass); the result must equal the payload (Codabar compared without its guard letters).
+- **Self-check:** the rendered bitmap is decoded with zxing-cpp (`isPure`, then a normal pass); the result must equal the payload (Codabar compared without its guard letters; EAN/UPC as one number, since zxing-cpp 3.1.1 reports UPC-A as a 13-digit EAN-13 and UPC-E as the 13 digits of its UPC-A).
 - **In CI:** `CreatedCodesTest` draws samples of every barcode template the way `CodeImage` does (its pixels; MaxiCode's hexagons with AWT from `MaxiCodeShape`), and `.github/scripts/read-created-codes.py` reads each with zxing-cpp 3.1.1's Python package, the app's reader, comparing text and format.
 - **Output:** PNG (white background, at least 1024 px wide) shared through a `FileProvider` (`cache/shared/`), or saved with `MediaStore` to `Pictures/QR Scanner` (no permission on Android 10+).
 

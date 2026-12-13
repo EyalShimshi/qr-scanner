@@ -50,7 +50,8 @@ class CreatedCodesTest {
         Sample(Template.MAXICODE, "1Z999AA10123456784 - The quick brown fox jumps over the lazy dog", "maxicode"),
         Sample(Template.EAN_13, "400638133393", "ean13"),
         Sample(Template.EAN_8, "9638507", "ean8"),
-        Sample(Template.UPC_A, "03600029145", "upca"),
+        // zxing-cpp 3.1.1 reports UPC-A as EAN-13.
+        Sample(Template.UPC_A, "03600029145", "upca", "ean13"),
         Sample(Template.UPC_E, "01234565", "upce"),
         Sample(Template.ISBN, "0-306-40615-2", "isbn", "ean13"),
         Sample(Template.DATA_BAR, "0950110153000", "databar", "databaromni"),
@@ -102,7 +103,9 @@ class CreatedCodesTest {
             val name = String.format(java.util.Locale.US, "%02d-%s.png", index, sample.template.name.lowercase().replace('_', '-'))
             ImageIO.write(draw(matrix, format), "png", File(folder, name))
             if (index > 0) manifest.append(",\n")
-            manifest.append("""  {"file": ${json(name)}, "format": ${json(format.name)}, "text": ${json(payload)}, "formats": [${sample.formats.joinToString { json(it) }}]}""")
+            // EAN/UPC are compared as one number, as the app's self-check does (CodeImage.matches).
+            val number = if (format.isProductCode) CodeImage.retailNumber(format, payload) else null
+            manifest.append("""  {"file": ${json(name)}, "format": ${json(format.name)}, "text": ${json(payload)}, "number": ${number?.let(::json) ?: "null"}, "formats": [${sample.formats.joinToString { json(it) }}]}""")
         }
         manifest.append("\n]\n")
         File(folder, "manifest.json").writeText(manifest.toString())

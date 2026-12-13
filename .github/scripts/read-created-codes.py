@@ -22,14 +22,16 @@ def strip_guards(text: str) -> str:
     return text.upper().strip("ABCDTN*E")
 
 
-def matches(fmt: str, payload: str, read: str) -> bool:
-    """CodeImage.matches: EAN/UPC may gain their check digit, Codabar may drop its start and stop letters."""
+def matches(sample: dict, read: str) -> bool:
+    """CodeImage.matches: EAN/UPC are compared as one number (the manifest's, without leading zeros),
+    and Codabar may drop its start and stop letters."""
+    payload = sample["text"]
     if read == payload:
         return True
-    if fmt == "CODABAR":
+    if sample["format"] == "CODABAR":
         return strip_guards(read) == strip_guards(payload)
-    if fmt in ("EAN_13", "EAN_8", "UPC_A", "UPC_E"):
-        return read.lstrip("0") == payload.lstrip("0") or (len(read) == len(payload) + 1 and read.startswith(payload))
+    if sample.get("number") is not None:
+        return read.isdigit() and read.lstrip("0") == sample["number"]
     return False
 
 
@@ -43,7 +45,7 @@ def main() -> int:
         # As ScanEngine.readBack: first as a perfect image, then the way photos are read.
         found = zxingcpp.read_barcodes(image, is_pure=True) or zxingcpp.read_barcodes(image)
         reads = [(barcode.text, str(barcode.format)) for barcode in found]
-        ok = any(matches(sample["format"], sample["text"], text) and format_name(fmt) in sample["formats"] for text, fmt in reads)
+        ok = any(matches(sample, text) and format_name(fmt) in sample["formats"] for text, fmt in reads)
         failed += 0 if ok else 1
         shown = "; ".join(f"{fmt}: {text!r}" for text, fmt in reads) or "nothing"
         print(f"{'ok  ' if ok else 'FAIL'} {sample['file']}: {sample['text']!r} -> {shown}")

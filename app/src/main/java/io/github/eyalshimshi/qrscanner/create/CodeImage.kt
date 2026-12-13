@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Typeface
+import io.github.eyalshimshi.qrscanner.content.ProductCodes
 import io.github.eyalshimshi.qrscanner.scan.BarcodeFormat
 import kotlin.math.ceil
 import kotlin.math.max
@@ -125,17 +126,34 @@ object CodeImage {
     }
 
     /**
-     * Whether the scanner read back what was encoded. EAN/UPC may gain their check digit, and
-     * Codabar's start and stop letters may or may not be reported.
+     * Whether the scanner read back what was encoded. EAN/UPC are compared as one number (zxing-cpp
+     * reports UPC-A as a 13-digit EAN-13 and UPC-E as the 13 digits of its UPC-A), and Codabar's start
+     * and stop letters may or may not be reported.
      */
     fun matches(format: BarcodeFormat, payload: String, read: String): Boolean {
         if (read == payload) return true
         return when (format) {
             BarcodeFormat.CODABAR -> stripGuards(read) == stripGuards(payload)
             BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E ->
-                read.trimStart('0') == payload.trimStart('0') || (read.length == payload.length + 1 && read.startsWith(payload))
+                retailNumber(format, read).let { it != null && it == retailNumber(format, payload) } ||
+                    (read.length == payload.length + 1 && read.startsWith(payload))
             else -> false
         }
+    }
+
+    /**
+     * An EAN/UPC code as one number: a UPC-E (7 or 8 digits) as its UPC-A with the check digit, and
+     * no leading zeros. "01234565", "0123456" and "0012345000065" are the same number.
+     */
+    internal fun retailNumber(format: BarcodeFormat, text: String): String? {
+        if (text.isEmpty() || !text.all { it in '0'..'9' }) return null
+        val digits = if (format == BarcodeFormat.UPC_E && text.length in 7..8) {
+            val body = ProductCodes.upcEToUpcA(text.take(7) + "0")?.dropLast(1) ?: return null
+            body + ProductCodes.checkDigit(body)
+        } else {
+            text
+        }
+        return digits.trimStart('0')
     }
 
     private fun stripGuards(s: String): String = s.uppercase().trim('A', 'B', 'C', 'D', 'T', 'N', '*', 'E')

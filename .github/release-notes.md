@@ -11,6 +11,7 @@
   - *Wi-Fi:* **Use the current network** fills in the network you're connected to and its security.
   - *Place:* **Choose on the map** opens a map: drag it under the pin, search for a place, or jump to your location.
 - **26 kinds of codes besides QR,** in three groups (2D codes; products and books; shipping and industry), each with an icon shaped like the code. New: Micro QR, rMQR, MicroPDF417, MaxiCode, ISBN, GS1 DataBar (and Limited and Expanded), GS1-128, ITF-14, Code 39 Full ASCII, Telepen, Code 32 and PZN. Every code is still scanned back before you share it.
+- **Fixed:** UPC-E codes made in Create were wrongly marked as not scanning correctly.
 - **Updates from inside the app.** Once a day QR Scanner checks whether a new version is out. When there is one, it tells you once, puts a dot on the settings button, and offers it at the top of Settings: *Update* opens it in your browser, and Android installs it over this version. *Settings → About → Check for updates* turns the daily check off.
 
 **To test**
