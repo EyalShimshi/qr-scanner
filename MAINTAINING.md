@@ -7,9 +7,9 @@ Notes for the owner and future maintainers: how builds are made and released, th
 Nothing is compiled on a computer: every push to `main` runs **Actions → Build APK** ([build.yml](.github/workflows/build.yml)), which:
 
 1. builds the shrunk release APK, and writes any compile errors to the run's **Summary** page in a box to copy;
-2. checks the APK: the camera and vibration must be its only permissions (a library can add others; CI names them), and its native code must be aligned for 16 KB memory pages;
+2. checks the APK: its permissions must be on QR Scanner's list (camera, vibration, internet, contacts, location, Wi-Fi state; a library can add others, and CI names them), and its native code must be aligned for 16 KB memory pages;
 3. runs the unit tests (failures also go to the Summary);
-4. opens the APK on an Android 14 emulator ([smoke-test.sh](.github/scripts/smoke-test.sh)): over the newest published build and fresh, from every entry point; it creates a QR code from shared text, waits for *Scans correctly*, saves the code and scans the saved image, checks that the camera is off while the result shows, and returns with *Scan again* and Back. If anything crashes or doesn't show, the run fails and keeps a screenshot, the screen's text and the log as an artifact;
+4. opens the APK on an Android 14 emulator ([smoke-test.sh](.github/scripts/smoke-test.sh)): over the newest published build and fresh, from every entry point; it creates a QR code from shared text, waits for *Scans correctly*, saves the code and scans the saved image, checks that the camera is off while the result shows, and returns with *Scan again* and Back. On the dark theme it checks that text and icons drawn on the background are light, then it chooses a place on Create's map and fills in the emulator's Wi-Fi network. If anything crashes or doesn't show, the run fails and keeps a screenshot, the screen's text and the log as an artifact;
 5. only then publishes a pre-release `build-<run>` with `qr-scanner-<run>.apk`, `mapping-<run>.zip`, and [.github/release-notes.md](.github/release-notes.md) as its notes.
 
 Pushes that change only Markdown files don't start a build. To build anyway: **Actions → Build APK → Run workflow**.
@@ -44,6 +44,26 @@ The app's page is [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scan
 - `index.html` and `css/style.css` at the root: the homepage card (class `qr`).
 
 A new build needs no change there: `app.js` asks GitHub for the newest `build-N` release with `qr-scanner-N.apk` and points the download button at it, with the version from the release's title (`QR Scanner 0.2.N`). If GitHub doesn't answer (offline, or its limit of 60 requests an hour), the button opens the Releases page. Change the page when the app's features or install steps change, and keep the certificate fingerprint in its FAQ in step with the signing key.
+
+## Updates inside the app
+
+QR Scanner checks GitHub's list of releases once a day (`update/AppUpdates.kt`, `update/UpdateRules.kt`; Stips+'s design, SPEC.md D-29). A newer `build-N` with `qr-scanner-N.apk` is announced once with a message, marked with a dot on the settings buttons, and offered at the top of Settings and in *Settings → About*. *Update* opens the APK in the browser (never in GitHub's app), the browser downloads it, and Android's installer installs it over the app because it's signed with the same key.
+
+- QR Scanner never downloads or installs APKs itself and must not hold `REQUEST_INSTALL_PACKAGES`: Play Protect treats apps that do as malware that drops other apps.
+- Automatic checks can be turned off in *Settings → About → Check for updates*. GitHub allows 60 requests an hour per address; a check that gets no answer is retried an hour later.
+- **A store build** (F-Droid, Google Play) must set `UpdateRules.SELF_UPDATE = false`: stores update apps themselves, and Google Play's policy forbids updating any other way.
+
+## The map
+
+Create → Place → *Choose on the map* draws OpenStreetMap's tiles itself (`map/`, SPEC.md D-31), so it must keep following the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
+
+- requests name the app: `User-Agent: QRScanner/<version> (+https://github.com/EyalShimshi/qr-scanner)`;
+- tiles stay on the phone (`cache/map-tiles`, at most 48 MB) for at least 7 days, then are checked with `If-None-Match`/`If-Modified-Since`;
+- at most 2 downloads at a time, only for tiles on the screen; no prefetching or offline download feature;
+- the *© OpenStreetMap contributors* credit stays visible on the map and links to the copyright page.
+
+If OpenStreetMap ever blocks the app, the map shows *The map needs an internet connection*; the coordinate fields still work. Place search uses Android's `Geocoder`, which some phones don't have (the search field then isn't shown).
+
 ## Crash reports
 
 Release builds are shrunk and obfuscated, so stack traces name classes like `a.b.c`.
@@ -58,7 +78,8 @@ Release builds are shrunk and obfuscated, so stack traces name classes like `a.b
 - Every user-visible string goes in [values/strings.xml](app/src/main/res/values/strings.xml) **and** [values-iw/strings.xml](app/src/main/res/values-iw/strings.xml) (Hebrew, gender-neutral), with the same placeholders; `StringsTest` checks this.
 - New code types: a parser in `content/`, its place in `ContentParser`'s detection order (SPEC-04 §2), a presentation in `ui/components/Presenter.kt`, actions in `actions/ContentActions.kt`, and unit tests with real examples.
 - Icons: [AppIcons.kt](app/src/main/java/io/github/eyalshimshi/qrscanner/ui/components/AppIcons.kt) holds Material icon paths, so the app doesn't need the large icons library.
-- Never add a permission other than the camera and vibration (SPEC.md D-03, D-26); CI fails the build if a library adds one. Media3, which CameraX pulls in, adds `ACCESS_NETWORK_STATE`; the manifest removes it.
+- Permissions: only the camera, vibration, internet, contacts, location and Wi-Fi state (SPEC.md D-26, D-28, D-30); CI fails the build if a library adds another. Contacts and location are asked for only when the button that needs them is tapped, never at start. Media3, which CameraX pulls in, adds `ACCESS_NETWORK_STATE`; the manifest removes it. Never add `REQUEST_INSTALL_PACKAGES` (see *Updates*).
+- The internet is for update checks and the map only (D-28). A new network call needs a line in the README's *Privacy* section and, if it isn't essential, a switch to turn it off (DESIGN-PHILOSOPHY §11).
 
 **Quick checks before pushing** (BUILD-PLAYBOOK Appendix D, PowerShell, in the repository folder):
 

@@ -1,6 +1,6 @@
 # QR Scanner
 
-A free, open-source Android app that scans every kind of QR code and barcode, keeps a private history, and creates codes on the spot. No ads, no tracking, no internet access.
+A free, open-source Android app that scans every kind of QR code and barcode, keeps a private history, and creates codes on the spot. No ads, no tracking, and what you scan never leaves your phone.
 
 ## Features
 
@@ -13,6 +13,7 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 - **Scans images:** from the gallery, or share a screenshot to QR Scanner.
 - **History** that stays on the phone: search, filters, stars, export as CSV. It can be turned off.
 - **Creates codes:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and EAN, UPC, Code 128/39/93, ITF, Codabar, Data Matrix, Aztec and PDF417. Every code is scanned back to check it. Share, save, or show it full screen.
+- **Fills codes in from the phone:** choose a contact or a phone number, use the Wi-Fi network you're on, pick a place on a map (OpenStreetMap, with search and *My location*), and finish email addresses with one tap (@gmail.com, @walla.co.il…).
 - **Quick to reach:** opens on the camera; launcher shortcuts, a Quick Settings tile, and *Share → Create QR code* from any app.
 - English and Hebrew, light and dark themes, Material You colors. Android 11 or newer.
 
@@ -21,13 +22,29 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 1. Open [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scanner/) on your phone and tap *Download for Android* (or get `qr-scanner-<number>.apk` from the [releases](https://github.com/EyalShimshi/qr-scanner/releases)).
 2. Allow installing from your browser when Android asks, and tap *Install anyway* if Play Protect warns about an unknown app.
 
-**Updates:** with [Obtainium](https://github.com/ImranR98/Obtainium), add `https://github.com/EyalShimshi/qr-scanner` and turn on *Include prereleases*.
+**Updates:** QR Scanner checks for a new version once a day and offers it; *Update* opens the new APK in your browser, and Android installs it over the app, keeping your history. Or use [Obtainium](https://github.com/ImranR98/Obtainium): add `https://github.com/EyalShimshi/qr-scanner` and turn on *Include prereleases*.
 
 **From a computer** (needs Android's platform tools): `adb install -r qr-scanner-<number>.apk`.
 
 ## Privacy
 
-QR Scanner has no internet permission, so it can't send anything anywhere; the camera is the only permission it asks for. Camera frames are analyzed in memory and dropped, and the camera is off while a result is shown. The history stays in the app's private storage and is left out of backups; it leaves the phone only when you share or export it. Links and product searches open in your browser only when you tap them.
+What you scan, create and keep in history never leaves the phone, unless you share or export it. Camera frames are analyzed in memory and dropped, and the camera is off while a result is shown. The history stays in the app's private storage and is left out of backups. Links and product searches open in your browser only when you tap them.
+
+**Permissions.** At start, QR Scanner asks only for the camera. The others are asked for only when you tap the button that needs them:
+
+| Permission | Asked when | Why |
+|---|---|---|
+| Camera | You open the app | Scanning |
+| Contacts | Create → Contact → *Choose a contact* | Without it, Android gives an app only a contact's name. QR Scanner reads only the contact you choose. Choosing a number for Phone or SMS needs no permission. |
+| Location | Create → Wi-Fi → *Use the current network*, or *My location* on the map | Android shows the name of the Wi-Fi network you're on only to apps allowed location; the map jumps to where you are. |
+
+Vibration, internet access and Wi-Fi state are granted at install, without asking. QR Scanner never asks to install apps.
+
+**Network.** QR Scanner goes online only for:
+
+- **Update checks:** once a day it downloads the list of QR Scanner's releases from GitHub (`api.github.com`). Turn it off in *Settings → About → Check for updates*.
+- **The map:** while you choose a place, map pictures come from OpenStreetMap (`tile.openstreetmap.org`) and are kept on the phone for at least a week.
+- **Place search** on the map uses Android's own place search (Google's, on most phones), which receives what you type.
 
 ## Building
 

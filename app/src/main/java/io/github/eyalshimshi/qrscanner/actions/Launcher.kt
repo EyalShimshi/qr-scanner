@@ -108,6 +108,17 @@ object Launcher {
         }
     }
 
+    /**
+     * Opens [url] in a browser, never in an app that claims the link (GitHub's app would take a
+     * release's APK link): the browser downloads files, such as updates (SPEC.md D-29).
+     */
+    fun openInBrowser(context: Context, url: String): Outcome {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+        intent.selector = Intent(Intent.ACTION_VIEW, Uri.parse("https://")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val outcome = start(context, intent)
+        return if (outcome == Outcome.NO_APP) start(context, Intent(Intent.ACTION_VIEW, Uri.parse(url))) else outcome
+    }
+
     /** Copies [text]; passwords and secrets are marked sensitive so the keyboard and previews hide them. */
     fun copy(context: Context, text: String, sensitive: Boolean = false) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return

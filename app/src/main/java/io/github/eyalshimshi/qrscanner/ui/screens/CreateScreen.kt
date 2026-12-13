@@ -42,6 +42,7 @@ import io.github.eyalshimshi.qrscanner.R
 import io.github.eyalshimshi.qrscanner.create.Template
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
+import io.github.eyalshimshi.qrscanner.ui.components.SettingsIcon
 import io.github.eyalshimshi.qrscanner.ui.components.TypeIcon
 
 /** The templates' icons. */
@@ -80,7 +81,7 @@ fun templateName(template: Template): String = templateLabel(template)?.let { st
 
 /** What can be created (SPEC-02 §5.5). */
 @Composable
-fun CreateScreen(onOpenTemplate: (Template) -> Unit, onOpenSettings: () -> Unit) {
+fun CreateScreen(onOpenTemplate: (Template) -> Unit, onOpenSettings: () -> Unit, updateWaiting: Boolean = false) {
     val qr = Template.entries.filter { it.isQrTemplate }
     val barcodes = Template.entries.filter { !it.isQrTemplate }
     LazyVerticalGrid(
@@ -101,7 +102,7 @@ fun CreateScreen(onOpenTemplate: (Template) -> Unit, onOpenSettings: () -> Unit)
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onOpenSettings) {
-                    Icon(AppIcons.Settings, contentDescription = stringResource(R.string.cd_settings))
+                    SettingsIcon(updateWaiting = updateWaiting)
                 }
             }
         }

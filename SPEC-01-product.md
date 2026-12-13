@@ -92,6 +92,8 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | F-32 | **Self-check** | P0 | Every preview is decoded by the scanner; the screen says *Scans correctly* or explains the problem |
 | F-33 | **Output** | P0 | *Share* (PNG), *Save to gallery*, *Show full screen* (full brightness), *Copy text*. Created codes are kept in history, marked Created |
 | F-34 | **Share to create** | P0 | Sharing text or a link to QR Scanner opens the matching template, filled in |
+| F-35 | **Fill in from the phone** | P0 | Contact: *Choose a contact* (Android's picker; contacts access asked on first use fills every field, else only the name). Phone and SMS: a contacts button picks a number without any permission. Email: chips complete the address (*@gmail.com*…). Wi-Fi: *Use the current network* fills the name, security and hidden flag (location asked on first use; the password is typed). Acceptance: the smoke test fills in the emulator's network |
+| F-36 | **Place picker** | P0 | Create → Place → *Choose on the map*: an OpenStreetMap map that moves under a pin, pinch and double-tap zoom, *+*/*−*, search (Android's geocoder, when present), *My location*; *Use this place* fills the coordinates and, unless one was typed, the place's name. Works on the dark theme. Acceptance: the smoke test picks a place that scans correctly |
 
 ### System
 
@@ -102,23 +104,24 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | F-42 | **Settings** | P0 | Colors (theme, pure black, wallpaper colors, accent), interface (animations, language on Android 13+), scanning (vibrate, beep, continuous), history (save, clear), performance, about |
 | F-43 | **Crash catcher** | P0 | After a crash, the next launch offers *Copy details* / *Report on GitHub* / *Close*. Nothing is sent automatically |
 | F-44 | **Timings** | P0 | Settings → Performance: camera start, frame decode time, time to find a code |
+| F-45 | **Updates** | P0 | Once a day (switchable), GitHub's releases are checked; a newer build is announced once, marked with a dot on the settings buttons and offered in Settings. *Update* opens its APK in the browser; the app never downloads or installs apps itself |
 
 ## 7. Non-functional requirements
 
 | ID | Requirement | Target |
 |---|---|---|
 | N-01 | Speed | Camera preview within 1 s of opening on a mid-range phone; at least 10 decoded frames per second; feedback within 100 ms of a decode |
-| N-02 | Privacy | `CAMERA` is the only permission the app asks for (plus `VIBRATE`, granted at install); no `INTERNET` (CI checks the APK); no analytics; history excluded from backups |
+| N-02 | Privacy | Nothing scanned or created leaves the phone unless the user shares it. At start `CAMERA` is the only permission asked for; contacts and location only when their picker is tapped; `INTERNET` only for update checks and map tiles (D-28); no analytics. CI checks the APK's permissions against the list |
 | N-03 | Size | APK at most 12 MB (3 ABIs: arm64-v8a, armeabi-v7a, x86_64) |
 | N-04 | Inclusive | DESIGN-PHILOSOPHY §13: light/dark/pure black, RTL (Hebrew), 200% text, screen readers, reduced motion |
 | N-05 | Reliability | Every build opens on an emulator before it's published; parsers and generators covered by unit tests |
-| N-06 | Offline | Everything works without a network |
+| N-06 | Offline | Everything works without a network, except the map's pictures, place search and update checks, which say so |
 
 ## 8. Backlog
 
 | ID | Idea | Value | Cost |
 |---|---|---|---|
-| B-01 | Product names from Open Food Facts (opt-in, would need INTERNET) | Shows what a barcode is | Breaks the no-internet promise; needs a separate flavor or an opt-in permission story |
+| B-01 | Product names from Open Food Facts (opt-in) | Shows what a barcode is | Would send scanned codes to a server, which the internet promise (D-28) rules out; needs an owner decision |
 | B-02 | Matter manual pairing code (11 digits) decoded from `MT:` | Helps when a smart-home app can't scan | Base38 + Verhoeff; small |
 | B-03 | Auto-zoom for small, distant codes | Faster on tiny codes | Medium |
 | B-04 | Pick one of several codes in view (tap its outline) | Shelves, labels with many codes | Medium |

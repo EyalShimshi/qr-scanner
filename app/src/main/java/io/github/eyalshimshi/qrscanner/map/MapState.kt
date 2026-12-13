@@ -28,14 +28,19 @@ class MapState(centerX: Double, centerY: Double, zoom: Double) {
     var viewHeight: Float = 0f
         set(value) {
             field = value
+            zoom = zoom.coerceIn(minZoom, TileMath.MAX_ZOOM)
             clampY()
         }
+
+    /** The farthest out the map goes: the whole world, still as tall as the view (no empty bands). */
+    val minZoom: Double
+        get() = if (viewHeight > 0f) maxOf(TileMath.MIN_ZOOM, ln(viewHeight / TileMath.TILE_SIZE.toDouble()) / ln(2.0)) else TileMath.MIN_ZOOM
 
     val latitude: Double get() = TileMath.latitude(centerY)
     val longitude: Double get() = TileMath.longitude(centerX)
 
     fun moveTo(latitude: Double, longitude: Double, zoom: Double = this.zoom) {
-        this.zoom = zoom.coerceIn(TileMath.MIN_ZOOM, TileMath.MAX_ZOOM)
+        this.zoom = zoom.coerceIn(minZoom, TileMath.MAX_ZOOM)
         centerX = TileMath.wrapX(TileMath.x(longitude))
         centerY = TileMath.y(latitude)
         clampY()
@@ -50,7 +55,7 @@ class MapState(centerX: Double, centerY: Double, zoom: Double) {
         val oldScale = TileMath.scale(zoom)
         val worldX = centerX + (focusX - panX) / oldScale
         val worldY = centerY + (focusY - panY) / oldScale
-        if (factor > 0f && factor != 1f) zoom = (zoom + ln(factor.toDouble()) / ln(2.0)).coerceIn(TileMath.MIN_ZOOM, TileMath.MAX_ZOOM)
+        if (factor > 0f && factor != 1f) zoom = (zoom + ln(factor.toDouble()) / ln(2.0)).coerceIn(minZoom, TileMath.MAX_ZOOM)
         val newScale = TileMath.scale(zoom)
         centerX = TileMath.wrapX(worldX - focusX / newScale)
         centerY = worldY - focusY / newScale

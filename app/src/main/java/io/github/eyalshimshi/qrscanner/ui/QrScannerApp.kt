@@ -65,8 +65,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import io.github.eyalshimshi.qrscanner.R
+import io.github.eyalshimshi.qrscanner.actions.Launcher
 import io.github.eyalshimshi.qrscanner.create.Template
 import io.github.eyalshimshi.qrscanner.data.AppSettings
+import io.github.eyalshimshi.qrscanner.update.UpdateRules
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.findActivity
 import io.github.eyalshimshi.qrscanner.ui.screens.CrashDialog
@@ -120,6 +122,7 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
     val fullScreen by viewModel.fullScreen.collectAsStateWithLifecycle()
     val crashReport by viewModel.crashReport.collectAsStateWithLifecycle()
     val navRequest by viewModel.navRequest.collectAsStateWithLifecycle()
+    val updateState by viewModel.updates.state.collectAsStateWithLifecycle()
 
     val dark = isDarkTheme(settings)
     val animations = LocalAnimationsEnabled.current
@@ -202,6 +205,7 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
                         CreateScreen(
                             onOpenTemplate = { template -> navController.navigate(EditorRoute(template.name)) },
                             onOpenSettings = { navController.navigate(SettingsRoute) },
+                            updateWaiting = updateState.unseen,
                         )
                     }
                     composable<SettingsRoute> { entry ->
@@ -273,6 +277,18 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
             )
             if (outcome == SnackbarResult.ActionPerformed) message.onAction?.invoke()
         }
+    }
+
+    // A newer build is announced once; Settings keeps offering it (SPEC.md D-29).
+    val newRelease = updateState.available?.takeIf { updateState.unannounced }
+    LaunchedEffect(newRelease?.build) {
+        val release = newRelease ?: return@LaunchedEffect
+        viewModel.updates.announced(release.build)
+        viewModel.showMessage(
+            UiMessage(R.string.update_available, listOf(release.versionName), action = R.string.update_now, onAction = {
+                Launcher.openInBrowser(context, UpdateRules.downloadUrl(release))
+            }),
+        )
     }
 
     // The result screen follows the view model: it opens for each new result, and leaving it (Back) ends

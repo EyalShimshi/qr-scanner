@@ -48,6 +48,12 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Once a day at most (SPEC.md D-29).
+        viewModel.updates.checkIfDue()
+    }
+
     /** Launcher shortcuts, the Quick Settings tile, and text or images shared from other apps. */
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return

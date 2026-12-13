@@ -114,6 +114,7 @@ fun ScanScreen(
     val codeBox by viewModel.codeBox.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
     val imageBusy by viewModel.imageBusy.collectAsStateWithLifecycle()
+    val updates by viewModel.updates.state.collectAsStateWithLifecycle()
     val bottomPadding = LocalBottomBarPadding.current
     val cameraOn = hasCamera && granted
 
@@ -190,7 +191,7 @@ fun ScanScreen(
                 Icon(AppIcons.PhotoLibrary, contentDescription = stringResource(R.string.cd_scan_image))
             }
             OverlayButton(onClick = onOpenSettings) {
-                Icon(AppIcons.Settings, contentDescription = stringResource(R.string.cd_settings))
+                SettingsIcon(updateWaiting = updates.unseen)
             }
         }
 

@@ -25,6 +25,7 @@ import io.github.eyalshimshi.qrscanner.data.ScanRecord
 import io.github.eyalshimshi.qrscanner.data.ScanSource
 import io.github.eyalshimshi.qrscanner.data.SettingsRepository
 import io.github.eyalshimshi.qrscanner.map.TileStore
+import io.github.eyalshimshi.qrscanner.update.AppUpdates
 import io.github.eyalshimshi.qrscanner.scan.BarcodeFormat
 import io.github.eyalshimshi.qrscanner.scan.Box
 import io.github.eyalshimshi.qrscanner.scan.Detection
@@ -347,6 +348,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** The place picker's map pictures. */
     val tiles: TileStore get() = container.tiles
+
+    /** The app's own updates (SPEC.md D-29). */
+    val updates: AppUpdates get() = container.updates
 
     /** A place chosen on the map, waiting for Create → Place to take it. */
     private val _pickedPlace = MutableStateFlow<PickedPlace?>(null)

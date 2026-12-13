@@ -4,16 +4,16 @@
 
 | Layer | What | Where |
 |---|---|---|
-| Unit (JVM) | Every parser (Wi-Fi escapes, vCard folding and QP, MECARD, BIZCARD, events and time zones, mailto/MATMSG, SMS forms, geo, otpauth, EPC, Swiss, UPI, EMVCo/Pix with the BCB test vector and CRC, crypto, FIDO, DPP, Matter, HC1, BCBP, AAMVA, GS1 HRI and raw, product codes, ISBN/ISSN, UPC-E); `UrlSafety`; `PayloadBuilder` (and build → parse round trips); `BarcodeInput`; `CodeEncoder` → ZXing reader round trips for every writable format, including Hebrew in 2D codes; `ViewMapping`; `ScanGate`; history JSON (unknown fields, defaults); CSV quoting | `app/src/test` |
+| Unit (JVM) | Every parser (Wi-Fi escapes, vCard folding and QP, MECARD, BIZCARD, events and time zones, mailto/MATMSG, SMS forms, geo, otpauth, EPC, Swiss, UPI, EMVCo/Pix with the BCB test vector and CRC, crypto, FIDO, DPP, Matter, HC1, BCBP, AAMVA, GS1 HRI and raw, product codes, ISBN/ISSN, UPC-E); `UrlSafety`; `PayloadBuilder` (and build → parse round trips); `BarcodeInput`; `CodeEncoder` → ZXing reader round trips for every writable format, including Hebrew in 2D codes; `ViewMapping`; `ScanGate`; history JSON (unknown fields, defaults); CSV quoting; the pickers (contact fields, email completions, Wi-Fi names and security); the map (tile numbering, gestures, cache lifetimes); update rules (newest build, own files only, daily checks) | `app/src/test` |
 | Resources | Every English string has a Hebrew translation with the same placeholders | `StringsTest` |
-| Launch (emulator) | The shrunk release APK installs over the previous build and fresh; opens from the launcher, every shortcut action, the tile and the share sheet; survives rotation; creates a code from shared text and checks it ("Scans correctly"), saves it and scans the saved image (share and "Open with"); the result shows full screen with the camera off (Android's app-ops record), and *Scan again* and Back return to the camera; opens Settings; fails on a crash | `.github/scripts/smoke-test.sh` |
+| Launch (emulator) | The shrunk release APK installs over the previous build and fresh; opens from the launcher, every shortcut action, the tile and the share sheet; survives rotation; creates a code from shared text and checks it ("Scans correctly"), saves it and scans the saved image (share and "Open with"); the result shows full screen with the camera off (Android's app-ops record), and *Scan again* and Back return to the camera; on the dark theme, checks four elements drawn on the background for light pixels (`light-pixels.py` on a raw screenshot); chooses a place on the map and gets a code that scans; fills in the emulator's Wi-Fi network (*AndroidWifi*); opens Settings; fails on a crash | `.github/scripts/smoke-test.sh` |
 | Manual (owner) | Real camera, real codes: the round summary's checklist | Phone |
 
 ## 2. Static checks
 
 - R8 full mode on release builds; missing rules are printed in the build summary.
 - Before every push (BUILD-PLAYBOOK Appendix D): XML well-formedness, apostrophes in strings, git status.
-- CI prints the APK's permissions and **fails on any permission but the camera and vibration** (D-03, D-26; libraries can add them: Media3, pulled in by CameraX, adds `ACCESS_NETWORK_STATE`, which the manifest removes), and checks the 16 KB alignment of native libraries.
+- CI prints the APK's permissions and **fails on any permission not on the list**: camera, vibration, internet, contacts, fine and coarse location, Wi-Fi state (D-26, D-28, D-30; libraries can add others: Media3, pulled in by CameraX, adds `ACCESS_NETWORK_STATE`, which the manifest removes). `REQUEST_INSTALL_PACKAGES` is never on it (D-29). It also checks the 16 KB alignment of native libraries.
 
 ## 3. CI/CD
 
@@ -24,7 +24,7 @@
 3. `gradle assembleRelease`; errors go to the run's Summary in a copyable box.
 4. Permission and alignment checks.
 5. Unit tests; failures go to the Summary.
-6. Smoke test on an Android 14 emulator (Pixel 6 profile, x86_64, KVM), over the newest published build and fresh; the screenshot, screen text and log are kept as an artifact.
+6. Smoke test on an Android 14 emulator (Pixel 6 profile, x86_64, KVM), over the newest published build and fresh; its screenshots (the dark theme, the map), the screen text and the log are kept as an artifact.
 7. Only then: publish a pre-release `build-<run>` with `qr-scanner-<run>.apk` and `mapping-<run>.zip`; its notes are `.github/release-notes.md` (the round's summary).
 
 `create-signing-key.yml` (once) and `decode-crash.yml` (decodes obfuscated crash reports in new `Crash:` issues) come from Open Tiles.
@@ -71,8 +71,11 @@ One RSA-4096 key, made by *Create release signing key*, kept in the encrypted se
 | History | `files/history.json` | Only when you share or export it; excluded from backups |
 | Settings | SharedPreferences | Never |
 | Crash report | `files/last_crash.txt` | Only if you tap *Report on GitHub* (opens the browser) |
+| A chosen contact, the Wi-Fi network's name | In the editor's fields only | Only in the code you share |
+| Map tiles | `cache/map-tiles` (at most 48 MB) | No: they come from OpenStreetMap, which sees which tiles are asked for |
+| Update check | `shared_prefs/updates.xml` (the newest build offered) | No: only the request for GitHub's list of releases is sent |
 
-The app has no internet permission, so it can't send anything itself.
+The app uses the internet only for the update check and the map's tiles (D-28); place search goes through Android's geocoder. What is scanned or created is never sent.
 
 ## 10. Operations
 

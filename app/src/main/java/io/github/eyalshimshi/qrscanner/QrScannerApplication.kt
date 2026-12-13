@@ -9,6 +9,7 @@ import io.github.eyalshimshi.qrscanner.data.qrScannerPreferences
 import io.github.eyalshimshi.qrscanner.map.TileStore
 import io.github.eyalshimshi.qrscanner.scan.ScanEngine
 import io.github.eyalshimshi.qrscanner.ui.REPOSITORY_URL
+import io.github.eyalshimshi.qrscanner.update.AppUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,6 +28,9 @@ class AppContainer(application: Application) {
     val tiles: TileStore by lazy {
         TileStore(File(application.cacheDir, "map-tiles"), "QRScanner/${BuildConfig.VERSION_NAME} (+$REPOSITORY_URL)", scope)
     }
+
+    /** The app's own updates (SPEC.md D-29); automatic checks follow the setting. */
+    val updates: AppUpdates by lazy { AppUpdates(application, scope) { settings.current.updateChecks } }
 
     /** When the process started, for the cold-start timing in Settings → Performance. */
     val startedAt: Long = SystemClock.elapsedRealtime()

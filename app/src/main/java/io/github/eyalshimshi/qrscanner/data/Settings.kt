@@ -22,6 +22,8 @@ data class AppSettings(
     /** Keeps scanning after each code and saves every new one (SPEC-01 F-07). */
     val continuous: Boolean = false,
     val saveHistory: Boolean = true,
+    /** Asks GitHub once a day whether a newer build is out (SPEC.md D-29). */
+    val updateChecks: Boolean = true,
     /** Whether the camera permission has been asked for once (to tell "denied" from "blocked"). */
     val cameraAsked: Boolean = false,
 )
@@ -42,6 +44,7 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         const val BEEP = "beep"
         const val CONTINUOUS = "continuous"
         const val SAVE_HISTORY = "save_history"
+        const val UPDATE_CHECKS = "update_checks"
         const val CAMERA_ASKED = "camera_asked"
         const val MAP_LATITUDE = "map_latitude"
         const val MAP_LONGITUDE = "map_longitude"
@@ -63,6 +66,7 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         beep = p.getBoolean(Keys.BEEP, false),
         continuous = p.getBoolean(Keys.CONTINUOUS, false),
         saveHistory = p.getBoolean(Keys.SAVE_HISTORY, true),
+        updateChecks = p.getBoolean(Keys.UPDATE_CHECKS, true),
         cameraAsked = p.getBoolean(Keys.CAMERA_ASKED, false),
     )
 
@@ -88,6 +92,8 @@ class SettingsRepository(private val prefs: SharedPreferences) {
     fun setContinuous(value: Boolean) = putBoolean(Keys.CONTINUOUS, value)
 
     fun setSaveHistory(value: Boolean) = putBoolean(Keys.SAVE_HISTORY, value)
+
+    fun setUpdateChecks(value: Boolean) = putBoolean(Keys.UPDATE_CHECKS, value)
 
     fun setCameraAsked() = putBoolean(Keys.CAMERA_ASKED, true)
 

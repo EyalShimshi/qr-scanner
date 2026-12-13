@@ -37,6 +37,8 @@ flowchart TD
     Scan --> ScanImage --> ImageResult
     History --> Detail[Details] --> FullScreen[Full-screen code]
     Create --> Editor[Template editor] --> FullScreen
+    Editor -->|Choose on the map| PlacePicker[Place picker: map, search, My location] -->|Use this place| Editor
+    Editor -->|Choose a contact / number| ContactsApp([Android's contact picker])
     Editor -->|Share / Save| Apps
     Scan & History & Create --> Settings[Settings] --> Licenses[Open-source licenses]
 ```
@@ -162,11 +164,43 @@ flowchart TD
 ```
 
 - Errors appear under the field ("EAN-13 needs 12 digits; the 13th is the check digit").
+- **Filled in from the phone** (D-30, D-31): a tonal button at the top of the fields, full width:
+  - Contact: *Choose a contact* (Android's contact picker; contacts access asked on the first use, else only the name).
+  - Wi-Fi: *Use the current network* (name, security, hidden; location asked on the first use). A message says to type the password.
+  - Place: *Choose on the map* (§5.8). The coordinate fields stay for typing.
+  - Phone and SMS: a contacts icon at the end of the number field (Android's number picker, no permission).
+  - Email (To) and Contact (Email): suggestion chips under the field finish the address: *@gmail.com*, *@outlook.com*, *@walla.co.il*… (left to right also in Hebrew).
 - **Full screen:** white background, the code as large as fits, full brightness, the content text below; back or tap to close.
 
 ### 5.7 Settings
 
-Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning) · **History** (Save history, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after) · **About** (Version, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
+Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning) · **History** (Save history, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
+
+**A newer version** (D-29): announced once with a snackbar (*QR Scanner 0.3.N is out* · *Update*); a dot on the settings buttons (Scan, Create) until Settings is opened; a `primaryContainer` card at the top of Settings with *What's new* and *Update*. *Update* opens the APK in the browser.
+
+### 5.8 Place picker
+
+```
+┌────────────────────────────────┐
+│ (←) (🔍 Search for a place   ) │  over the map
+│                                │
+│             📍                 │  the pin's tip is the place
+│                           (+)  │
+│        OpenStreetMap      (−)  │
+│        tiles              (◎)  │  My location
+│ (© OpenStreetMap contributors) │  always visible, links to the copyright page
+│╭──────────────────────────────╮│
+││ Dizengoff Square, Tel Aviv   ││  the address under the pin (Geocoder)
+││ 32.0779, 34.7742             ││
+││ [✓ Use this place]           ││
+│╰──────────────────────────────╯│
+└────────────────────────────────┘
+```
+
+- Drag to move, pinch or double-tap to zoom; *+*/*−* for one hand and screen readers.
+- Opens at the editor's coordinates, else where the map last looked, else (the first time) where the phone is if location is already allowed, else the whole world.
+- Search results drop down under the field (up to 5); picking one moves the map there and names the place.
+- On the dark theme the tiles are inverted with their hues kept, so the map doesn't glare.
 
 ## 6. States
 
@@ -182,6 +216,10 @@ Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpap
 | Empty history / off / no matches | Cards (§5.3) |
 | Invalid input when creating | The preview dims; the error is under the field |
 | After a crash | Dialog: *Copy details* · *Report on GitHub* · *Close* |
+| Map offline | A small *The map needs an internet connection* label beside the credit; cached tiles still show |
+| Place search: nothing found / offline | *No places found* / *Searching needs an internet connection* in the results card |
+| Permission denied (contacts, location) | A snackbar says what still works, with *Open settings* |
+| Wi-Fi name hidden | *Turn on location: Android shows the network's name only then* (with *Turn on*), or *Connect to a Wi-Fi network first* |
 
 ## 7. Motion and haptics
 

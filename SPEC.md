@@ -1,6 +1,6 @@
 # QR Scanner — Specification
 
-> **A free, open-source Android app that scans every kind of QR code and barcode, keeps a private history, and creates codes on the spot. No ads, no tracking, no internet access.**
+> **A free, open-source Android app that scans every kind of QR code and barcode, keeps a private history, and creates codes on the spot. No ads, no tracking, and what you scan never leaves the phone.**
 
 | | |
 |---|---|
@@ -30,9 +30,11 @@
 - **Continuous mode:** keeps scanning and saves each new code, for stock-taking and tickets.
 - **History:** on the phone only; search, filters, stars, delete with Undo, CSV export; an off switch.
 - **Create:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and barcodes (EAN-13/8, UPC-A/E, Code 128/39/93, ITF, Codabar, Data Matrix, Aztec, PDF417). Every code is read back by the scanner before you share it ("Scans correctly"). Share, save to the gallery, or show full screen at full brightness. Share any text or link to QR Scanner to make a code.
+- **Fills codes in from the phone:** choose a contact or a number, the Wi-Fi network you're on, a place on an OpenStreetMap map (search, *My location*); email domains complete with one tap.
+- **Updates itself the safe way:** a daily check of GitHub's releases; *Update* opens the APK in the browser and Android installs it.
 - **Shortcuts:** launcher shortcuts and a Quick Settings tile.
 - **Look:** Material 3, wallpaper colors, accents, dark and pure black. English and Hebrew.
-- **Privacy:** the camera is the only permission the app asks for (vibration is granted at install). No internet access, no accounts, no ads, no analytics.
+- **Privacy:** what you scan never leaves the phone. At start the camera is the only permission asked for; contacts and location are asked for only when their picker is tapped. The internet is used for the daily update check and the map, nothing else. No accounts, no ads, no analytics.
 
 ## Decision log
 
@@ -75,9 +77,9 @@
 
 ## Next steps
 
-1. **Owner:** try round 2 on the phone (the round summary's checklist), from [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scanner/) or the [releases page](https://github.com/EyalShimshi/qr-scanner/releases).
+1. **Owner:** try round 3 on the phone (the round summary's checklist), from [www.shimshii.com/qr-scanner](https://www.shimshii.com/qr-scanner/), the [releases page](https://github.com/EyalShimshi/qr-scanner/releases), or the app's own update offer from now on.
 2. **Owner:** before sharing widely, register for developer verification (D-22, [MAINTAINING.md](MAINTAINING.md#signing-key)).
-3. Round 3 menu: [06 §1](SPEC-06-roadmap-risks.md#1-milestones).
+3. Round 4 menu: [06 §1](SPEC-06-roadmap-risks.md#1-milestones).
 
 ## Implementation notes: first build (v0.1)
 
@@ -90,6 +92,18 @@
 | Performance numbers | Camera start, frame decode time and time to find, in Settings → Performance | Kept in memory for the session |
 | Data Matrix creation | Square symbols only | ZXing picks rectangles for some lengths; squares are what people and older readers expect. A shape option can come later |
 
+## Implementation notes: round 3 (v0.3)
+
+| Spec says | v0.3 does | Why / next step |
+|---|---|---|
+| The *Animations* switch turns motion off | The app's own `Recomposer` carries an `AppMotionScale` (`MotionDurationScale`): 0 while the switch is off, else `ValueAnimator.getDurationScale()`; navigation transitions are also `None` | Compose reads the scale for every animation, Material's included; the earlier switch reached three effects only |
+| Text readable on every theme | `LocalContentColor` = `onSurface` at the theme root | Compose's default is black; the smoke test checks four elements for light pixels on the dark theme |
+| Place picker map | Raster tiles on a `Canvas` (`map/`), memory cache 24 MB, disk cache 48 MB, two downloads at a time; parent tiles scaled up while children load; the world always fills the view's height | No map library (MapLibre ~20 MB); OSM's tile policy in MAINTAINING.md |
+| Place search and names | Android's `Geocoder` (async listener on Android 13+, blocking call on a background thread before) | Absent on some phones: the search field is hidden; coordinates still shown |
+| Contact picker | `ActivityResultContracts.PickContact`, then `READ_CONTACTS` for the `Data` rows of that one contact | Without the permission only the display name is readable (Android's documentation) |
+| Current Wi-Fi network | `WifiManager.getConnectionInfo()` (deprecated on 12+, still filled for apps with fine location) and the scan results' capabilities for the security | Transition WPA2/WPA3 networks get WPA, which every phone can join; Enhanced Open (OWE) gets no password |
+| Updates | `HttpURLConnection` + kotlinx.serialization's JSON tree; announced once, a dot on the settings buttons, a card in Settings | Stips+'s rules, its OkHttp swapped for the platform's client |
+
 ## Glossary
 
 | Term | Meaning |
@@ -101,3 +115,6 @@
 | **Continuous mode** | Scanning that doesn't stop at each code; every new code is saved |
 | **Self-check** | Decoding a created code again with the scanner before it is shared |
 | **HRI** | Human-readable interpretation: how a scanner prints a code's content, e.g. GS1 data as `(01)…(17)…` |
+| **Picker** | A button in Create that fills fields from the phone: a contact, a number, the current Wi-Fi network, a place on the map |
+| **Tile** | One 256 × 256 px picture of the map at one zoom level, from OpenStreetMap |
+| **Update check** | The daily request for GitHub's list of QR Scanner's releases |

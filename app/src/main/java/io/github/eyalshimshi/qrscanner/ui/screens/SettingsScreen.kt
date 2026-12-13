@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.text.format.DateUtils
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -37,6 +39,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -47,7 +50,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +70,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eyalshimshi.qrscanner.BuildConfig
 import io.github.eyalshimshi.qrscanner.R
 import io.github.eyalshimshi.qrscanner.ScanTileService
+import io.github.eyalshimshi.qrscanner.actions.Launcher
 import io.github.eyalshimshi.qrscanner.actions.ContentAction
 import io.github.eyalshimshi.qrscanner.actions.OpenLabel
 import io.github.eyalshimshi.qrscanner.data.AppSettings
@@ -80,14 +86,21 @@ import io.github.eyalshimshi.qrscanner.ui.components.formatSeconds
 import io.github.eyalshimshi.qrscanner.ui.reportProblemUrl
 import io.github.eyalshimshi.qrscanner.ui.theme.ACCENT_PRESETS
 import io.github.eyalshimshi.qrscanner.ui.theme.dynamicColorAvailable
+import io.github.eyalshimshi.qrscanner.update.AppUpdates
+import io.github.eyalshimshi.qrscanner.update.UpdateRules
 
 /** Settings, grouped by intent (DESIGN-PHILOSOPHY §8, SPEC-02 §5.7). */
 @Composable
 fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -> Unit, onOpenLicenses: () -> Unit) {
     val context = LocalContext.current
     val stats by viewModel.stats.collectAsStateWithLifecycle()
+    val updates by viewModel.updates.state.collectAsStateWithLifecycle()
     val repository = viewModel.settingsRepository
     val openLink: (String) -> Unit = { url -> runAction(context, viewModel, ContentAction.Open(url, OpenLabel.LINK, browsable = true)) }
+    // Seen here: the dot on the settings buttons goes.
+    LaunchedEffect(updates.available?.build) {
+        updates.available?.let { viewModel.updates.seen(it.build) }
+    }
 
     Column(
         modifier = Modifier
@@ -102,6 +115,13 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
                 .padding(horizontal = 16.dp)
                 .padding(bottom = LocalBottomBarPadding.current + 24.dp),
         ) {
+            updates.available?.let { release ->
+                UpdateCard(
+                    release = release,
+                    onWhatsNew = { Launcher.openInBrowser(context, release.pageUrl) },
+                    onUpdate = { Launcher.openInBrowser(context, UpdateRules.downloadUrl(release)) },
+                )
+            }
             SettingsGroup(R.string.settings_colors) {
                 ThemeModeCard(selected = settings.themeMode, onSelect = repository::setThemeMode)
                 if (dynamicColorAvailable) {
@@ -144,6 +164,19 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
             }
             SettingsGroup(R.string.settings_about) {
                 InfoRow(stringResource(R.string.about_version), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                if (UpdateRules.SELF_UPDATE) {
+                    SwitchRow(R.string.settings_update_auto, R.string.settings_update_auto_summary, settings.updateChecks) { on ->
+                        repository.setUpdateChecks(on)
+                        if (on) viewModel.updates.checkNow()
+                    }
+                    val release = updates.available
+                    ClickRow(
+                        title = if (release != null) stringResource(R.string.settings_update_to, release.versionName) else stringResource(R.string.settings_update_check),
+                        summary = updateSummary(updates),
+                    ) {
+                        if (release != null) Launcher.openInBrowser(context, UpdateRules.downloadUrl(release)) else viewModel.updates.checkNow()
+                    }
+                }
                 ClickRow(stringResource(R.string.about_source), REPOSITORY_URL) { openLink(REPOSITORY_URL) }
                 ClickRow(stringResource(R.string.about_report), stringResource(R.string.about_report_summary)) { openLink(reportProblemUrl()) }
                 ClickRow(stringResource(R.string.about_license), stringResource(R.string.about_license_summary)) { openLink(LICENSE_URL) }
@@ -165,6 +198,57 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
 @Composable
 private fun seconds(millis: Long?): String =
     if (millis == null) stringResource(R.string.value_not_measured) else stringResource(R.string.value_seconds, formatSeconds(millis))
+
+/** What the update row says under its title. */
+@Composable
+private fun updateSummary(state: AppUpdates.State): String = when {
+    state.checking -> stringResource(R.string.settings_update_checking)
+    state.available != null -> stringResource(R.string.update_body)
+    state.checkFailed -> stringResource(R.string.settings_update_failed)
+    state.checkedAt > 0L -> stringResource(
+        R.string.settings_update_latest,
+        DateUtils.getRelativeTimeSpanString(state.checkedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString(),
+    )
+    else -> stringResource(R.string.settings_update_never)
+}
+
+/** A newer QR Scanner: *Update* opens its APK in the browser (SPEC.md D-29), *What's new* its release page. */
+@Composable
+private fun UpdateCard(release: UpdateRules.Release, onWhatsNew: () -> Unit, onUpdate: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(GroupShapes.Outer),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(AppIcons.SystemUpdate, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.update_available, release.versionName),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(R.string.update_body), style = MaterialTheme.typography.bodyMedium)
+            Row(
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+            ) {
+                TextButton(onClick = onWhatsNew) { Text(stringResource(R.string.update_whats_new)) }
+                Spacer(Modifier.width(4.dp))
+                Button(onClick = onUpdate) { Text(stringResource(R.string.update_now)) }
+            }
+        }
+    }
+}
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun requestAddTile(context: Context, viewModel: MainViewModel) {

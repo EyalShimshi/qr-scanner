@@ -65,6 +65,18 @@ class MapTest {
     }
 
     @Test
+    fun zoomedOutTheWorldStillFillsTheViewsHeight() {
+        val state = MapState.world()
+        state.viewHeight = 2400f
+        // 2400 px of map is the world 9.4 times 256 px tall: zoom log2(9.375).
+        assertEquals(3.2288, state.zoom, 1e-3)
+        state.transform(0f, 0f, 0f, 0f, 0.5f)
+        assertEquals(3.2288, state.zoom, 1e-3)
+        // The whole world fills the height exactly, so its middle is the equator.
+        assertEquals(0.0, state.latitude, 1e-6)
+    }
+
+    @Test
     fun visibleTilesStartInTheMiddle() {
         val state = MapState(TileMath.x(34.78), TileMath.y(32.08), 10.0)
         val tiles = state.visibleTiles(1080, 2000)
