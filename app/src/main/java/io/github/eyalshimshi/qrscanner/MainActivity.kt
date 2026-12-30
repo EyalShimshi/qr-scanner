@@ -54,6 +54,12 @@ class MainActivity : ComponentActivity() {
         viewModel.updates.checkIfDue()
     }
 
+    override fun onStop() {
+        super.onStop()
+        // Leaving the app keeps the backup file up to date (SPEC.md D-40), when something changed.
+        if (!isChangingConfigurations) viewModel.backups.backUpIfChanged()
+    }
+
     /** Launcher shortcuts, the Quick Settings tile, and text or images shared from other apps. */
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return

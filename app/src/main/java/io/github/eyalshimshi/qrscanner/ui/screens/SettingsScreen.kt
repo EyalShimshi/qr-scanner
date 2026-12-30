@@ -95,6 +95,13 @@ import io.github.eyalshimshi.qrscanner.ui.theme.dynamicColorAvailable
 import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.update.AppUpdates
 import io.github.eyalshimshi.qrscanner.update.UpdateRules
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.saveable.rememberSaveable
+import io.github.eyalshimshi.qrscanner.backup.BackupFile
+import io.github.eyalshimshi.qrscanner.backup.BackupFormat
+import io.github.eyalshimshi.qrscanner.backup.BackupProblem
+import io.github.eyalshimshi.qrscanner.ui.components.isolate
 
 /** Settings, grouped by intent (DESIGN-PHILOSOPHY §8, SPEC-02 §5.7). */
 @Composable
@@ -127,7 +134,15 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
         }
     }
     val askLocation = { placesPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
-    val openLink: (String) -> Unit = { url -> runAction(context, viewModel, ContentAction.Open(url, OpenLabel.LINK, browsable = true)) }
+    // Backups (SPEC.md D-40): Android's file picker chooses where the backup goes, and which one to restore.
+    val chooseBackupFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BackupFormat.MIME_TYPE)) { uri ->
+        if (uri != null) viewModel.backups.choose(uri)
+    }
+    val openBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.readBackup(uri)
+    }
+    val backupWriting by viewModel.backups.writingNow.collectAsStateWithLifecycle()
+    val restoreOffer by viewModel.restoreOffer.collectAsStateWithLifecycle()    val openLink: (String) -> Unit = { url -> runAction(context, viewModel, ContentAction.Open(url, OpenLabel.LINK, browsable = true)) }
     // Seen here: the dot on the settings buttons goes.
     LaunchedEffect(updates.available?.build) {
         updates.available?.let { viewModel.updates.seen(it.build) }
@@ -206,6 +221,29 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
                     viewModel.clearHistory()
                 }
             }
+            SettingsGroup(R.string.settings_backup) {
+                val backupName = settings.backupName ?: BackupFormat.FILE_NAME
+                if (settings.backupUri == null) {
+                    ClickRow(stringResource(R.string.settings_backup_file), stringResource(R.string.settings_backup_file_summary)) {
+                        chooseBackupFile.launch(BackupFormat.FILE_NAME)
+                    }
+                } else {
+                    val lost = settings.backupProblem == BackupProblem.NO_ACCESS.name || settings.backupProblem == BackupProblem.GONE.name
+                    ClickRow(
+                        title = stringResource(if (lost) R.string.settings_backup_choose_again else R.string.settings_backup_now),
+                        summary = isolate(backupName) + " · " + backupStatus(settings, backupWriting),
+                    ) {
+                        if (lost) chooseBackupFile.launch(backupName) else viewModel.backups.backUpNow()
+                    }
+                    ClickRow(stringResource(R.string.settings_backup_stop), stringResource(R.string.settings_backup_stop_summary, isolate(backupName))) {
+                        viewModel.backups.stop()
+                    }
+                }
+                ClickRow(stringResource(R.string.settings_restore), stringResource(R.string.settings_restore_summary)) {
+                    openBackup.launch(BACKUP_TYPES)
+                }
+                SwitchRow(R.string.settings_system_backup, R.string.settings_system_backup_summary, settings.systemBackup, repository::setSystemBackup)
+            }
             SettingsGroup(R.string.settings_performance) {
                 InfoRow(stringResource(R.string.perf_cold_start), seconds(stats.coldStartMs))
                 InfoRow(stringResource(R.string.perf_camera_ready), seconds(stats.cameraReadyMs))
@@ -249,12 +287,85 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
             }
         }
     }
+    restoreOffer?.let { backup ->
+        RestoreDialog(
+            backup = backup,
+            historyEmpty = viewModel.historyItems.value.isEmpty(),
+            onRestore = viewModel::restoreBackup,
+            onDismiss = viewModel::cancelRestore,
+        )
+    }
 }
 
 @Composable
 private fun seconds(millis: Long?): String =
     if (millis == null) stringResource(R.string.value_not_measured) else stringResource(R.string.value_seconds, formatSeconds(millis))
 
+/** How the backup file is doing, after its name. */
+@Composable
+private fun backupStatus(settings: AppSettings, writing: Boolean): String {
+    val at = settings.backupAt
+    val now = System.currentTimeMillis()
+    return when {
+        writing -> stringResource(R.string.backup_status_writing)
+        settings.backupProblem == BackupProblem.NO_ACCESS.name -> stringResource(R.string.backup_status_no_access)
+        settings.backupProblem == BackupProblem.GONE.name -> stringResource(R.string.backup_status_gone)
+        settings.backupProblem != null -> stringResource(R.string.backup_status_failed)
+        at <= 0L -> stringResource(R.string.backup_status_never)
+        now - at < DateUtils.MINUTE_IN_MILLIS -> stringResource(R.string.backup_status_just_now)
+        else -> stringResource(R.string.backup_status_done, DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString())
+    }
+}
+
+/** What a backup holds, and whether to take its settings too, before it's added (SPEC-02 §5.7). */
+@Composable
+private fun RestoreDialog(backup: BackupFile, historyEmpty: Boolean, onRestore: (withSettings: Boolean) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    // On a new phone (nothing in the history yet) the settings usually come along.
+    var withSettings by rememberSaveable { mutableStateOf(historyEmpty) }
+    val scans = backup.scans.size
+    val places = backup.scans.count { it.place != null }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.restore_title)) },
+        text = {
+            Column {
+                if (backup.createdAt > 0L) {
+                    val time = DateUtils.formatDateTime(context, backup.createdAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME)
+                    Text(stringResource(R.string.restore_from, time))
+                }
+                val counts = context.resources.getQuantityString(R.plurals.restore_scans, scans, scans)
+                Text(if (places > 0) counts + " · " + context.resources.getQuantityString(R.plurals.restore_places, places, places) else counts)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.restore_body))
+                if (backup.settings != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .toggleable(value = withSettings, role = Role.Checkbox, onValueChange = { withSettings = it })
+                            .padding(vertical = 8.dp),
+                    ) {
+                        Checkbox(checked = withSettings, onCheckedChange = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.restore_settings), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onRestore(withSettings && backup.settings != null) }) { Text(stringResource(R.string.action_restore)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+/** What the restore picker offers: backups are JSON, though some storage apps call it something else. */
+private val BACKUP_TYPES = arrayOf(BackupFormat.MIME_TYPE, "text/*", "application/octet-stream")
 /** What the update row says under its title. */
 @Composable
 private fun updateSummary(state: AppUpdates.State): String = when {

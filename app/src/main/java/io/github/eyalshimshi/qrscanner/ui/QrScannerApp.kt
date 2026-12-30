@@ -269,7 +269,12 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
 
     LaunchedEffect(viewModel, snackbarHostState) {
         viewModel.messages.collect { message ->
-            val text = if (message.args.isEmpty()) context.getString(message.text) else context.getString(message.text, *message.args.toTypedArray())
+            val plural = message.plural
+            val text = when {
+                plural != null -> context.resources.getQuantityString(plural, message.count, message.count)
+                message.args.isEmpty() -> context.getString(message.text)
+                else -> context.getString(message.text, *message.args.toTypedArray())
+            }
             val outcome = snackbarHostState.showSnackbar(
                 message = text,
                 actionLabel = message.action?.let { context.getString(it) },
@@ -289,6 +294,26 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
                 Launcher.openInBrowser(context, UpdateRules.downloadUrl(release))
             }),
         )
+    }
+
+    // Navigation requests go first: an image shared from another app asks for the Scan screen and can
+    // be read before the next frame, and the result screen must open after that navigation, not under it.
+    LaunchedEffect(navRequest) {
+        val request = navRequest ?: return@LaunchedEffect
+        when (request) {
+            NavRequest.Scan -> navController.navigateFresh(TOP_LEVEL[0])
+            NavRequest.PickImage -> {
+                navController.navigateFresh(TOP_LEVEL[0])
+                viewModel.requestPickImage()
+            }
+            NavRequest.History -> navController.navigateFresh(TOP_LEVEL[1])
+            NavRequest.Create -> navController.navigateFresh(TOP_LEVEL[2])
+            is NavRequest.Editor -> {
+                navController.navigateFresh(TOP_LEVEL[2])
+                navController.navigate(EditorRoute(request.template.name))
+            }
+        }
+        viewModel.consumeNavRequest()
     }
 
     // The result screen follows the view model: it opens for each new result, and leaving it (Back) ends
@@ -311,24 +336,6 @@ fun QrScannerApp(viewModel: MainViewModel, settings: AppSettings) {
         } else {
             navController.navigate(ResultRoute) { launchSingleTop = true }
         }
-    }
-
-    LaunchedEffect(navRequest) {
-        val request = navRequest ?: return@LaunchedEffect
-        when (request) {
-            NavRequest.Scan -> navController.navigateFresh(TOP_LEVEL[0])
-            NavRequest.PickImage -> {
-                navController.navigateFresh(TOP_LEVEL[0])
-                viewModel.requestPickImage()
-            }
-            NavRequest.History -> navController.navigateFresh(TOP_LEVEL[1])
-            NavRequest.Create -> navController.navigateFresh(TOP_LEVEL[2])
-            is NavRequest.Editor -> {
-                navController.navigateFresh(TOP_LEVEL[2])
-                navController.navigate(EditorRoute(request.template.name))
-            }
-        }
-        viewModel.consumeNavRequest()
     }
 }
 

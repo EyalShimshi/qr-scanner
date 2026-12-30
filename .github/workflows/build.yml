@@ -89,8 +89,8 @@ jobs:
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
           # A library's manifest can add permissions. Allowed: the camera; vibration (to feel a found
-          # code); internet (update checks and the place picker's map); contacts and location (asked
-          # only when Create's pickers are tapped); Wi-Fi state; and AndroidX's own permission that
+          # code); internet (update checks and the maps); contacts and location (asked when Create's
+          # pickers are tapped; location also once for scan places, D-38); Wi-Fi state; and AndroidX's own permission that
           # keeps the app's internal broadcasts private. REQUEST_INSTALL_PACKAGES must never be here
           # (D-29: updates go through the browser).
           extra=$(grep -oE "^uses-permission: name='[^']+'" permissions.txt | cut -d "'" -f 2 |
@@ -219,6 +219,8 @@ jobs:
             dark-*.png
             map.png
             edge-zoom.png
+            backup-*.png
+            history-map.png
             decoded.txt
             window.xml
           if-no-files-found: ignore

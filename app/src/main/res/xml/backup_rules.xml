@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 (SPEC.md D-41): Android's backup takes only the file SystemBackupAgent writes while
+     Back up with Android is on, and only into an end-to-end encrypted backup or a transfer to a new
+     phone. The history file and the settings themselves are never taken. -->
+<full-backup-content>
+    <include
+        domain="file"
+        path="system-backup/backup.json.gz"
+        requireFlags="clientSideEncryption" />
+    <include
+        domain="file"
+        path="system-backup/backup.json.gz"
+        requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

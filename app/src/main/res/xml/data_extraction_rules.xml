@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer (SPEC.md D-41): Android's backup takes only the file SystemBackupAgent writes
+     while Back up with Android is on; to the cloud only when the backup is end-to-end encrypted. The
+     history file and the settings themselves are never taken. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include
+            domain="file"
+            path="system-backup/backup.json.gz" />
+    </cloud-backup>
+    <device-transfer>
+        <include
+            domain="file"
+            path="system-backup/backup.json.gz" />
+    </device-transfer>
+</data-extraction-rules>

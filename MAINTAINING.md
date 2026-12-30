@@ -64,6 +64,21 @@ Create → Place → *Choose on the map*, History's map and a scan's place in it
 
 If OpenStreetMap ever blocks the app, the map shows *The map needs an internet connection*; the coordinate fields still work. Place search uses Android's `Geocoder`, which some phones don't have (the search field then isn't shown).
 
+## Backups
+
+Two kinds (SPEC.md D-40, D-41; the file format is SPEC-04 §6):
+
+- **The backup file** is whatever the user chose in Android's file picker; QR Scanner holds lasting access to it and rewrites it when the app goes to the background after a change. Adding a setting that makes sense on another phone? Add it to `BackupSettings` and both `SettingsRepository.backupSettings()` and `applyBackupSettings()`. A changed stored field must still read old backups.
+- **Android's backup** takes only `files/system-backup/backup.json.gz`, which `SystemBackupAgent` writes just before a backup while *Back up with Android* is on. Never widen `res/xml/backup_rules.xml` or `data_extraction_rules.xml` to the history or the settings files. To try it on a phone or emulator by hand:
+
+```bash
+adb shell bmgr enable true
+adb shell bmgr transport com.android.localtransport/.LocalTransport
+adb shell settings put secure backup_local_transport_parameters is_encrypted=true
+adb shell bmgr backupnow io.github.eyalshimshi.qrscanner
+adb uninstall io.github.eyalshimshi.qrscanner && adb install qr-scanner-<number>.apk   # restores at install
+adb shell bmgr transport com.google.android.gms/.backup.BackupTransportService         # back to Google's
+```
 ## Crash reports
 
 Release builds are shrunk and obfuscated, so stack traces name classes like `a.b.c`.

@@ -474,6 +474,52 @@
     <string name="settings_save_history">שמירת היסטוריה</string>
     <string name="settings_save_history_summary">שמירת הקודים שנסרקו ונוצרו בטלפון הזה</string>
     <string name="settings_clear_history_summary">מחיקת כל הקודים השמורים, כולל המסומנים בכוכב</string>
+    <string name="settings_backup">גיבוי</string>
+    <string name="settings_backup_file">גיבוי לקובץ</string>
+    <string name="settings_backup_file_summary">בוחרים מקום במסך הבא, למשל Google Drive, ו־QR Scanner מעדכן את הקובץ בהיסטוריה ובהגדרות</string>
+    <string name="settings_backup_now">גיבוי עכשיו</string>
+    <string name="settings_backup_choose_again">בחירה מחדש של קובץ הגיבוי</string>
+    <string name="settings_backup_stop">הפסקת הגיבוי</string>
+    <string name="settings_backup_stop_summary">QR Scanner יפסיק לעדכן את %1$s; הקובץ יישאר במקומו</string>
+    <string name="backup_status_never">עדיין לא גובה</string>
+    <string name="backup_status_writing">מגבה…</string>
+    <string name="backup_status_just_now">גובה הרגע</string>
+    <string name="backup_status_done">גובה %1$s</string>
+    <string name="backup_status_no_access">QR Scanner כבר לא יכול לפתוח אותו. צריך לבחור אותו מחדש</string>
+    <string name="backup_status_gone">הקובץ הועבר או נמחק. צריך לבחור אותו מחדש</string>
+    <string name="backup_status_failed">הגיבוי האחרון לא הצליח; הוא ינוסה שוב כשיוצאים מהאפליקציה</string>
+    <string name="settings_restore">שחזור מגיבוי</string>
+    <string name="settings_restore_summary">הוספת הסריקות מקובץ גיבוי להיסטוריה</string>
+    <string name="settings_system_backup">גיבוי עם Android</string>
+    <string name="settings_system_backup_summary">מוסיף את ההיסטוריה וההגדרות גם לגיבוי של Android בחשבון Google, רק כשהוא מוצפן מקצה לקצה (צריך נעילת מסך), כדי שטלפון חדש יוכל לקבל אותם בחזרה</string>
+    <string name="restore_title">לשחזר את הגיבוי הזה?</string>
+    <string name="restore_from">גובה ב־%1$s</string>
+    <string name="restore_body">סריקות שכבר נמצאות כאן נשארות כמו שהן; השאר נוספות להיסטוריה.</string>
+    <string name="restore_settings">לשחזר גם את ההגדרות שבו</string>
+    <string name="action_restore">שחזור</string>
+    <string name="message_not_a_backup">הקובץ הזה אינו גיבוי של QR Scanner</string>
+    <string name="message_backup_unreadable">לא ניתן לפתוח את הקובץ</string>
+    <string name="message_backup_nothing_new">אין חדש: כל הסריקות שבו כבר כאן</string>
+    <plurals name="restore_scans">
+        <item quantity="one">סריקה אחת</item>
+        <item quantity="two">שתי סריקות</item>
+        <item quantity="other">%1$d סריקות</item>
+    </plurals>
+    <plurals name="restore_places">
+        <item quantity="one">אחת עם מקום</item>
+        <item quantity="two">שתיים עם מקום</item>
+        <item quantity="other">%1$d עם מקום</item>
+    </plurals>
+    <plurals name="message_backup_added">
+        <item quantity="one">נוספה סריקה אחת</item>
+        <item quantity="two">נוספו שתי סריקות</item>
+        <item quantity="other">נוספו %1$d סריקות</item>
+    </plurals>
+    <plurals name="message_system_restored">
+        <item quantity="one">הגיבוי של Android החזיר סריקה אחת</item>
+        <item quantity="two">הגיבוי של Android החזיר שתי סריקות</item>
+        <item quantity="other">הגיבוי של Android החזיר %1$d סריקות</item>
+    </plurals>
     <string name="settings_performance">ביצועים</string>
     <string name="perf_cold_start">הפעלת האפליקציה</string>
     <string name="perf_camera_ready">המצלמה מוכנה</string>
@@ -506,7 +552,7 @@
     <string name="about_license_summary">תוכנה חופשית לפי רישיון GNU GPL, גרסה 3 ואילך</string>
     <string name="about_licenses">רישיונות קוד פתוח</string>
     <string name="about_licenses_summary">הספריות ש-QR Scanner בנוי מהן</string>
-    <string name="about_privacy">הסריקות וההיסטוריה לא יוצאות מהטלפון. QR Scanner מתחבר לאינטרנט רק כדי לבדוק עדכונים ולהציג את המפה.</string>
+    <string name="about_privacy">הסריקות וההיסטוריה נשארות בטלפון, אלא אם מגבים או משתפים אותן. QR Scanner מתחבר לאינטרנט רק כדי לבדוק עדכונים ולהציג מפות.</string>
     <string name="about_trademark">QR Code הוא סימן מסחרי רשום של DENSO WAVE INCORPORATED.</string>
     <string name="licenses_intro">QR Scanner בנוי עם ספריות הקוד הפתוח האלה. תודה ליוצרים שלהן.</string>
     <string name="licenses_show_apache">Apache License 2.0</string>

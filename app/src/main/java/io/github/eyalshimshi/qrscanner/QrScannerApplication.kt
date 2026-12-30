@@ -3,6 +3,7 @@ package io.github.eyalshimshi.qrscanner
 import android.app.Application
 import android.os.SystemClock
 import androidx.camera.lifecycle.ProcessCameraProvider
+import io.github.eyalshimshi.qrscanner.backup.Backups
 import io.github.eyalshimshi.qrscanner.data.HistoryRepository
 import io.github.eyalshimshi.qrscanner.data.SettingsRepository
 import io.github.eyalshimshi.qrscanner.data.qrScannerPreferences
@@ -27,6 +28,9 @@ class AppContainer(application: Application) {
 
     /** Gives camera scans their place, when *Save where you scan* is on (SPEC.md D-38). */
     val places = ScanPlaces(application, history, scope)
+
+    /** The backup file and Android's backup (SPEC.md D-40, D-41). */
+    val backups = Backups(application, history, settings, scope)
 
     /** The place picker's map pictures, created the first time the map opens. */
     val tiles: TileStore by lazy {

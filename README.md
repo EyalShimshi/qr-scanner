@@ -12,6 +12,8 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
   - payments (Pix, SEPA, Swiss QR bill, UPI, crypto), boarding passes, driver's licenses, products, books and GS1 data.
 - **Scans images:** from the gallery, or share a screenshot to QR Scanner.
 - **History** that stays on the phone: search, filters, stars, export as CSV. It can be turned off.
+- **Your scans on a map:** if you allow it, each camera scan keeps where it happened, and History switches between a list and a map. Your location is read for a moment after a scan, never tracked, and places stay on the phone.
+- **Backups:** keep a backup file wherever you choose, such as Google Drive; QR Scanner updates it whenever something changed, and *Restore from a backup* adds its scans on any phone. Or turn on *Back up with Android* for Android's own end-to-end encrypted backup.
 - **Creates codes:** QR codes for text, links, Wi-Fi, contacts, email, phone, SMS, places and events, and 26 other kinds: Data Matrix, Aztec, PDF417, Micro QR, rMQR, MicroPDF417, MaxiCode; EAN-13/8, UPC-A/E, ISBN, GS1 DataBar (Omnidirectional, Limited, Expanded); Code 128, GS1-128, ITF, ITF-14, Code 39 (and Full ASCII), Code 93, Codabar, Telepen, Code 32 and PZN. Each kind has an icon shaped like it. Every code is scanned back to check it. Share, save, or show it full screen.
 - **Fills codes in from the phone:** choose a contact or a phone number, use the Wi-Fi network you're on, pick a place on a map (OpenStreetMap, with search and *My location*), and finish email addresses with one tap (@gmail.com, @walla.co.il…).
 - **Quick to reach:** opens on the camera; launcher shortcuts, a Quick Settings tile, and *Share → Create QR code* from any app.
@@ -28,7 +30,7 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 
 ## Privacy
 
-What you scan, create and keep in history never leaves the phone, unless you share or export it. Camera frames are analyzed in memory and dropped, and the camera is off while a result is shown. The history stays in the app's private storage and is left out of backups. Links and product searches open in your browser only when you tap them.
+What you scan, create and keep in history never leaves the phone, unless you share, export or back it up. Camera frames are analyzed in memory and dropped, and the camera is off while a result is shown. The history stays in the app's private storage. It's backed up only if you ask: to the file you choose (not encrypted, like a CSV export), or with *Back up with Android*, into Android's backup only when that's end-to-end encrypted (it needs a screen lock). Links and product searches open in your browser only when you tap them.
 
 **Permissions.** At start, QR Scanner asks only for the camera. Location is offered once, for saving where you scan; otherwise permissions are asked for only when you tap the button that needs them:
 
@@ -44,6 +46,7 @@ Vibration, internet access and Wi-Fi state are granted at install, without askin
 
 - **Update checks:** once a day it downloads the list of QR Scanner's releases from GitHub (`api.github.com`). Turn it off in *Settings → About → Check for updates*.
 - **Maps:** while a map is open (choosing a place, History's map, a scan's place in its details), map pictures come from OpenStreetMap (`tile.openstreetmap.org`) and are kept on the phone for at least a week. OpenStreetMap sees which areas are shown, not your scans.
+- **Backups** are written to the file you chose through Android's file picker; if it's on Google Drive, the Drive app uploads it. QR Scanner itself sends nothing.
 - **Place search** on the map uses Android's own place search (Google's, on most phones), which receives what you type.
 
 ## Building

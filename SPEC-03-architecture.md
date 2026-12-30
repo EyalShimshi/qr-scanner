@@ -54,6 +54,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | `places` | Scan places (D-38): `ScanPlaces` (one location reading per scan, shared by scans waiting for it), `PlaceRules` (when a reading is a scan's place; pure) |
 | `update` | The app's own updates: `UpdateRules` (GitHub releases; pure), `AppUpdates` (daily check, state) |
 | `data` | `Settings` (prefs as flows), `ScanRecord` (with its optional `ScanPlace`), `HistoryRepository` |
+| `backup` | Backups (D-40, D-41): `BackupFormat` (the file; pure), `BackupMerge` (adding a backup's scans; pure), `Backups` (the chosen file: lasting access, writes, reading and restoring), `SystemBackup` and `SystemBackupAgent` (Android's backup) |
 | `actions` | `ContentActions` (which actions a content offers; pure), `Launcher` (the intents), `Device` (contacts, the current Wi-Fi network, location, place search) |
 | `ui` | `MainViewModel`, `QrScannerApp` (shell, navigation), `Routes`, `ScanHaptics`, `theme/`, `components/`, `screens/` |
 
@@ -100,6 +101,8 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 - **Settings:** one SharedPreferences file exposed as a `Flow<AppSettings>` (Shidur's pattern).
 - **History:** `files/history.json`, `{"version":1,"scans":[…]}` ([SPEC-04 §5](SPEC-04-data.md#5-the-history-file)). Loaded once in the background; held in a `StateFlow`; every change is queued to a conflated channel that one writer coroutine drains, writing a temp file and renaming it (atomic). At most 10,000 entries (oldest unstarred dropped).
 - **Session state** (the shown result, continuous session, timings) lives in the ViewModel.
+- **Backup file** (D-40): a document chosen with `ACTION_CREATE_DOCUMENT` (`application/json`), kept with `takePersistableUriPermission` (read and write). `MainActivity.onStop` asks for a backup; if the content's SHA-256 fingerprint differs from the last one written, the JSON is written on `Dispatchers.IO` with `openOutputStream(uri, "wt")` (else `rwt`, else `w`). `SecurityException` means access was lost, `FileNotFoundException` on every mode that the file is gone. Restoring reads with `ACTION_OPEN_DOCUMENT` (at most 64 MB) and merges on the main thread ([SPEC-04 §6](SPEC-04-data.md#6-backups)).
+- **Android's backup** (D-41): `allowBackup="true"`, `fullBackupOnly`, `backupAgent=".backup.SystemBackupAgent"`; `backup_rules.xml` (Android 11) and `data_extraction_rules.xml` (12+) include only `files/system-backup/backup.json.gz`. `onFullBackup` writes it (gzipped backup JSON, from the files on disk: Android may run the agent without the app's `Application`) only while the switch is on, calls `super.onFullBackup` and deletes it. `onRestoreFinished` renames it to `restored.json.gz`, which `Backups` merges once the history has loaded.
 
 ## 8. Platform integrations
 
@@ -117,6 +120,8 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Brightness | Full-screen code sets the window's `screenBrightness` to 1 while shown |
 | Haptics | Found code: `ScanHaptics`, `Vibrator.vibrate(VibrationEffect.createOneShot(80 ms, 255))` (default amplitude on motors without amplitude control); Android scales it with the user's vibration settings. Star: `View.performHapticFeedback(CLOCK_TICK)`. Edge Zoom: `GESTURE_START`, then `SEGMENT_FREQUENT_TICK` / `SEGMENT_TICK` on Android 14+, `CLOCK_TICK` / `CONTEXT_CLICK` before (`ZoomHaptics`, D-35) |
 | Beep | `ToneGenerator(STREAM_NOTIFICATION)` `TONE_PROP_BEEP`, off by default |
+| Files | Android's file picker (`ActivityResultContracts.CreateDocument`, `OpenDocument`) for the backup file and restoring (D-40); no storage permission |
+| Backup | `BackupAgent` with Auto Backup's full-data backup and XML rules (D-41) |
 
 ## 9. Permissions
 
@@ -144,7 +149,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 
 - Nothing opens without a tap; blocked link schemes never open; intents for links use `CATEGORY_BROWSABLE`.
 - No exported components except the launcher activity (with its share and view filters) and the tile service (protected by `BIND_QUICK_SETTINGS_TILE`); the `FileProvider` isn't exported.
-- `allowBackup="false"`; no data leaves the phone except what the user shares.
+- No data leaves the phone except what the user shares or backs up: the backup file goes only where the user chose; Android's backup gets only the staged copy, only while *Back up with Android* is on and only end-to-end encrypted (or to a new phone). The backup file isn't encrypted (the owner's choice), like a CSV export.
 - Updates: *Update* opens the APK's GitHub URL in a browser (`Intent.selector` set to a browsable `https:` intent, so GitHub's app can't take it); only URLs under the repository's `releases/download/` are offered. Android's installer accepts the APK only if it's signed with the same key.
 - Cleartext HTTP is off (Android's default since API 28); every call above is HTTPS.
 

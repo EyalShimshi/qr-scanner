@@ -5,6 +5,9 @@
 #   - opens it from the launcher, every shortcut, the Quick Settings tile, and the share sheet;
 #   - zooms with Edge Zoom: a vertical drag along the camera's side;
 #   - answers Save where you scan? (asked once) and opens History's map;
+#   - backs up to a file chosen in Android's file picker, clears the history, restores the file (with
+#     places added) and sees them on History's map; then backs up with Android's own backup (the
+#     emulator's local transport) and gets the history back by installing again;
 #   - creates a QR code from shared text and waits for its self-check ("Scans correctly": ZXing
 #     draws the code and zxing-cpp's native reader reads it back, SPEC.md D-21);
 #   - saves that code and scans the saved image through the share sheet and "Open with": the result
@@ -180,6 +183,18 @@ open_and_expect() {
   fi
 }
 
+# Opens Settings from Create's top bar ($1 says when).
+open_settings() {
+  open_and_expect "QR code" "$1" -a "$pkg.action.CREATE"
+  if ! tap "Settings"; then
+    collect_diagnostics
+    fail "Create has no Settings button" decoded.txt
+  fi
+  if ! wait_for "Theme" 15 "while opening Settings"; then
+    collect_diagnostics
+    fail "Settings didn't open" decoded.txt
+  fi
+}
 size=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -n 1)
 width=${size%x*}
 height=${size#*x}
@@ -407,6 +422,87 @@ tap "Show as a list" || true
 sleep 2
 check_running "after History's map"
 
+# --- A backup file (SPEC.md D-40), chosen in Android's file picker; then, with the history cleared,
+# restoring it brings the scans back. The test gives them places first, so History's map shows them. ---
+echo "Backing up to a file"
+open_settings "before backing up"
+if ! tap "Back up to a file"; then
+  collect_diagnostics
+  fail "Settings has no Back up to a file row" decoded.txt
+fi
+# Android's file picker, saving qr-scanner-backup.json (on a fresh emulator, into Downloads).
+if ! wait_for "(SAVE|Save)" 20 "while choosing where the backup goes"; then
+  collect_diagnostics
+  fail "Android's file picker didn't offer to save the backup" decoded.txt
+fi
+adb exec-out screencap -p > backup-save.png 2> /dev/null || true
+tap_in_dump "(SAVE|Save)" || true
+if ! wait_for "[^\"]*Backed up just now" 30 "after choosing the backup file"; then
+  collect_diagnostics
+  fail "The backup wasn't written after choosing its file" decoded.txt
+fi
+backup_file=$(adb shell find /sdcard -name 'qr-scanner-backup*.json' 2> /dev/null | tr -d '\r' | head -n 1)
+if [ -z "$backup_file" ] || ! adb shell cat "$backup_file" > backup.json 2> /dev/null || ! grep -q '"kind":"qr-scanner-backup"' backup.json; then
+  collect_diagnostics
+  fail "The backup file wasn't found with a backup in it (found: ${backup_file:-nothing})" decoded.txt
+fi
+echo "Backed up to $backup_file: $(wc -c < backup.json) bytes"
+scans=$(python3 - backup.json backup-places.json << 'PY'
+import json, sys
+backup = json.load(open(sys.argv[1], encoding="utf-8"))
+for i, scan in enumerate(backup["scans"]):
+    scan["place"] = {"latitude": 32.0779 + 0.01 * i, "longitude": 34.774 + 0.01 * i, "accuracy": 12.0}
+json.dump(backup, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False)
+print(len(backup["scans"]))
+PY
+)
+adb push backup-places.json "$backup_file" > /dev/null || fail "Couldn't put places into the backup file"
+echo "Gave the backup's $scans scans places; clearing the history and restoring"
+if ! tap "Clear history"; then
+  collect_diagnostics
+  fail "Settings has no Clear history row" decoded.txt
+fi
+sleep 2
+if ! tap "Restore from a backup"; then
+  collect_diagnostics
+  fail "Settings has no Restore from a backup row" decoded.txt
+fi
+# Android's file picker shows recent files first; otherwise the file is in Downloads.
+if ! wait_for "qr-scanner-backup.json" 15 "while choosing a backup to restore"; then
+  tap "Show roots" || true
+  sleep 2
+  tap "Downloads" || true
+  if ! wait_for "qr-scanner-backup.json" 15 "while choosing a backup to restore"; then
+    collect_diagnostics
+    fail "Android's file picker didn't show the backup file" decoded.txt
+  fi
+fi
+tap_in_dump "qr-scanner-backup.json" || true
+if ! wait_for "Restore this backup\?" 20 "after choosing the backup"; then
+  collect_diagnostics
+  fail "Restoring didn't ask about the backup" decoded.txt
+fi
+tap "Restore" || true
+if wait_for "Added [0-9]+ scans?" 10 "after restoring"; then
+  echo "Restored: $(grep -oE 'text="Added [0-9]+ scans?"' window.xml | head -n 1)"
+else
+  warn "The restore's message wasn't seen (it may have gone already)."
+fi
+open_and_expect "Search history" "after restoring" -a "$pkg.action.HISTORY"
+if ! tap "Show on a map"; then
+  collect_diagnostics
+  fail "History has no Show on a map button" decoded.txt
+fi
+if ! wait_for "(Link: [^\"]*|[0-9]+ scans here)" 20 "on History's map after restoring"; then
+  collect_diagnostics
+  fail "History's map didn't show the restored scans' places" decoded.txt
+fi
+sleep 3
+adb exec-out screencap -p > history-map.png 2> /dev/null || true
+echo "History's map shows the restored places: $(grep -oE 'content-desc="(Link: [^"]*|[0-9]+ scans here)"' window.xml | head -n 3 | tr '\n' ' ')"
+tap "Show as a list" || true
+sleep 2
+check_running "after restoring a backup"
 open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
 
 echo "Opening Settings"
@@ -442,6 +538,47 @@ else
   warn "The emulator couldn't add the Quick Settings tile, so the tile wasn't tested."
 fi
 
+# --- Android's backup (SPEC.md D-41): turned on, backed up to the emulator's local transport as an
+# encrypted backup, and brought back by installing QR Scanner again (Android restores at install) ---
+echo "Backing up with Android"
+open_settings "before turning on Android's backup"
+if ! tap "Back up with Android"; then
+  collect_diagnostics
+  fail "Settings has no Back up with Android switch" decoded.txt
+fi
+sleep 2
+adb shell input keyevent KEYCODE_HOME
+sleep 3
+adb shell bmgr enable true > /dev/null
+if ! adb shell bmgr transport com.android.localtransport/.LocalTransport | grep -q "Selected transport"; then
+  warn "The emulator has no local backup transport, so Android's backup wasn't tested."
+else
+  adb shell settings put secure backup_local_transport_parameters 'is_encrypted=true'
+  backup_output=$(adb shell bmgr backupnow "$pkg" 2>&1 | tr -d '\r')
+  if ! echo "$backup_output" | grep -qF "Package $pkg with result: Success"; then
+    collect_diagnostics
+    echo "--- bmgr backupnow ---" >> decoded.txt
+    echo "$backup_output" >> decoded.txt
+    fail "Android couldn't back up QR Scanner" decoded.txt
+  fi
+  echo "Android backed up QR Scanner; installing it again"
+  adb uninstall "$pkg" > /dev/null
+  adb install -g "$apk" > /dev/null || fail "The APK didn't install again"
+  adb logcat -b all -c || true
+  open_and_expect "Search history" "after installing again" -a "$pkg.action.HISTORY"
+  if ! wait_for "github.com" 20 "after Android's restore"; then
+    echo "Nothing restored at install; restoring QR Scanner explicitly"
+    adb shell bmgr restore "$pkg" | tr -d '\r' | tail -n 2
+    adb shell am force-stop "$pkg"
+    open_and_expect "Search history" "after Android's restore" -a "$pkg.action.HISTORY"
+    if ! wait_for "github.com" 20 "after Android's restore"; then
+      collect_diagnostics
+      fail "Android's backup didn't bring the history back" decoded.txt
+    fi
+  fi
+  echo "Android's backup brought the history back"
+  check_running "after Android's restore"
+fi
 echo "Going to the home screen"
 adb shell input keyevent KEYCODE_HOME
 sleep 5

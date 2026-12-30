@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Permissions (SPEC.md D-26, D-28, D-30). At start the camera is the only one asked for. Contacts
      and location are asked for only when their button is tapped in Create (Choose a contact, Use the
-     current network, My location). INTERNET serves the daily update check and the place picker's
-     map pictures, never what is scanned or created. VIBRATE (a found code is felt) and
+     current network, My location); location is also offered once for Save where you scan (D-38).
+     INTERNET serves the daily update check and the maps' pictures, never what is scanned or created. VIBRATE (a found code is felt) and
      ACCESS_WIFI_STATE are granted at install, without asking. CI fails a build whose APK asks for
      any other permission. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -39,9 +39,15 @@
         android:name="android.hardware.wifi"
         android:required="false" />
 
+    <!-- Android's backup (SPEC.md D-41) gets only the file SystemBackupAgent writes while Back up with
+         Android is on (see res/xml/backup_rules.xml and data_extraction_rules.xml); without it, nothing. -->
     <application
         android:name=".QrScannerApplication"
-        android:allowBackup="false"
+        android:allowBackup="true"
+        android:backupAgent=".backup.SystemBackupAgent"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:fullBackupOnly="true"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

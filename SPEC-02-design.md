@@ -217,8 +217,23 @@ flowchart TD
 
 ### 5.7 Settings
 
-Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning, Edge zoom, Zoom in on small codes) · **History** (Save history, Save where you scan, Allow location when it was taken away, Delete saved places, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after, Camera frames) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
+Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning, Edge zoom, Zoom in on small codes) · **History** (Save history, Save where you scan, Allow location when it was taken away, Delete saved places, Clear history) · **Backup** (*Back up to a file*; once chosen, *Back up now* with "qr-scanner-backup.json · Backed up 5 minutes ago" or what went wrong, and *Stop backing up*; *Restore from a backup*; Back up with Android) · **Performance** (Camera ready, Decoding a frame, Code found after, Camera frames) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
 
+**Backups** (D-40, D-41): *Back up to a file* and *Choose the backup file again* open Android's file picker to save `qr-scanner-backup.json`; *Restore from a backup* opens it to choose a file. A restore asks first:
+
+```
+┌──────────────────────────────────┐
+│ Restore this backup?             │
+│ Backed up Dec 30, 2026, 14:32    │
+│ 142 scans · 37 with a place      │
+│ Scans you already have stay as   │
+│ they are; the rest are added.    │
+│ [✓] Also restore its settings    │
+│                 Cancel  Restore  │
+└──────────────────────────────────┘
+```
+
+The checkbox starts on when the history is empty (a new phone). Afterwards a snackbar: "Added 105 scans", or "Nothing new: every scan in it is already here"; a file that isn't a backup: "This file isn't a QR Scanner backup". After Android's own restore, the first open says "Android's backup brought back 142 scans".
 **A newer version** (D-29): announced once with a snackbar (*QR Scanner 0.3.N is out* · *Update*); a dot on the settings buttons (Scan, Create) until Settings is opened; a `primaryContainer` card at the top of Settings with *What's new* and *Update*. *Update* opens the APK in the browser.
 
 ### 5.8 Place picker

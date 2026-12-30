@@ -1,4 +1,4 @@
-## Round 4 (v0.4): Edge Zoom, hard codes, and your scans on a map
+## Round 4 (v0.4): Edge Zoom, hard codes, your scans on a map, and backups
 
 **What's new**
 - **Edge Zoom.** Slide a finger up or down along either side of the camera to zoom: up zooms in, down zooms out, from wherever the zoom was. A soft bulge follows your finger, the zoom shows beside it, and you feel a light tick every 10% and a firmer one at 1×, 2×, 3× and 5×, like a dial. Tap to focus and pinch work as before, and swiping in from the side is still Back. *Settings → Edge zoom* turns it off.
@@ -12,6 +12,10 @@
   - History has a map button next to the search: markers show each scan's type and merge into numbered groups; tap one for the scan, tap a group to zoom in. Search and filters work on the map too.
   - A scan's details show where it was scanned on a small map, with *Open in maps* and *Remove place*.
   - *Settings → History*: turn it off, or delete all saved places (with Undo). *Export as CSV* adds latitude and longitude.
+- **Backups** (*Settings → Backup*):
+  - *Back up to a file*: choose where on Android's file screen, such as Google Drive. QR Scanner keeps that file up to date with your history (stars and places included) and settings whenever you leave the app after a change.
+  - *Restore from a backup*: shows what a backup holds and adds the scans you don't have, on this phone or a new one; its settings too if you like.
+  - *Back up with Android*: also puts them in Android's own backup to your Google account, only when it's end-to-end encrypted.
 
 **To test**
 1. On the camera, rest a thumb on the right or left edge and slide up: a bulge appears, the zoom counts up beside it and you feel ticks. Slide down to zoom out. Tap the "2.0×" chip to go back to 1×.
@@ -20,8 +24,11 @@
 4. *Settings → Performance → Camera frames* shows 1920 × 1080 (1280 × 720 if your phone was too slow for it).
 5. Open the app: *Save where you scan?* appears over the camera. Tap *Turn on* and allow location (precise or approximate).
 6. Scan a few codes in different places, then *History →* map button: markers where you scanned; tap one, then a group. Open a scan's details: its place is on a small map.
+7. *Settings → Backup → Back up to a file*, choose Google Drive (or Downloads) and save. The row says *Backed up just now*. Scan something, leave the app, come back: it backed up again.
+8. *Restore from a backup*, choose that file: it says how many scans it holds; *Restore* says *Nothing new* (they're all here). Clear the history first to see them come back.
 
 **Heads-up**
 - 1920×1080 frames take about twice the work to read. If a phone takes more than 0.14 s per frame on average, QR Scanner switches to 1280×720 by itself from the next time the camera starts.
 - Map pictures come from OpenStreetMap while a map is open, so it sees which areas are shown (not your scans). An approximate location can be off by a couple of kilometers, so those markers are rough.
+- The backup file isn't encrypted (you chose no password): it's as private as the place you keep it. Android's own backup may not restore apps installed outside the Play Store on a new phone; the backup file always works.
 - Android may ask to allow installs from your browser, and Play Protect may warn about an unknown app: tap *Install anyway*.

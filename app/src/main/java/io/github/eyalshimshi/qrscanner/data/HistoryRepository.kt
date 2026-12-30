@@ -2,6 +2,7 @@ package io.github.eyalshimshi.qrscanner.data
 
 import android.util.AtomicFile
 import android.util.Log
+import io.github.eyalshimshi.qrscanner.backup.BackupMerge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -93,6 +94,22 @@ class HistoryRepository(private val directory: File, scope: CoroutineScope) {
         return removed
     }
 
+    /**
+     * Adds a backup's scans (SPEC-04 §6) and returns how many were new. Only after [loaded]: before
+     * that, scans already in the file couldn't be recognized.
+     */
+    fun merge(incoming: List<ScanRecord>): Int {
+        var added = 0
+        _records.update { list ->
+            val result = BackupMerge.merge(list, incoming)
+            added = result.added
+            result.records
+        }
+        _records.value.maxOfOrNull { it.id }?.let { highest -> synchronized(this) { lastId = maxOf(lastId, highest) } }
+        changed()
+        return added
+    }
+
     fun restore(records: List<ScanRecord>) {
         _records.update { list -> (list + records).distinctBy { it.id }.sortedByDescending { it.time } }
         changed()
@@ -150,8 +167,9 @@ class HistoryRepository(private val directory: File, scope: CoroutineScope) {
         }
     }
 
-    private companion object {
+    companion object {
+        /** In the app's files directory. */
         const val FILE_NAME = "history.json"
-        const val TAG = "QrScanner"
+        private const val TAG = "QrScanner"
     }
 }

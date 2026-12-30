@@ -186,7 +186,33 @@ Warnings, each with one plain sentence:
 - The parsed meaning is **not** stored (D-18).
 - CSV export: `time (ISO 8601 local), format, type, title, text, latitude, longitude` (the last two empty without a place), RFC 4180 quoting, UTF-8 with a BOM (so spreadsheet apps read Hebrew).
 
-## 6. Governance
+## 6. Backups
+
+A backup file (SPEC.md D-40), and the copy in Android's backup (D-41, gzipped), is one JSON object:
+
+```json
+{
+  "kind": "qr-scanner-backup",
+  "version": 1,
+  "createdAt": 1767100000000,
+  "appVersion": "0.4.16",
+  "settings": { "themeMode": "DARK", "dynamicColor": false, "accentColor": -16749984, "scanPlaces": true },
+  "scans": [ { "id": 1765361234567, "text": "…", "format": "QR_CODE", "time": 1765361234567, "source": "CAMERA", "starred": true, "place": { "latitude": 32.0779, "longitude": 34.774, "accuracy": 15.0 } } ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `kind` | Always `qr-scanner-backup`; a file without it is read only if it's a history file (`scans`, no `kind`) |
+| `version` | 1; later versions only add fields |
+| `createdAt`, `appVersion` | When and by which build it was written |
+| `settings` | The choices that make sense on another phone: `themeMode`, `pureBlack`, `dynamicColor`, `accentColor`, `animations`, `vibrate`, `beep`, `continuous`, `edgeZoom`, `autoZoom`, `saveHistory`, `scanPlaces`, `placesAsked`, `updateChecks`. Not: camera frames (the phone's speed), the camera and map state, the backup's own state. Missing ones are left alone when restoring |
+| `scans` | The history, as in §5 |
+
+- **Reading:** the first JSON object in the file is read and anything after it ignored (a storage app that rewrites without cutting off the old end); a place outside the world is dropped; anything else is "not a QR Scanner backup".
+- **Restoring** adds the scans the history doesn't have: a scan with the same `time`, `text`, `format` and `source` is the same scan, which gains the backup's star and, if it has none, its place. New scans keep their `id` unless it's taken. At most 10,000 stay (the oldest unstarred go first). Restored settings turn *Save where you scan* back to asking when the phone hasn't allowed location.
+- **Changed or not:** a SHA-256 fingerprint of the backup without `createdAt` and `appVersion`; the file is rewritten only when it differs from the last one written.
+## 7. Governance
 
 - **Adding a format:** a row in §2 (with its position), the rules in §3, a parser returning `null` on failure, a `ParsedContent` type, actions in `ContentActions`, strings in both languages, and unit tests with a real-world sample.
 - **Changing a stored field:** only additive; raise `version` if old readers would misread it.

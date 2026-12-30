@@ -30,7 +30,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 
 **Non-goals**
 - Online lookups (product names, link reputation): the app has no internet access (D-03). Searches open in the browser.
-- Accounts, sync, cloud backup.
+- Accounts and sync. Backups go only to a file the user chooses, or Android's own encrypted backup (round 4, F-26 to F-28).
 - Document scanning, OCR, text recognition.
 - Decoding health certificates' signed data (EU DCC) or payment execution; the app shows and hands off.
 - Custom-designed codes (logos, colors) in v0.1 (backlog B-09).
@@ -86,6 +86,9 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | F-23 | **Export** | P0 | *Export as CSV* shares the shown entries as a CSV file, with each scan's latitude and longitude when it has a place |
 | F-24 | **Scan places** | P0 | SPEC.md D-38. Asked once when the app opens: *Save where you scan?*, saying places stay on the phone; *Turn on* asks Android for location. Then each camera scan gets its place within about a minute (Android's stored reading, or one new one), never tracked between scans. Approximate location works too. Settings: switch, *Allow location* when it was taken away, *Delete saved places* with Undo. Acceptance: unit tests for the rules; the smoke test answers the question on a fresh install |
 | F-25 | **History's map** | P0 | SPEC.md D-39. A list/map switch next to the search; search and filters apply. Markers by type, merging into numbered groups; a marker opens a card (tap for details, star); a group zooms in or lists its scans at one spot; *Show all places*. A scan's details show its place on a small map (*Open in maps*, *Remove place*; the map opens History's map there). Empty states: places off (*Turn on*), none yet, none matching. Acceptance: unit tests for grouping and framing; the smoke test opens the map |
+| F-26 | **Back up to a file** | P0 | SPEC.md D-40. Settings → Backup → *Back up to a file* opens Android's file picker (Google Drive or anywhere) with `qr-scanner-backup.json`; the file is rewritten whenever the app goes to the background after a change, and by *Back up now*. The row says when it last backed up, or what went wrong (*Choose the backup file again* when access was lost or the file moved). *Stop backing up* leaves the file. Acceptance: unit tests for the format and fingerprint; the smoke test saves a backup through the file picker and finds it on the emulator |
+| F-27 | **Restore from a backup** | P0 | SPEC.md D-40. Opens a backup (or history) file, shows when it was made and how many scans (with places) it holds, and adds the scans not already here: a scan made at the same moment with the same code is the same scan, which takes the backup's star and place. *Also restore its settings* (on when the history is empty). A message says how many were added. Acceptance: unit tests for merging; the smoke test clears the history, restores the file (given places) and sees them on History's map |
+| F-28 | **Back up with Android** | P1 | SPEC.md D-41. A switch (off by default): Android's own backup gets the history and settings, only end-to-end encrypted or in a transfer to a new phone; after Android restores QR Scanner, the next open adds them and says how many scans came back. Acceptance: the smoke test backs up to the emulator's local transport (encrypted), installs again and finds the history |
 
 ### Create
 
@@ -115,7 +118,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | ID | Requirement | Target |
 |---|---|---|
 | N-01 | Speed | Camera preview within 1 s of opening on a mid-range phone; at least 10 decoded frames per second; feedback within 100 ms of a decode |
-| N-02 | Privacy | Nothing scanned or created leaves the phone unless the user shares it. At start `CAMERA` is the only permission asked for; location is offered once for scan places (D-38), and contacts and location otherwise only when their picker is tapped; places stay on the phone; `INTERNET` only for update checks and map tiles (D-28); no analytics. CI checks the APK's permissions against the list |
+| N-02 | Privacy | Nothing scanned or created leaves the phone unless the user shares it or backs it up (to a file they choose, or Android's end-to-end encrypted backup). At start `CAMERA` is the only permission asked for; location is offered once for scan places (D-38), and contacts and location otherwise only when their picker is tapped; places stay on the phone; `INTERNET` only for update checks and map tiles (D-28); no analytics. CI checks the APK's permissions against the list |
 | N-03 | Size | APK at most 12 MB (3 ABIs: arm64-v8a, armeabi-v7a, x86_64) |
 | N-04 | Inclusive | DESIGN-PHILOSOPHY §13: light/dark/pure black, RTL (Hebrew), 200% text, screen readers, reduced motion |
 | N-05 | Reliability | Every build opens on an emulator before it's published; parsers and generators covered by unit tests |
@@ -129,7 +132,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | B-02 | Matter manual pairing code (11 digits) decoded from `MT:` | Helps when a smart-home app can't scan | Base38 + Verhoeff; small |
 | ~~B-03~~ | ~~Auto-zoom for small, distant codes~~ Done in v0.4 (F-09) | Faster on tiny codes | Medium |
 | B-04 | Pick one of several codes in view (tap its outline) | Shelves, labels with many codes | Medium |
-| B-05 | History import (CSV) and settings export | Moving phones (backups are off by design) | Small |
+| B-05 | ~~History import (CSV) and settings export~~ Done another way in round 4: backups (F-26 to F-28) | Moving phones | — |
 | B-06 | Home-screen widget (Scan, last result) | One tap from home | Medium (Glance) |
 | B-07 | Custom Tabs for links | Feels quicker than switching to the browser | Small dependency |
 | B-08 | Wi-Fi Easy Connect configurator (share your Wi-Fi to a device) | Smart devices | Medium |

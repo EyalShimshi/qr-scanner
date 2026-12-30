@@ -2,6 +2,7 @@ package io.github.eyalshimshi.qrscanner.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.eyalshimshi.qrscanner.backup.BackupSettings
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -36,6 +37,15 @@ data class AppSettings(
     val updateChecks: Boolean = true,
     /** Whether the camera permission has been asked for once (to tell "denied" from "blocked"). */
     val cameraAsked: Boolean = false,
+    /** The file kept up to date with a backup (SPEC.md D-40), as a content URI, and its name. */
+    val backupUri: String? = null,
+    val backupName: String? = null,
+    /** When the backup file was last written, epoch ms (0: not yet). */
+    val backupAt: Long = 0L,
+    /** Why the last write failed ([io.github.eyalshimshi.qrscanner.backup.BackupProblem]), or null. */
+    val backupProblem: String? = null,
+    /** Puts a copy into Android's own backup (SPEC.md D-41). */
+    val systemBackup: Boolean = false,
 )
 
 fun Context.qrScannerPreferences(): SharedPreferences =
@@ -61,6 +71,12 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         const val PLACES_ASKED = "places_asked"
         const val UPDATE_CHECKS = "update_checks"
         const val CAMERA_ASKED = "camera_asked"
+        const val BACKUP_URI = "backup_uri"
+        const val BACKUP_NAME = "backup_name"
+        const val BACKUP_AT = "backup_at"
+        const val BACKUP_PROBLEM = "backup_problem"
+        const val BACKUP_FINGERPRINT = "backup_fingerprint"
+        const val SYSTEM_BACKUP = "system_backup"
         const val MAP_LATITUDE = "map_latitude"
         const val MAP_LONGITUDE = "map_longitude"
         const val MAP_ZOOM = "map_zoom"
@@ -88,6 +104,11 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         placesAsked = p.getBoolean(Keys.PLACES_ASKED, false),
         updateChecks = p.getBoolean(Keys.UPDATE_CHECKS, true),
         cameraAsked = p.getBoolean(Keys.CAMERA_ASKED, false),
+        backupUri = p.getString(Keys.BACKUP_URI, null),
+        backupName = p.getString(Keys.BACKUP_NAME, null),
+        backupAt = p.getLong(Keys.BACKUP_AT, 0L),
+        backupProblem = p.getString(Keys.BACKUP_PROBLEM, null),
+        systemBackup = p.getBoolean(Keys.SYSTEM_BACKUP, false),
     )
 
     fun setThemeMode(value: ThemeMode) = putString(Keys.THEME, value.name)
@@ -130,6 +151,87 @@ class SettingsRepository(private val prefs: SharedPreferences) {
     fun setUpdateChecks(value: Boolean) = putBoolean(Keys.UPDATE_CHECKS, value)
 
     fun setCameraAsked() = putBoolean(Keys.CAMERA_ASKED, true)
+
+    /** Keeps the backup in the file at [uri] (named [name]) from now on. */
+    fun setBackupFile(uri: String, name: String) {
+        prefs.edit()
+            .putString(Keys.BACKUP_URI, uri)
+            .putString(Keys.BACKUP_NAME, name)
+            .remove(Keys.BACKUP_AT)
+            .remove(Keys.BACKUP_PROBLEM)
+            .remove(Keys.BACKUP_FINGERPRINT)
+            .apply()
+    }
+
+    /** Stops keeping a backup file. */
+    fun clearBackupFile() {
+        prefs.edit()
+            .remove(Keys.BACKUP_URI)
+            .remove(Keys.BACKUP_NAME)
+            .remove(Keys.BACKUP_AT)
+            .remove(Keys.BACKUP_PROBLEM)
+            .remove(Keys.BACKUP_FINGERPRINT)
+            .apply()
+    }
+
+    /** The fingerprint of what the backup file last got ([io.github.eyalshimshi.qrscanner.backup.BackupFormat.fingerprint]). */
+    fun backupFingerprint(): String? = prefs.getString(Keys.BACKUP_FINGERPRINT, null)
+
+    fun setBackupDone(at: Long, fingerprint: String) {
+        prefs.edit().putLong(Keys.BACKUP_AT, at).putString(Keys.BACKUP_FINGERPRINT, fingerprint).remove(Keys.BACKUP_PROBLEM).apply()
+    }
+
+    fun setBackupProblem(problem: String) = putString(Keys.BACKUP_PROBLEM, problem)
+
+    fun setSystemBackup(value: Boolean) = putBoolean(Keys.SYSTEM_BACKUP, value)
+
+    /** Turns *Save where you scan* off and has *Save where you scan?* asked again (a restore on a phone without location allowed). */
+    fun askPlacesAgain() {
+        prefs.edit().putBoolean(Keys.SCAN_PLACES, false).putBoolean(Keys.PLACES_ASKED, false).apply()
+    }
+
+    /** The settings a backup carries (SPEC-04 §6). */
+    fun backupSettings(): BackupSettings {
+        val s = current
+        return BackupSettings(
+            themeMode = s.themeMode.name,
+            pureBlack = s.pureBlack,
+            dynamicColor = s.dynamicColor,
+            accentColor = s.accentColor,
+            animations = s.animations,
+            vibrate = s.vibrate,
+            beep = s.beep,
+            continuous = s.continuous,
+            edgeZoom = s.edgeZoom,
+            autoZoom = s.autoZoom,
+            saveHistory = s.saveHistory,
+            scanPlaces = s.scanPlaces,
+            placesAsked = s.placesAsked,
+            updateChecks = s.updateChecks,
+        )
+    }
+
+    /** Takes a backup's settings; the ones it doesn't have stay as they are. */
+    fun applyBackupSettings(b: BackupSettings) {
+        val editor = prefs.edit()
+        b.themeMode?.let { name -> enumValues<ThemeMode>().firstOrNull { it.name == name } }?.let { editor.putString(Keys.THEME, it.name) }
+        b.pureBlack?.let { editor.putBoolean(Keys.PURE_BLACK, it) }
+        b.dynamicColor?.let { editor.putBoolean(Keys.DYNAMIC_COLOR, it) }
+        if (b.dynamicColor == false) {
+            if (b.accentColor != null) editor.putInt(Keys.ACCENT_COLOR, b.accentColor) else editor.remove(Keys.ACCENT_COLOR)
+        }
+        b.animations?.let { editor.putBoolean(Keys.ANIMATIONS, it) }
+        b.vibrate?.let { editor.putBoolean(Keys.VIBRATE, it) }
+        b.beep?.let { editor.putBoolean(Keys.BEEP, it) }
+        b.continuous?.let { editor.putBoolean(Keys.CONTINUOUS, it) }
+        b.edgeZoom?.let { editor.putBoolean(Keys.EDGE_ZOOM, it) }
+        b.autoZoom?.let { editor.putBoolean(Keys.AUTO_ZOOM, it) }
+        b.saveHistory?.let { editor.putBoolean(Keys.SAVE_HISTORY, it) }
+        b.scanPlaces?.let { editor.putBoolean(Keys.SCAN_PLACES, it) }
+        b.placesAsked?.let { editor.putBoolean(Keys.PLACES_ASKED, it) }
+        b.updateChecks?.let { editor.putBoolean(Keys.UPDATE_CHECKS, it) }
+        editor.apply()
+    }
 
     /** Where the place picker's map last looked (latitude, longitude, zoom), or null before the first time. */
     fun lastMapView(): Triple<Double, Double, Double>? {

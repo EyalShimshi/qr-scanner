@@ -6,6 +6,8 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.Uri
 import android.os.SystemClock
+import android.util.Log
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -52,6 +54,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
+import io.github.eyalshimshi.qrscanner.backup.BackupFile
+import io.github.eyalshimshi.qrscanner.backup.BackupRead
+import io.github.eyalshimshi.qrscanner.backup.Backups
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** A code shown on the result screen. [saved] is false when history is off (no star). */
 data class ShownResult(val record: ScanRecord, val content: ParsedContent, val saved: Boolean, val foundAfterMs: Long?)
@@ -98,6 +105,9 @@ class UiMessage(
     val args: List<String> = emptyList(),
     @StringRes val action: Int? = null,
     val onAction: (() -> Unit)? = null,
+    /** When set, the message is this plural form for [count] (formatted with it) instead of [text]. */
+    @PluralsRes val plural: Int? = null,
+    val count: Int = 0,
 )
 
 /** A code shown full screen at full brightness, for another device to scan. */
@@ -349,6 +359,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             _imageBusy.value = false
+            // How it went, for the smoke test's log; never what was read.
+            Log.i("QrScanner", if (detections == null) "An image couldn't be read" else "An image had ${detections.size} codes")
             when {
                 detections == null -> showMessage(UiMessage(R.string.message_image_unreadable))
                 detections.isEmpty() -> showMessage(UiMessage(R.string.message_image_no_code))
@@ -441,6 +453,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** The app's own updates (SPEC.md D-29). */
     val updates: AppUpdates get() = container.updates
 
+    // --- Backups (SPEC.md D-40, D-41) -----------------------------------------------------------
+
+    val backups: Backups get() = container.backups
+
+    private val _restoreOffer = MutableStateFlow<BackupFile?>(null)
+
+    /** A backup that was read for restoring, until the user restores it or cancels. */
+    val restoreOffer: StateFlow<BackupFile?> = _restoreOffer.asStateFlow()
+
+    fun readBackup(uri: Uri) {
+        viewModelScope.launch {
+            when (val read = backups.read(uri)) {
+                is BackupRead.Read -> _restoreOffer.value = read.backup
+                BackupRead.NotABackup -> showMessage(UiMessage(R.string.message_not_a_backup))
+                BackupRead.Unreadable -> showMessage(UiMessage(R.string.message_backup_unreadable))
+            }
+        }
+    }
+
+    fun cancelRestore() {
+        _restoreOffer.value = null
+    }
+
+    fun restoreBackup(withSettings: Boolean) {
+        val backup = _restoreOffer.value ?: return
+        _restoreOffer.value = null
+        viewModelScope.launch {
+            val added = backups.restore(backup, withSettings)
+            showMessage(
+                if (added > 0) {
+                    UiMessage(R.string.message_backup_nothing_new, plural = R.plurals.message_backup_added, count = added)
+                } else {
+                    UiMessage(R.string.message_backup_nothing_new)
+                },
+            )
+        }
+    }
+
     /** A place chosen on the map, waiting for Create → Place to take it. */
     private val _pickedPlace = MutableStateFlow<PickedPlace?>(null)
     val pickedPlace: StateFlow<PickedPlace?> = _pickedPlace.asStateFlow()
@@ -518,6 +568,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val app = getApplication<Application>()
         viewModelScope.launch {
             _crashReport.value = withContext(Dispatchers.IO) { CrashReporter.lastReport(app) }
+        }
+        // What Android's own backup brought back (SPEC.md D-41) is told once the snackbar can show it.
+        viewModelScope.launch {
+            backups.systemRestored.filterNotNull().collect { added ->
+                _messages.subscriptionCount.first { it > 0 }
+                if (added > 0) _messages.emit(UiMessage(R.string.message_backup_nothing_new, plural = R.plurals.message_system_restored, count = added))
+                backups.systemRestoreShown()
+            }
         }
     }
 

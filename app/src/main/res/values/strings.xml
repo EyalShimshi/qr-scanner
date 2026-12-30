@@ -473,6 +473,48 @@
     <string name="settings_save_history">Save history</string>
     <string name="settings_save_history_summary">Keep scanned and created codes on this phone</string>
     <string name="settings_clear_history_summary">Delete every saved code, starred ones too</string>
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_file">Back up to a file</string>
+    <string name="settings_backup_file_summary">Choose where on the next screen, such as Google Drive. QR Scanner keeps the file up to date with your history and settings</string>
+    <string name="settings_backup_now">Back up now</string>
+    <string name="settings_backup_choose_again">Choose the backup file again</string>
+    <string name="settings_backup_stop">Stop backing up</string>
+    <string name="settings_backup_stop_summary">QR Scanner stops updating %1$s; the file stays where it is</string>
+    <string name="backup_status_never">Not backed up yet</string>
+    <string name="backup_status_writing">Backing up…</string>
+    <string name="backup_status_just_now">Backed up just now</string>
+    <string name="backup_status_done">Backed up %1$s</string>
+    <string name="backup_status_no_access">QR Scanner can\'t open it anymore. Choose it again</string>
+    <string name="backup_status_gone">It was moved or deleted. Choose it again</string>
+    <string name="backup_status_failed">The last backup didn\'t work; it\'s tried again when you leave the app</string>
+    <string name="settings_restore">Restore from a backup</string>
+    <string name="settings_restore_summary">Adds the scans in a backup file to your history</string>
+    <string name="settings_system_backup">Back up with Android</string>
+    <string name="settings_system_backup_summary">Also puts your history and settings in Android\'s backup to your Google account, only when it\'s end-to-end encrypted (that needs a screen lock), so a new phone can get them back</string>
+    <string name="restore_title">Restore this backup?</string>
+    <string name="restore_from">Backed up %1$s</string>
+    <string name="restore_body">Scans you already have stay as they are; the rest are added to your history.</string>
+    <string name="restore_settings">Also restore its settings</string>
+    <string name="action_restore">Restore</string>
+    <string name="message_not_a_backup">This file isn\'t a QR Scanner backup</string>
+    <string name="message_backup_unreadable">Couldn\'t open the file</string>
+    <string name="message_backup_nothing_new">Nothing new: every scan in it is already here</string>
+    <plurals name="restore_scans">
+        <item quantity="one">%1$d scan</item>
+        <item quantity="other">%1$d scans</item>
+    </plurals>
+    <plurals name="restore_places">
+        <item quantity="one">%1$d with a place</item>
+        <item quantity="other">%1$d with a place</item>
+    </plurals>
+    <plurals name="message_backup_added">
+        <item quantity="one">Added %1$d scan</item>
+        <item quantity="other">Added %1$d scans</item>
+    </plurals>
+    <plurals name="message_system_restored">
+        <item quantity="one">Android\'s backup brought back %1$d scan</item>
+        <item quantity="other">Android\'s backup brought back %1$d scans</item>
+    </plurals>
     <string name="settings_performance">Performance</string>
     <string name="perf_cold_start">App start</string>
     <string name="perf_camera_ready">Camera ready</string>
@@ -505,7 +547,7 @@
     <string name="about_license_summary">Free software under the GNU GPL, version 3 or later</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="about_licenses_summary">The libraries QR Scanner is built with</string>
-    <string name="about_privacy">Your scans and history never leave this phone. QR Scanner goes online only to check for updates and to show the map.</string>
+    <string name="about_privacy">Your scans and history stay on this phone unless you back them up or share them. QR Scanner goes online only to check for updates and to show maps.</string>
     <string name="about_trademark">QR Code is a registered trademark of DENSO WAVE INCORPORATED.</string>
     <string name="licenses_intro">QR Scanner is built with these open-source libraries. Thanks to their authors.</string>
     <string name="licenses_show_apache">Apache License 2.0</string>
