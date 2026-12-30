@@ -441,7 +441,8 @@ if ! wait_for "[^\"]*Backed up just now" 30 "after choosing the backup file"; th
   collect_diagnostics
   fail "The backup wasn't written after choosing its file" decoded.txt
 fi
-backup_file=$(adb shell find /sdcard -name 'qr-scanner-backup*.json' 2> /dev/null | tr -d '\r' | head -n 1)
+# /sdcard is a link, so find starts inside it.
+backup_file=$(adb shell find /sdcard/ -name 'qr-scanner-backup*.json' 2> /dev/null | tr -d '\r' | head -n 1)
 if [ -z "$backup_file" ] || ! adb shell cat "$backup_file" > backup.json 2> /dev/null || ! grep -q '"kind":"qr-scanner-backup"' backup.json; then
   collect_diagnostics
   fail "The backup file wasn't found with a backup in it (found: ${backup_file:-nothing})" decoded.txt
