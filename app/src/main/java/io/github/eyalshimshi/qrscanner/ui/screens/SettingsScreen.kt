@@ -142,7 +142,8 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
         if (uri != null) viewModel.readBackup(uri)
     }
     val backupWriting by viewModel.backups.writingNow.collectAsStateWithLifecycle()
-    val restoreOffer by viewModel.restoreOffer.collectAsStateWithLifecycle()    val openLink: (String) -> Unit = { url -> runAction(context, viewModel, ContentAction.Open(url, OpenLabel.LINK, browsable = true)) }
+    val restoreOffer by viewModel.restoreOffer.collectAsStateWithLifecycle()
+    val openLink: (String) -> Unit = { url -> runAction(context, viewModel, ContentAction.Open(url, OpenLabel.LINK, browsable = true)) }
     // Seen here: the dot on the settings buttons goes.
     LaunchedEffect(updates.available?.build) {
         updates.available?.let { viewModel.updates.seen(it.build) }
@@ -366,6 +367,7 @@ private fun RestoreDialog(backup: BackupFile, historyEmpty: Boolean, onRestore: 
 
 /** What the restore picker offers: backups are JSON, though some storage apps call it something else. */
 private val BACKUP_TYPES = arrayOf(BackupFormat.MIME_TYPE, "text/*", "application/octet-stream")
+
 /** What the update row says under its title. */
 @Composable
 private fun updateSummary(state: AppUpdates.State): String = when {
