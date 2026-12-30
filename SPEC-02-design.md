@@ -234,6 +234,7 @@ Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpap
 ```
 
 The checkbox starts on when the history is empty (a new phone). Afterwards a snackbar: "Added 105 scans", or "Nothing new: every scan in it is already here"; a file that isn't a backup: "This file isn't a QR Scanner backup". After Android's own restore, the first open says "Android's backup brought back 142 scans".
+
 **A newer version** (D-29): announced once with a snackbar (*QR Scanner 0.3.N is out* · *Update*); a dot on the settings buttons (Scan, Create) until Settings is opened; a `primaryContainer` card at the top of Settings with *What's new* and *Update*. *Update* opens the APK in the browser.
 
 ### 5.8 Place picker

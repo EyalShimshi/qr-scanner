@@ -517,7 +517,9 @@ if ! wait_for "Back up to a file" 10 "after Stop backing up"; then
   collect_diagnostics
   fail "Stop backing up didn't stop" decoded.txt
 fi
-echo "Stopped backing up to the file"open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
+echo "Stopped backing up to the file"
+
+open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
 
 echo "Opening Settings"
 if ! tap "Settings"; then

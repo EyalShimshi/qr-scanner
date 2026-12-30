@@ -79,6 +79,7 @@ adb shell bmgr backupnow io.github.eyalshimshi.qrscanner
 adb uninstall io.github.eyalshimshi.qrscanner && adb install qr-scanner-<number>.apk   # restores at install
 adb shell bmgr transport com.google.android.gms/.backup.BackupTransportService         # back to Google's
 ```
+
 ## Crash reports
 
 Release builds are shrunk and obfuscated, so stack traces name classes like `a.b.c`.
