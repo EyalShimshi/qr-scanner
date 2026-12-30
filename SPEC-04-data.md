@@ -211,7 +211,7 @@ A backup file (SPEC.md D-40), and the copy in Android's backup (D-41, gzipped), 
 
 - **Reading:** the first JSON object in the file is read and anything after it ignored (a storage app that rewrites without cutting off the old end); a place outside the world is dropped; anything else is "not a QR Scanner backup".
 - **Restoring** adds the scans the history doesn't have: a scan with the same `time`, `text`, `format` and `source` is the same scan, which gains the backup's star and, if it has none, its place. New scans keep their `id` unless it's taken. At most 10,000 stay (the oldest unstarred go first). Restored settings turn *Save where you scan* back to asking when the phone hasn't allowed location.
-- **Changed or not:** a SHA-256 fingerprint of the backup without `createdAt` and `appVersion`; the file is rewritten only when it differs from the last one written.
+- **Changed or not:** a SHA-256 fingerprint of the backup without `createdAt` and `appVersion`; the file is rewritten only when it differs from the last one written, and automatically only while the history has scans (*Back up now* writes an empty one too).
 ## 7. Governance
 
 - **Adding a format:** a row in §2 (with its position), the rules in §3, a parser returning `null` on failure, a `ParsedContent` type, actions in `ContentActions`, strings in both languages, and unit tests with a real-world sample.

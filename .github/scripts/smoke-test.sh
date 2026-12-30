@@ -423,7 +423,8 @@ sleep 2
 check_running "after History's map"
 
 # --- A backup file (SPEC.md D-40), chosen in Android's file picker; then, with the history cleared,
-# restoring it brings the scans back. The test gives them places first, so History's map shows them. ---
+# restoring it brings the scans back (leaving the app after Clear history mustn't empty the backup).
+# The test gives them places first, so History's map shows them. ---
 echo "Backing up to a file"
 open_settings "before backing up"
 if ! tap "Back up to a file"; then
@@ -506,7 +507,17 @@ echo "History's map shows the restored places: $(grep -oE 'content-desc="(Link: 
 tap "Show as a list" || true
 sleep 2
 check_running "after restoring a backup"
-open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
+# The test changed the file behind the storage app's back, so QR Scanner stops writing to it.
+open_settings "before stopping the backup"
+if ! tap "Stop backing up"; then
+  collect_diagnostics
+  fail "Settings has no Stop backing up row" decoded.txt
+fi
+if ! wait_for "Back up to a file" 10 "after Stop backing up"; then
+  collect_diagnostics
+  fail "Stop backing up didn't stop" decoded.txt
+fi
+echo "Stopped backing up to the file"open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
 
 echo "Opening Settings"
 if ! tap "Settings"; then

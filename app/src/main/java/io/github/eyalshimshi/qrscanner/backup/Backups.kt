@@ -92,7 +92,10 @@ class Backups(
         settings.clearBackupFile()
     }
 
-    /** Rewrites the backup file if anything changed since the last time (the app went to the background). */
+    /**
+     * Rewrites the backup file if anything changed since the last time (the app went to the background),
+     * but never with an empty history.
+     */
     fun backUpIfChanged() = backUp(force = false)
 
     fun backUpNow() = backUp(force = true)
@@ -101,11 +104,14 @@ class Backups(
         val uri = settings.current.backupUri ?: return
         // Before the history is read, a backup would miss it.
         if (!history.loaded.value) return
+        val scans = history.records.value
+        // Leaving the app right after Clear history mustn't empty the backup too: only Back up now does.
+        if (!force && scans.isEmpty()) return
         val backup = BackupFile(
             createdAt = System.currentTimeMillis(),
             appVersion = BuildConfig.VERSION_NAME,
             settings = settings.backupSettings(),
-            scans = history.records.value,
+            scans = scans,
         )
         scope.launch {
             writing.withLock {
