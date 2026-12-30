@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | v0.4, round 4 (in progress): Edge Zoom, reading hard codes, scan places on a map, backups |
+| **Status** | v0.4, round 4 (build 22): Edge Zoom, reading hard codes, scan places on a map, backups |
 | **Date** | 2026-12-13 |
 | **License** | GPL-3.0-or-later |
 | **Distribution** | GitHub Releases (APK, Obtainium) |
