@@ -67,7 +67,6 @@ import io.github.eyalshimshi.qrscanner.ui.components.MapAttribution
 import io.github.eyalshimshi.qrscanner.ui.components.MapButton
 import io.github.eyalshimshi.qrscanner.ui.components.OsmMap
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
-import io.github.eyalshimshi.qrscanner.ui.components.StarButton
 import io.github.eyalshimshi.qrscanner.ui.components.TypeIcon
 import io.github.eyalshimshi.qrscanner.ui.theme.LocalAnimationsEnabled
 import kotlinx.coroutines.launch
