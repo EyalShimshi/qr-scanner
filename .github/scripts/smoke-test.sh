@@ -459,6 +459,8 @@ PY
 )
 adb push backup-places.json "$backup_file" > /dev/null || fail "Couldn't put places into the backup file"
 echo "Gave the backup's $scans scans places; clearing the history and restoring"
+# Settings again from the top, since tap only scrolls down.
+open_settings "before clearing the history"
 if ! tap "Clear history"; then
   collect_diagnostics
   fail "Settings has no Clear history row" decoded.txt
