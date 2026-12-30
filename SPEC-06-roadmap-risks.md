@@ -6,8 +6,9 @@
 |---|---|---|
 | v0.1 | Pipeline; scanning (camera and images), result card with actions for every type in SPEC-04, link safety, continuous mode, history with stars, filters, search and CSV export, creating QR templates and barcodes with the self-check, shortcuts and tile, settings, English + Hebrew | Done (build 5) |
 | v0.2 | Owner feedback: results full screen with the camera off (D-25), a stronger found-code vibration (D-26); the page on www.shimshii.com (D-27) | Done (build 7) |
-| **v0.3** | Owner feedback: light text on the dark theme (D-33), quick motion and a real *Animations* switch (D-34); pickers in Create (contacts, numbers, email domains, the current Wi-Fi network, a place map; D-30, D-31); updates inside the app (D-29); every barcode format the app can read (D-32) | This round |
-| v0.4 (menu) | Owner feedback from the phone; pick from: B-03 auto-zoom, B-04 choose among several codes, B-07 Custom Tabs, B-11 open links right away, B-05 history import, B-02 Matter pairing code, B-06 widget, B-09 styled codes | Next |
+| v0.3 | Owner feedback: light text on the dark theme (D-33), quick motion and a real *Animations* switch (D-34); pickers in Create (contacts, numbers, email domains, the current Wi-Fi network, a place map; D-30, D-31); updates inside the app (D-29); every barcode format the app can read (D-32) | Done (build 13) |
+| **v0.4** | Owner requests: Edge Zoom (D-35); reading hard codes, with zxing-cpp 3.2.3 (D-36, D-37; B-03 auto-zoom included); where each camera scan happened, on a map in History; backups to Google Drive | This round |
+| v0.5 (menu) | Owner feedback from the phone; pick from: B-04 choose among several codes, B-07 Custom Tabs, B-11 open links right away, B-02 Matter pairing code, B-06 widget, B-09 styled codes | Next |
 | v1.0 | Polish, screenshots, fastlane metadata, developer verification, first tagged release | Later |
 
 ## 2. Spikes

@@ -28,7 +28,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Part | Choice | Version | Source |
 |---|---|---|---|
 | Build | AGP (Kotlin built in), Gradle | 9.2.1, 9.5.0 | Shidur and Open Tiles CI |
-| Language | Kotlin, JVM target 17 | 2.3.21 | same |
+| Language | Kotlin, JVM target 17 | 2.4.21 (D-36: zxing-cpp 3.2.3 is built with 2.4) | [kotlinlang.org](https://kotlinlang.org/docs/releases.html) |
 | SDK | compile / target / min | 37 / 36 / 30 | D-04 |
 | UI | Compose BOM (UI 1.12.1, Material 3 1.4.0) | 2026.09.00 | same |
 | Activity / lifecycle / core | activity-compose, lifecycle-*-compose, core-ktx | 1.13.0, 2.11.0, 1.19.0 | same |
@@ -36,18 +36,18 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Serialization | kotlinx-serialization-json + plugin | 1.11.0 | same |
 | Coroutines | kotlinx-coroutines-android | 1.11.0 | same |
 | Camera | CameraX camera-camera2, camera-lifecycle, camera-view | 1.7.0 (stable 2026-11-18; minSdk 24) | [Google Maven](https://developer.android.com/jetpack/androidx/releases/camera) |
-| Reading codes | `io.github.zxing-cpp:android` | 3.1.1 (D-15) | Maven Central; Apache-2.0; ships `-keep class zxingcpp.** { *; }`; 16 KB-aligned |
+| Reading codes | `io.github.zxing-cpp:android` | 3.2.3 (D-36) | Maven Central; Apache-2.0; ships `-keep class zxingcpp.** { *; }`; 16 KB-aligned |
 | Creating codes | `com.google.zxing:core` | 3.5.4 | Maven Central; Apache-2.0; pure Java (also used by unit tests). What it can't write, QR Scanner's own encoders write (§6), ported from [zint](https://github.com/zint/zint) (BSD-3-Clause) |
 | Tests | JUnit | 4.13.2 | same |
 
-**APIs checked in sources before use:** zxing-cpp 3.1.1 `BarcodeReader` (options, `read(ImageProxy)`, `read(Bitmap, Rect, Int)`, result fields; positions are relative to the cropped, rotated image; bitmaps must be RGBA_8888 or A_8), CameraX 1.7.0 `CameraController` / `LifecycleCameraController` / `PreviewView` / `TapToFocusInfo`, Material 3 1.4.0 (`ModalBottomSheet`, `TopAppBar` and `TimePicker` are experimental: opted in per file; `SegmentedButton`, `FilterChip`, `DatePicker` are stable), ZXing 3.5.4 writers (hints below).
+**APIs checked in sources before use:** zxing-cpp 3.2.3 `BarcodeReader` (options, a `var`, so one reader changes pass per frame; `read(ImageProxy)` reads the image's current crop rect on every call; `read(Bitmap, Rect, Int)`; result fields; `returnErrors` adds codes found but not read, with their corners and an error, which count toward `maxNumberOfSymbols`; positions are relative to the cropped, rotated image; bitmaps must be RGBA_8888 or A_8), CameraX 1.7.0 `CameraController` / `LifecycleCameraController` / `PreviewView` / `TapToFocusInfo`, Material 3 1.4.0 (`ModalBottomSheet`, `TopAppBar` and `TimePicker` are experimental: opted in per file; `SegmentedButton`, `FilterChip`, `DatePicker` are stable), ZXing 3.5.4 writers (hints below).
 
 ## 3. Packages
 
 | Package | Contents |
 |---|---|
 | `qrscanner` | `QrScannerApplication`, `AppContainer`, `MainActivity`, `CrashReporter`, `ScanTileService` |
-| `scan` | `BarcodeFormat` (our stable format names), `ScanEngine` (zxing-cpp readers), `FrameAnalyzer`, `ViewMapping` (pure), `ScanGate` (pure), `ImageScanner` |
+| `scan` | `BarcodeFormat` (our stable format names), `ScanEngine` (zxing-cpp readers, `ReadPass`), `FrameAnalyzer`, `ViewMapping` (pure), `ScanGate` (pure), `ReadingAssist` (pure), `ZoomDial` (pure), `ImageScanner` |
 | `content` | `ParsedContent` (sealed types), `ContentParser` and one parser file per family, `UrlSafety`, `ProductCodes`, `Csv` — all pure Kotlin, unit-tested |
 | `create` | `Template` (what can be created), `PayloadBuilder`, `BarcodeInput` and `Gs1Input` (pure), `CodeEncoder` (ZXing and `symbols/` → `CodeMatrix`, pure JVM), `symbols/` (QR Scanner's own encoders, pure JVM), `CodeImage` and `MaxiCodeShape` (Android bitmaps, PNG, self-check); the pickers' pure parts: `PickedContact`, `PickedPlace`, `EmailDomains`, `CurrentNetwork` |
 | `map` | The place picker's map: `TileMath` (Web Mercator, cache lifetimes; pure), `MapState` (center, zoom, gestures, visible tiles), `TileStore` (OpenStreetMap tiles in memory and on disk) |
@@ -59,14 +59,18 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 ## 4. The camera pipeline
 
 1. `CameraPreview` (an `AndroidView` with `PreviewView`, `COMPATIBLE` mode so it animates with Compose) gets a `LifecycleCameraController` bound to the navigation entry's lifecycle: leaving the Scan tab or the app stops the camera.
-2. Use cases: preview + image analysis only; both 16:9 (`AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY`); analysis at 1280×720 (`ResolutionStrategy`, closest higher then lower), `STRATEGY_KEEP_ONLY_LATEST`, YUV_420_888, on one background thread.
-3. `FrameAnalyzer`: computes the part of the frame visible on screen (`ViewMapping.visibleCrop`, FILL_CENTER), sets it as the image's crop rect, reads it with zxing-cpp (`tryHarder`, `tryRotate`, `tryInvert`, `tryDownscale` on, as zxing-cpp's C++ defaults; up to 4 symbols), keeps the valid results, maps their corners to view coordinates (`ViewMapping.toView`), and reports them with the frame's decode time.
+2. Use cases: preview + image analysis only; both 16:9 (`AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY`); analysis at 1920×1080, or 1280×720 once the phone averaged over 140 ms a frame (setting `hd_frames`, D-37) (`ResolutionStrategy`, closest higher then lower), `STRATEGY_KEEP_ONLY_LATEST`, YUV_420_888, on one background thread.
+3. `FrameAnalyzer`: computes the part of the frame visible on screen (`ViewMapping.visibleCrop`, FILL_CENTER), sets it as the image's crop rect, reads it with zxing-cpp (`tryHarder`, `tryRotate`, `tryInvert`, `tryDownscale` on, as zxing-cpp's C++ defaults; up to 8 symbols, `returnErrors`), taking turns at the passes plain, denoise, plain, global threshold (`ReadPass`, D-37). When nothing valid was read but a 2D code was found (an error result at least 24 px across), it sets the crop to that code plus 25% (`ViewMapping.frameRegion`, the inverse of the display rotation) and reads it again with gaps closed, both thresholds. It keeps the valid results, maps their corners to view coordinates (`ViewMapping.toView`), and reports them with the frame's decode time, its size, and the code still unread (view pixels). `ReadingAssist` turns those into *Hold steady*, focus requests (`CameraControl.startFocusAndMetering` at the code, from the preview's metering point factory) and zoom requests, which the Scan screen applies to the camera.
 4. `ScanGate` decides what's new: normal mode shows the code nearest the center and, after its result closes, ignores it until it has been out of view for 1.5 s of running camera (the clock restarts when the camera streams again); continuous mode accepts each code once per session, at most one per 500 ms.
 5. `MainViewModel` parses the content, saves the record (if history is on), triggers feedback (vibration, beep) and either sets the result (`MainViewModel.result`, with a new id) or bumps the tray.
 6. A new result opens `ResultRoute`, a full-screen destination above Scan: the Scan screen leaves the composition, which unbinds the camera (the camera light goes off). Back pops it; `QrScannerApp` sees the route gone and closes that result, so the Scan screen binds the camera again. Shortcuts, the tile and other apps close a shown result before they navigate, and the result screen is popped before a tab is left, so it never becomes part of a tab's saved state.
 7. Until the camera is unbound, the analyzer skips frames while a result exists.
 
 **Images:** `ImageScanner` decodes with `ImageDecoder` (software allocator, longest side ≤ 2560 px, converted to ARGB_8888 when needed), reads with every option on and up to 255 symbols, off the main thread.
+
+**Pictures that read nothing** (D-37): `ScanEngine.readImage` tries the global threshold, then crops each code found but not read (plus 25%) and enlarges it twice when it's under 900 px, then enlarges the whole picture twice when its longer side is at most 1200 px (a 23 MB copy at most); each with gaps closed, both thresholds.
+
+**Edge Zoom** (D-35): a `pointerInput` on the Scan screen's root reads touches in the Initial pass, before the preview. It consumes nothing until a touch that started in a side strip has moved 12 dp vertically; from then on it consumes every change, and Compose's interop sends the preview `ACTION_CANCEL`, ending its tap-to-focus and pinch. `ZoomDial` (pure) maps the drag to the zoom ratio; `CameraController.setZoomRatio` applies it. The bulge is a `Canvas` without touch handling, over the preview.
 
 **Timings** (Settings → Performance): camera ready = binding to the first `STREAMING` preview state; decode time = average over the last 30 frames; found after = from scanning (re)start to the accepted code.
 
@@ -86,8 +90,8 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
   - Data Matrix: `DATA_MATRIX_COMPACT=true` + `CHARACTER_SET=UTF-8` for non-ASCII (the only path that honors the charset).
   - Aztec and PDF417: `CHARACTER_SET=UTF-8` for non-ASCII; PDF417 `MARGIN=0` (its default is 30 px).
   - Code 39/93: basic character set only, uppercased (ZXing would silently switch to "extended" mode, which many scanners can't read); Full ASCII is its own template and format.
-- **Self-check:** the rendered bitmap is decoded with zxing-cpp (`isPure`, then a normal pass); the result must equal the payload (Codabar compared without its guard letters; EAN/UPC as one number, since zxing-cpp 3.1.1 reports UPC-A as a 13-digit EAN-13 and UPC-E as the 13 digits of its UPC-A).
-- **In CI:** `CreatedCodesTest` draws samples of every barcode template the way `CodeImage` does (its pixels; MaxiCode's hexagons with AWT from `MaxiCodeShape`), and `.github/scripts/read-created-codes.py` reads each with zxing-cpp 3.1.1's Python package, the app's reader, comparing text and format.
+- **Self-check:** the rendered bitmap is decoded with zxing-cpp (`isPure`, then a normal pass); the result must equal the payload (Codabar compared without its guard letters; EAN/UPC as one number, since zxing-cpp reports UPC-A as a 13-digit EAN-13 and UPC-E as the 13 digits of its UPC-A).
+- **In CI:** `CreatedCodesTest` draws samples of every barcode template the way `CodeImage` does (its pixels; MaxiCode's hexagons with AWT from `MaxiCodeShape`), and `.github/scripts/read-created-codes.py` reads each with zxing-cpp 3.2.3's Python package, the app's reader, comparing text and format.
 - **Output:** PNG (white background, at least 1024 px wide) shared through a `FileProvider` (`cache/shared/`), or saved with `MediaStore` to `Pictures/QR Scanner` (no permission on Android 10+).
 
 ## 7. Data
@@ -110,7 +114,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Phone, SMS, email, maps | `ACTION_DIAL tel:`, `ACTION_SENDTO smsto:` + `sms_body`, `ACTION_SENDTO mailto:` + extras, `ACTION_VIEW geo:` |
 | Clipboard | `ClipboardManager`; passwords and OTP setups flagged `EXTRA_IS_SENSITIVE`; our own "Copied" message only below Android 13 |
 | Brightness | Full-screen code sets the window's `screenBrightness` to 1 while shown |
-| Haptics | Found code: `ScanHaptics`, `Vibrator.vibrate(VibrationEffect.createOneShot(80 ms, 255))` (default amplitude on motors without amplitude control); Android scales it with the user's vibration settings. Star: `View.performHapticFeedback(CLOCK_TICK)` |
+| Haptics | Found code: `ScanHaptics`, `Vibrator.vibrate(VibrationEffect.createOneShot(80 ms, 255))` (default amplitude on motors without amplitude control); Android scales it with the user's vibration settings. Star: `View.performHapticFeedback(CLOCK_TICK)`. Edge Zoom: `GESTURE_START`, then `SEGMENT_FREQUENT_TICK` / `SEGMENT_TICK` on Android 14+, `CLOCK_TICK` / `CONTEXT_CLICK` before (`ZoomHaptics`, D-35) |
 | Beep | `ToneGenerator(STREAM_NOTIFICATION)` `TONE_PROP_BEEP`, off by default |
 
 ## 9. Permissions
@@ -148,7 +152,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Spike | Question | Result |
 |---|---|---|
 | S-01 | Can CI exercise the native decoder without a camera? | Yes: share text → editor → self-check decodes the rendered code with zxing-cpp in the shrunk release build; the smoke test waits for "Scans correctly" |
-| S-02 | zxing-cpp vs our Kotlin toolchain | 3.2.x is built with Kotlin 2.4 metadata; 3.1.1 matches 2.3.x (D-15) |
+| S-02 | zxing-cpp vs our Kotlin toolchain | 3.2.x is built with Kotlin 2.4 metadata; 3.1.1 matched 2.3.x (D-15). Round 4: Kotlin 2.4.21 and zxing-cpp 3.2.3 (D-36) |
 | S-03 | Mapping detections onto the preview | Pure math in `ViewMapping`, unit-tested for 0/90/180/270° rotations and crops |
 | S-04 | One switch for every animation, Material's included | The app's own `Recomposer` (`View.createLifecycleAwareWindowRecomposer` with an `AppMotionScale` element, passed to `setContent(parent = …)`): Compose reads `MotionDurationScale` from the recomposer's context for every animation; 0 ends them at once (D-34) |
 | S-05 | A map without a map library | Raster tiles drawn on a `Canvas` with whole-pixel edges, parent tiles scaled up while children load; MapLibre would add ~20 MB (D-31) |

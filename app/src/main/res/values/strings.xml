@@ -19,6 +19,7 @@
     <!-- Scan screen -->
     <string name="scan_hint">Point at a code</string>
     <string name="scan_hint_continuous">Point at codes, one after another</string>
+    <string name="scan_hint_hard">Hard to read: hold steady or move closer</string>
     <string name="scan_reading_image">Reading the image…</string>
     <string name="scan_zoom">%1$s×</string>
     <plurals name="scan_session_count">
@@ -31,6 +32,9 @@
     <string name="cd_continuous_on">Turn on continuous scanning</string>
     <string name="cd_continuous_off">Turn off continuous scanning</string>
     <string name="cd_scan_image">Scan an image</string>
+    <string name="cd_camera">Camera</string>
+    <string name="action_zoom_in">Zoom in</string>
+    <string name="action_zoom_out">Zoom out</string>
     <string name="permission_title">Scan with your camera</string>
     <string name="permission_body">QR Scanner reads codes with the camera. Nothing leaves your phone.</string>
     <string name="no_camera_title">No camera found</string>
@@ -430,6 +434,10 @@
     <string name="settings_beep_summary">Beep when a code is found (uses the notification volume)</string>
     <string name="settings_continuous">Continuous scanning</string>
     <string name="settings_continuous_summary">Keep scanning and collect the codes in a list</string>
+    <string name="settings_edge_zoom">Edge zoom</string>
+    <string name="settings_edge_zoom_summary">Slide up or down along either side of the camera to zoom. A swipe in from the side still goes back</string>
+    <string name="settings_auto_zoom">Zoom in on small codes</string>
+    <string name="settings_auto_zoom_summary">When a code is too small to read, the camera zooms in on it, up to 3×</string>
     <string name="settings_history">History</string>
     <string name="settings_save_history">Save history</string>
     <string name="settings_save_history_summary">Keep scanned and created codes on this phone</string>
@@ -439,9 +447,11 @@
     <string name="perf_camera_ready">Camera ready</string>
     <string name="perf_decode">Decoding a frame</string>
     <string name="perf_found_after">Code found after</string>
+    <string name="perf_frames">Camera frames</string>
     <string name="value_not_measured">Not measured yet</string>
     <string name="value_seconds">%1$s s</string>
     <string name="value_milliseconds">%1$d ms</string>
+    <string name="value_frame_size">%1$d × %2$d</string>
     <string name="settings_about">About</string>
     <string name="about_version">Version</string>
     <string name="settings_update_auto">Check for updates</string>

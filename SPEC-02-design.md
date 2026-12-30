@@ -74,6 +74,17 @@ flowchart TD
 
 - The viewfinder is a soft frame of four rounded corners, 70% of the shorter side; everything visible on screen is scanned, not only the frame.
 - Tap to focus shows a ring that shrinks and fades; pinch zooms; a "1.0×" chip appears while zoomed and resets on tap.
+- **Edge Zoom** (SPEC.md D-35): no visible control. A finger resting on either side makes a small bulge peek in from the edge; once it moves 12 dp up or down, the bulge reaches 28 dp in (more when dragging fast), follows the finger, and a "1.8×" readout shows beside it, above the thumb; on release both spring back and fade. The bulge is a bell of two cubic Béziers in `surfaceContainerHigh` at 85%:
+
+```
+ │╲
+ │ ╲          ┌──────┐
+ │  )  ←tip   │ 1.8× │   readout, while dragging
+ │ ╱          └──────┘
+ │╱
+```
+
+- **A code that's hard to read** (found but not read): the focus ring plays where it is, and after 0.7 s the hint reads *Hard to read: hold steady or move closer*; small codes near the middle are zoomed in (the zoom chip shows it).
 - **No permission:** a centered card: camera icon, "Scan with your camera", "QR Scanner reads codes with the camera. Nothing leaves your phone.", *Allow camera* (or *Open settings*), *Scan an image instead*.
 - **No camera:** the same card without the camera buttons.
 
@@ -183,7 +194,7 @@ flowchart TD
 
 ### 5.7 Settings
 
-Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning) · **History** (Save history, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
+Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning, Edge zoom, Zoom in on small codes) · **History** (Save history, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after, Camera frames) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
 
 **A newer version** (D-29): announced once with a snackbar (*QR Scanner 0.3.N is out* · *Update*); a dot on the settings buttons (Scan, Create) until Settings is opened; a `primaryContainer` card at the top of Settings with *What's new* and *Update*. *Update* opens the APK in the browser.
 
@@ -240,6 +251,7 @@ Quick on purpose (D-34): scanning is a quick task.
 | Code found | One 80 ms vibration at full strength (much firmer than a touch tick); corners spring (damping 0.7, medium stiffness) to the code's box; the result screen fades in and rises (150 ms) |
 | Result closed | The result fades and drops (90 ms); the camera starts again behind the viewfinder corners |
 | Tap to focus | A ring shrinks from 72 to 56 dp and fades (350 ms) |
+| Edge Zoom | The bulge springs in (damping 0.6, stiffness 600: a slight overshoot) on touch and on engaging, stretches up to 8 dp with drag speed, and springs out on release; the readout fades in over 120 ms and out over 200 ms. Haptics: Android's *gesture start* on engaging; a light *segment frequent tick* (Android 14+; *clock tick* before) every 10% of zoom; a firmer *segment tick* (*context click* before) at lens stops and the dial's ends; never two within 30 ms. Android's touch-feedback setting applies |
 | Continuous mode adds a code | Tray count bumps with a small scale spring |
 | Star | Star fills with a pop and a light haptic |
 | Reduced motion (system scale 0 or the *Animations* switch off) | Nothing moves: every animation, Material's own included (switches, ripples, menus), ends at once, because the app's animation scale is 0 |

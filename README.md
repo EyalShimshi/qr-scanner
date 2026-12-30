@@ -4,7 +4,7 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 
 ## Features
 
-- **Scans everything:** QR, Micro QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN-13/8, UPC-A/E, Code 128/39/93, ITF, Codabar, DataBar and more, with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). Tap to focus, pinch to zoom, flashlight, continuous scanning.
+- **Scans everything:** QR, Micro QR, rMQR, Data Matrix, Aztec, PDF417, MaxiCode, EAN-13/8, UPC-A/E, Code 128/39/93, ITF, Codabar, DataBar and more, with [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp). Tap to focus, pinch to zoom, flashlight, continuous scanning, and **Edge Zoom**: slide a finger up or down along either side of the camera. Blurry, worn, dot-style and small codes get extra ways of reading, focus and an automatic zoom.
 - **Understands what it scans,** and offers the right action without opening anything by itself. The result opens full screen, with a firm vibration, and the camera turns off until you go back:
   - Wi-Fi networks (join in one tap), contacts, calendar events, phone numbers, SMS, email, places;
   - links, with warnings about risky ones (look-alike letters, hidden addresses, shorteners, unencrypted pages) and no way to open dangerous link types;

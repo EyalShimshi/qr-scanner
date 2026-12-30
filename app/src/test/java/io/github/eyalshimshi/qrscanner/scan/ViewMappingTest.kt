@@ -55,4 +55,34 @@ class ViewMappingTest {
         assertEquals(Box(1f, 2f, 9f, 8f), ViewMapping.bounds(floatArrayOf(1f, 8f, 9f, 2f, 5f, 5f)))
         assertNull(ViewMapping.bounds(floatArrayOf()))
     }
+
+    @Test
+    fun pointsGoBackToTheFrameCornerTheyCameFrom() {
+        // A frame turned upright: its top-left comes from the frame's bottom-left at 90°, bottom-right
+        // at 180° and top-right at 270°.
+        val crop = intArrayOf(100, 50, 1100, 650)
+        val expected = mapOf(
+            0 to listOf(100f to 50f, 1100f to 650f),
+            90 to listOf(100f to 650f, 1100f to 50f),
+            180 to listOf(1100f to 650f, 100f to 50f),
+            270 to listOf(1100f to 50f, 100f to 650f),
+        )
+        for ((rotation, corners) in expected) {
+            val (cropWidth, cropHeight) = ViewMapping.rotatedSize(1000, 600, rotation)
+            assertEquals("rotation $rotation, top left", corners[0], ViewMapping.toFrame(0f, 0f, crop, 1280, 720, rotation))
+            assertEquals("rotation $rotation, bottom right", corners[1], ViewMapping.toFrame(cropWidth.toFloat(), cropHeight.toFloat(), crop, 1280, 720, rotation))
+        }
+    }
+
+    @Test
+    fun aCodeIsLookedAtAgainWithAMarginInsideTheFrame() {
+        val crop = intArrayOf(0, 72, 1280, 648)
+        // A code filling the whole upright crop is the crop itself; a margin can't leave the frame.
+        val whole = floatArrayOf(0f, 0f, 576f, 0f, 576f, 1280f, 0f, 1280f)
+        assertArrayEquals(crop, ViewMapping.frameRegion(whole, crop, 1280, 720, 90, 0f))
+        assertArrayEquals(intArrayOf(0, 0, 1280, 720), ViewMapping.frameRegion(whole, crop, 1280, 720, 90, 0.25f))
+        // A 100 px code, frame rows 348–448 and columns 300–400, grows by 25 px on each side.
+        val code = floatArrayOf(200f, 300f, 300f, 300f, 300f, 400f, 200f, 400f)
+        assertArrayEquals(intArrayOf(275, 323, 425, 473), ViewMapping.frameRegion(code, crop, 1280, 720, 90, 0.25f))
+    }
 }

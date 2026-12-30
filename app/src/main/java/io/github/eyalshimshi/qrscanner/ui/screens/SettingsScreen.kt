@@ -149,6 +149,8 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
                 SwitchRow(R.string.settings_vibrate, R.string.settings_vibrate_summary, settings.vibrate, repository::setVibrate)
                 SwitchRow(R.string.settings_beep, R.string.settings_beep_summary, settings.beep, repository::setBeep)
                 SwitchRow(R.string.settings_continuous, R.string.settings_continuous_summary, settings.continuous, viewModel::setContinuous)
+                SwitchRow(R.string.settings_edge_zoom, R.string.settings_edge_zoom_summary, settings.edgeZoom, repository::setEdgeZoom)
+                SwitchRow(R.string.settings_auto_zoom, R.string.settings_auto_zoom_summary, settings.autoZoom, repository::setAutoZoom)
             }
             SettingsGroup(R.string.settings_history) {
                 SwitchRow(R.string.settings_save_history, R.string.settings_save_history_summary, settings.saveHistory, repository::setSaveHistory)
@@ -161,6 +163,12 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
                 InfoRow(stringResource(R.string.perf_camera_ready), seconds(stats.cameraReadyMs))
                 InfoRow(stringResource(R.string.perf_decode), stats.decodeMs?.let { stringResource(R.string.value_milliseconds, it.toInt()) } ?: stringResource(R.string.value_not_measured))
                 InfoRow(stringResource(R.string.perf_found_after), seconds(stats.foundAfterMs))
+                val frameWidth = stats.frameWidth
+                val frameHeight = stats.frameHeight
+                InfoRow(
+                    stringResource(R.string.perf_frames),
+                    if (frameWidth != null && frameHeight != null) stringResource(R.string.value_frame_size, maxOf(frameWidth, frameHeight), minOf(frameWidth, frameHeight)) else stringResource(R.string.value_not_measured),
+                )
             }
             SettingsGroup(R.string.settings_about) {
                 InfoRow(stringResource(R.string.about_version), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")

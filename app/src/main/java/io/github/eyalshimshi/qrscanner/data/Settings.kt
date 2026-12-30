@@ -21,6 +21,12 @@ data class AppSettings(
     val beep: Boolean = false,
     /** Keeps scanning after each code and saves every new one (SPEC-01 F-07). */
     val continuous: Boolean = false,
+    /** Zoom by sliding along either side of the camera (SPEC.md D-35). */
+    val edgeZoom: Boolean = true,
+    /** The camera zooms in on a code that's too small to read (SPEC.md D-37). */
+    val autoZoom: Boolean = true,
+    /** Camera frames at 1920×1080; off once this phone read them too slowly (SPEC.md D-37). */
+    val hdFrames: Boolean = true,
     val saveHistory: Boolean = true,
     /** Asks GitHub once a day whether a newer build is out (SPEC.md D-29). */
     val updateChecks: Boolean = true,
@@ -43,6 +49,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         const val VIBRATE = "vibrate"
         const val BEEP = "beep"
         const val CONTINUOUS = "continuous"
+        const val EDGE_ZOOM = "edge_zoom"
+        const val AUTO_ZOOM = "auto_zoom"
+        const val HD_FRAMES = "hd_frames"
         const val SAVE_HISTORY = "save_history"
         const val UPDATE_CHECKS = "update_checks"
         const val CAMERA_ASKED = "camera_asked"
@@ -65,6 +74,9 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         vibrate = p.getBoolean(Keys.VIBRATE, true),
         beep = p.getBoolean(Keys.BEEP, false),
         continuous = p.getBoolean(Keys.CONTINUOUS, false),
+        edgeZoom = p.getBoolean(Keys.EDGE_ZOOM, true),
+        autoZoom = p.getBoolean(Keys.AUTO_ZOOM, true),
+        hdFrames = p.getBoolean(Keys.HD_FRAMES, true),
         saveHistory = p.getBoolean(Keys.SAVE_HISTORY, true),
         updateChecks = p.getBoolean(Keys.UPDATE_CHECKS, true),
         cameraAsked = p.getBoolean(Keys.CAMERA_ASKED, false),
@@ -90,6 +102,12 @@ class SettingsRepository(private val prefs: SharedPreferences) {
     fun setBeep(value: Boolean) = putBoolean(Keys.BEEP, value)
 
     fun setContinuous(value: Boolean) = putBoolean(Keys.CONTINUOUS, value)
+
+    fun setEdgeZoom(value: Boolean) = putBoolean(Keys.EDGE_ZOOM, value)
+
+    fun setAutoZoom(value: Boolean) = putBoolean(Keys.AUTO_ZOOM, value)
+
+    fun setHdFrames(value: Boolean) = putBoolean(Keys.HD_FRAMES, value)
 
     fun setSaveHistory(value: Boolean) = putBoolean(Keys.SAVE_HISTORY, value)
 

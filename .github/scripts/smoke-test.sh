@@ -3,6 +3,7 @@
 # it thinks is unused, and code reached only by reflection or from native code breaks only when the
 # app runs. Installs the APK over the previous build (when there is one) and fresh, then:
 #   - opens it from the launcher, every shortcut, the Quick Settings tile, and the share sheet;
+#   - zooms with Edge Zoom: a vertical drag along the camera's side;
 #   - creates a QR code from shared text and waits for its self-check ("Scans correctly": ZXing
 #     draws the code and zxing-cpp's native reader reads it back, SPEC.md D-21);
 #   - saves that code and scans the saved image through the share sheet and "Open with": the result
@@ -231,6 +232,29 @@ check_running "after rotating the screen"
 adb shell settings put system user_rotation 0
 sleep 3
 check_running "after rotating the screen back"
+
+# --- Edge Zoom (SPEC.md D-35): a vertical drag along the side of the camera turns the zoom ---
+# Injected as one touch, moving up along the right edge; Android's Back gesture lets go of it because
+# it starts vertically. The screenshot is taken while the finger is down, to show the bulge.
+echo "Zooming with Edge Zoom"
+open_and_expect "History" "before Edge Zoom" -a "$pkg.action.SCAN"
+sleep 4
+edge_x=$((width - 8))
+edge_y=$((height * 6 / 10))
+adb shell input motionevent DOWN "$edge_x" "$edge_y"
+for step in 1 2 3 4 5 6 7 8; do
+  adb shell input motionevent MOVE "$edge_x" $((edge_y - step * height / 40))
+done
+adb exec-out screencap -p > edge-zoom.png 2> /dev/null || true
+adb shell input motionevent UP "$edge_x" $((edge_y - 8 * height / 40))
+sleep 2
+check_running "after Edge Zoom"
+if on_screen "[0-9]+\.[0-9]×"; then
+  echo "Edge Zoom zoomed in: $(grep -oE 'text="[0-9]+\.[0-9]×"' window.xml | head -n 1)"
+  tap_in_dump "[0-9]+\.[0-9]×" || true
+else
+  warn "Edge Zoom didn't change the zoom; the emulator's camera may not zoom (see edge-zoom.png)."
+fi
 
 echo "Creating a QR code from shared text"
 open_and_expect "Scans correctly" "after creating a QR code from shared text (ZXing drew it; zxing-cpp should read it back)" \

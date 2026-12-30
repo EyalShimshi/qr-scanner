@@ -165,7 +165,7 @@ jobs:
 
       - name: Read the created codes with zxing-cpp
         run: |
-          python -m pip install --quiet zxing-cpp==3.1.1 pillow
+          python -m pip install --quiet zxing-cpp==3.2.3 pillow
           python .github/scripts/read-created-codes.py app/build/created-codes
 
       - name: Keep the created codes
@@ -218,6 +218,7 @@ jobs:
             smoke-test-screen.png
             dark-*.png
             map.png
+            edge-zoom.png
             decoded.txt
             window.xml
           if-no-files-found: ignore

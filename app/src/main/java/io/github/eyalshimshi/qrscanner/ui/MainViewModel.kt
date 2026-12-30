@@ -32,7 +32,9 @@ import io.github.eyalshimshi.qrscanner.scan.Detection
 import io.github.eyalshimshi.qrscanner.scan.FrameAnalyzer
 import io.github.eyalshimshi.qrscanner.scan.FrameResult
 import io.github.eyalshimshi.qrscanner.scan.ImageScanner
+import io.github.eyalshimshi.qrscanner.scan.ReadingAssist
 import io.github.eyalshimshi.qrscanner.scan.ScanGate
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -70,7 +72,17 @@ data class ScanStats(
     val cameraReadyMs: Long? = null,
     val decodeMs: Long? = null,
     val foundAfterMs: Long? = null,
+    /** The camera frames' size, as the analyzer gets them. */
+    val frameWidth: Int? = null,
+    val frameHeight: Int? = null,
 )
+
+/** What the reading assist asks of the camera (SPEC.md D-37). */
+sealed interface CameraRequest {
+    data class Focus(val x: Float, val y: Float) : CameraRequest
+
+    data class Zoom(val ratio: Float) : CameraRequest
+}
 
 sealed interface NavRequest {
     data object Scan : NavRequest
@@ -151,6 +163,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val haptics = ScanHaptics(application)
 
+    /** Help with codes seen but not read (SPEC.md D-37); fed on the analyzer thread. */
+    private val assist = ReadingAssist()
+    private val _hardToRead = MutableStateFlow(false)
+    val hardToRead: StateFlow<Boolean> = _hardToRead.asStateFlow()
+    private val _cameraRequests = MutableSharedFlow<CameraRequest>(extraBufferCapacity = 4, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val cameraRequests: SharedFlow<CameraRequest> = _cameraRequests.asSharedFlow()
+
+    @Volatile private var zoomRatio = 1f
+
+    @Volatile private var maxZoom = 1f
+
+    @Volatile private var manualZoomAt = Long.MIN_VALUE / 2
+
     private val _imageBusy = MutableStateFlow(false)
     val imageBusy: StateFlow<Boolean> = _imageBusy.asStateFlow()
 
@@ -173,14 +198,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val cold = if (!coldStartMeasured) now - container.startedAt else null
         coldStartMeasured = true
         _stats.update { it.copy(cameraReadyMs = ready ?: it.cameraReadyMs, coldStartMs = cold ?: it.coldStartMs) }
+        resetAssist()
+    }
+
+    /** The camera's zoom now, and the most it can do (for the reading assist). */
+    fun onCameraZoom(ratio: Float, max: Float) {
+        zoomRatio = ratio
+        maxZoom = max
+    }
+
+    /** The user zoomed (pinch, Edge Zoom, the zoom pill): the assist doesn't zoom for a while. */
+    fun onManualZoom() {
+        manualZoomAt = SystemClock.elapsedRealtime()
+    }
+
+    private fun resetAssist() {
+        synchronized(assist) { assist.reset() }
+        _hardToRead.value = false
     }
 
     /** Called on the analyzer thread for every frame. */
     private fun onFrame(frame: FrameResult) {
-        recordDecodeTime(frame.decodeMs)
+        recordDecodeTime(frame.decodeMs, frame.frameWidth, frame.frameHeight)
         if (_result.value != null) return
         val continuous = settings.value.continuous
         val now = SystemClock.elapsedRealtime()
+        val step = synchronized(assist) {
+            assist.onFrame(frame.unreadable, analyzer.viewWidth, analyzer.viewHeight, zoomRatio, maxZoom, settings.value.autoZoom, manualZoomAt, now)
+        }
+        if (_hardToRead.value != step.hint) _hardToRead.value = step.hint
+        if (step.focusX != null && step.focusY != null) _cameraRequests.tryEmit(CameraRequest.Focus(step.focusX, step.focusY))
+        step.zoomTo?.let { _cameraRequests.tryEmit(CameraRequest.Zoom(it)) }
         val keys = frame.detections.map { it.key }
         val accepted = synchronized(gate) {
             if (continuous) gate.onContinuousFrame(keys, now) else gate.onFrame(keys, now)
@@ -190,13 +238,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { accept(detection, continuous, now) }
     }
 
-    private fun recordDecodeTime(ms: Long) {
+    private fun recordDecodeTime(ms: Long, frameWidth: Int, frameHeight: Int) {
+        var full = false
         val average = synchronized(decodeTimes) {
             decodeTimes[decodeCount % decodeTimes.size] = ms
             decodeCount++
+            full = decodeCount >= decodeTimes.size
             if (decodeCount % 15 == 0) decodeTimes.take(minOf(decodeCount, decodeTimes.size)).average().toLong() else null
+        } ?: return
+        _stats.update { it.copy(decodeMs = average, frameWidth = frameWidth, frameHeight = frameHeight) }
+        // Remember what worked (DESIGN-PHILOSOPHY §5): a phone that reads 1920×1080 frames too slowly
+        // gets 1280×720 from the next camera start on.
+        if (full && average > SLOW_FRAME_MS && maxOf(frameWidth, frameHeight) >= HD_SIDE && settings.value.hdFrames) {
+            settingsRepository.setHdFrames(false)
         }
-        if (average != null) _stats.update { it.copy(decodeMs = average) }
     }
 
     private fun accept(detection: Detection, continuous: Boolean, now: Long) {
@@ -207,6 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (settings.value.beep) beep()
         _stats.update { it.copy(foundAfterMs = foundAfter) }
         _codeBox.value = detection.box
+        resetAssist()
         if (continuous) {
             _session.update { listOf(shown) + it }
             scanStartedAt.set(now)
@@ -246,6 +302,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val now = SystemClock.elapsedRealtime()
         if (state.fromCamera) synchronized(gate) { gate.onDismissed(now) }
         scanStartedAt.set(now)
+        resetAssist()
         if (analyzerLazy.isInitialized()) analyzer.paused = false
     }
 
@@ -448,5 +505,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         const val CONTINUOUS_FLASH_MS = 700L
         const val BEEP_VOLUME = 80
         const val BEEP_MS = 150
+
+        /** Reading frames this slowly on average (most phones take well under 100 ms) means 1920×1080 is too much for the phone. */
+        const val SLOW_FRAME_MS = 140L
+        const val HD_SIDE = 1900
     }
 }

@@ -2,6 +2,7 @@ package io.github.eyalshimshi.qrscanner.ui.screens
 
 import android.util.Size
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.TorchState
 import androidx.camera.core.ZoomState
@@ -31,6 +32,7 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.eyalshimshi.qrscanner.scan.FrameAnalyzer
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** The camera's state for the controls drawn over the preview. */
 @Stable
@@ -39,30 +41,64 @@ class CameraHandle {
     var hasFlash by mutableStateOf(false)
     var torchOn by mutableStateOf(false)
     var zoomRatio by mutableFloatStateOf(1f)
+    var minZoom by mutableFloatStateOf(1f)
+    var maxZoom by mutableFloatStateOf(1f)
     var focusPoint by mutableStateOf<Offset?>(null)
 
-    /** Counts tap-to-focus starts, so the focus ring replays on every tap. */
+    /** Counts focus starts (taps, or a code that's hard to read), so the focus ring replays each time. */
     var focusTaps by mutableIntStateOf(0)
 
+    /** The zoom QR Scanner itself asked for last, to tell its own changes from a pinch. */
+    var requestedZoom: Float = 1f
+        private set
+
     internal var controller: LifecycleCameraController? = null
+    internal var previewView: PreviewView? = null
 
     fun setTorch(on: Boolean) {
         controller?.enableTorch(on)
     }
 
     fun resetZoom() {
-        controller?.setZoomRatio(1f)
+        setZoom(1f)
+    }
+
+    /** Zooms to [ratio], within what the camera can do. */
+    fun setZoom(ratio: Float) {
+        val controller = controller ?: return
+        val target = ratio.coerceIn(minZoom, maxOf(minZoom, maxZoom))
+        requestedZoom = target
+        controller.setZoomRatio(target)
+    }
+
+    fun zoomBy(factor: Float) {
+        setZoom(zoomRatio * factor)
+    }
+
+    /** Focuses and meters on a point of the preview (view pixels), as a tap does, and shows the ring. */
+    fun focusAt(x: Float, y: Float) {
+        val control = controller?.cameraControl ?: return
+        val point = previewView?.meteringPointFactory?.createPoint(x, y) ?: return
+        control.startFocusAndMetering(FocusMeteringAction.Builder(point).setAutoCancelDuration(FOCUS_HOLD_SECONDS, TimeUnit.SECONDS).build())
+        focusPoint = Offset(x, y)
+        focusTaps++
+    }
+
+    private companion object {
+        const val FOCUS_HOLD_SECONDS = 3L
     }
 }
 
 /**
- * The live camera (SPEC-03 §4): preview and analysis, 16:9, analysis at about 1280×720. Bound to the
- * navigation entry's lifecycle, so leaving the Scan tab or the app stops the camera.
+ * The live camera (SPEC-03 §4): preview and analysis, 16:9, analysis at about 1920×1080 ([hdFrames])
+ * or 1280×720 on phones that read those too slowly (SPEC.md D-37). Bound to the navigation entry's
+ * lifecycle, so leaving the Scan tab or the app stops the camera.
  */
 @Composable
 fun CameraPreview(
     handle: CameraHandle,
     analyzer: FrameAnalyzer,
+    hdFrames: Boolean,
     onBinding: () -> Unit,
     onStreaming: () -> Unit,
     modifier: Modifier = Modifier,
@@ -77,9 +113,10 @@ fun CameraPreview(
             cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
             val aspect = AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
             previewResolutionSelector = ResolutionSelector.Builder().setAspectRatioStrategy(aspect).build()
+            val frames = if (hdFrames) Size(1920, 1080) else Size(1280, 720)
             imageAnalysisResolutionSelector = ResolutionSelector.Builder()
                 .setAspectRatioStrategy(aspect)
-                .setResolutionStrategy(ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                .setResolutionStrategy(ResolutionStrategy(frames, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
                 .build()
             imageAnalysisBackpressureStrategy = ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
             isPinchToZoomEnabled = true
@@ -97,13 +134,18 @@ fun CameraPreview(
 
     DisposableEffect(controller, lifecycleOwner, analyzer) {
         handle.controller = controller
+        handle.previewView = previewView
         currentOnBinding()
         controller.setImageAnalysisAnalyzer(executor, analyzer)
         previewView.setController(controller)
         controller.bindToLifecycle(lifecycleOwner)
 
         val torchObserver = Observer<Int> { state -> handle.torchOn = state == TorchState.ON }
-        val zoomObserver = Observer<ZoomState> { state -> handle.zoomRatio = state.zoomRatio }
+        val zoomObserver = Observer<ZoomState> { state ->
+            handle.zoomRatio = state.zoomRatio
+            handle.minZoom = state.minZoomRatio
+            handle.maxZoom = state.maxZoomRatio
+        }
         val focusObserver = Observer<TapToFocusInfo> { info ->
             val point = info.tapPoint
             if (info.focusState == CameraController.TAP_TO_FOCUS_STARTED && point != null) {
@@ -132,6 +174,7 @@ fun CameraPreview(
             controller.clearImageAnalysisAnalyzer()
             controller.unbind()
             handle.controller = null
+            handle.previewView = null
             handle.streaming = false
             handle.torchOn = false
         }

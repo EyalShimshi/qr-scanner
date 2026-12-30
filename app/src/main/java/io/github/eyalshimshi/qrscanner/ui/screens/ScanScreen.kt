@@ -42,17 +42,28 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -60,6 +71,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.eyalshimshi.qrscanner.R
 import io.github.eyalshimshi.qrscanner.data.AppSettings
+import io.github.eyalshimshi.qrscanner.ui.CameraRequest
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
@@ -68,6 +80,7 @@ import io.github.eyalshimshi.qrscanner.ui.components.SettingsIcon
 import io.github.eyalshimshi.qrscanner.ui.components.findActivity
 import io.github.eyalshimshi.qrscanner.ui.theme.LocalAnimationsEnabled
 import java.util.Locale
+import kotlin.math.abs
 
 /** The scanner: the app's home (SPEC-02 §5.1). Everything visible on screen is scanned. */
 @Composable
@@ -116,23 +129,77 @@ fun ScanScreen(
     val session by viewModel.session.collectAsStateWithLifecycle()
     val imageBusy by viewModel.imageBusy.collectAsStateWithLifecycle()
     val updates by viewModel.updates.state.collectAsStateWithLifecycle()
+    val hardToRead by viewModel.hardToRead.collectAsStateWithLifecycle()
     val bottomPadding = LocalBottomBarPadding.current
     val cameraOn = hasCamera && granted
+    // Read once: a phone found too slow for 1920×1080 frames gets 1280×720 from the next camera start.
+    val hdFrames = remember { settings.hdFrames }
+
+    // The reading assist (SPEC.md D-37) focuses on, and zooms in on, codes the camera sees but can't read.
+    LaunchedEffect(handle) {
+        viewModel.cameraRequests.collect { request ->
+            when (request) {
+                is CameraRequest.Focus -> handle.focusAt(request.x, request.y)
+                is CameraRequest.Zoom -> handle.setZoom(request.ratio)
+            }
+        }
+    }
+    LaunchedEffect(handle) {
+        snapshotFlow { handle.zoomRatio to handle.maxZoom }.collect { (ratio, max) ->
+            viewModel.onCameraZoom(ratio, max)
+            // A zoom QR Scanner didn't ask for is a pinch.
+            if (abs(ratio - handle.requestedZoom) > MANUAL_ZOOM_SLACK * ratio) viewModel.onManualZoom()
+        }
+    }
+
+    // Edge Zoom (SPEC.md D-35) works between the top controls and the bottom ones.
+    val edgeZoomState = remember { EdgeZoomState() }
+    val view = LocalView.current
+    val zoomHaptics = remember(view) { ZoomHaptics(view) }
+    val density = LocalDensity.current
+    val zoneTop = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp).toPx() }
+    var controlsTop by remember { mutableFloatStateOf(Float.MAX_VALUE) }
+    val zoneBottom = minOf(controlsTop - with(density) { 8.dp.toPx() }, Float.MAX_VALUE / 2)
+    val zone by rememberUpdatedState(zoneTop..maxOf(zoneTop + 1f, zoneBottom))
+    val edgeZoomOn = cameraOn && settings.edgeZoom
+    val cameraLabel = stringResource(R.string.cd_camera)
+    val zoomInLabel = stringResource(R.string.action_zoom_in)
+    val zoomOutLabel = stringResource(R.string.action_zoom_out)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(Color.Black)
+            .then(if (edgeZoomOn) Modifier.edgeZoom(edgeZoomState, handle, zoomHaptics, { zone }, viewModel::onManualZoom) else Modifier),
     ) {
         if (cameraOn) {
             CameraPreview(
                 handle = handle,
                 analyzer = viewModel.analyzer,
+                hdFrames = hdFrames,
                 onBinding = viewModel::onCameraBinding,
                 onStreaming = viewModel::onCameraStreaming,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Pinch and Edge Zoom aren't available to screen readers; these actions are.
+                    .semantics {
+                        contentDescription = cameraLabel
+                        customActions = listOf(
+                            CustomAccessibilityAction(zoomInLabel) {
+                                handle.zoomBy(ACCESSIBLE_ZOOM_STEP)
+                                viewModel.onManualZoom()
+                                true
+                            },
+                            CustomAccessibilityAction(zoomOutLabel) {
+                                handle.zoomBy(1f / ACCESSIBLE_ZOOM_STEP)
+                                viewModel.onManualZoom()
+                                true
+                            },
+                        )
+                    },
             )
             Viewfinder(codeBox = codeBox, handle = handle, bottomPadding = bottomPadding, modifier = Modifier.fillMaxSize())
+            if (edgeZoomOn) EdgeZoomBulge(edgeZoomState, Modifier.fillMaxSize())
         } else {
             PermissionCard(
                 hasCamera = hasCamera,
@@ -201,11 +268,17 @@ fun ScanScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .onGloballyPositioned { controlsTop = it.positionInParent().y }
                 .padding(bottom = bottomPadding + 16.dp)
                 .padding(horizontal = 16.dp),
         ) {
             if (cameraOn && handle.zoomRatio > 1.05f) {
-                OverlayPill(onClick = handle::resetZoom) {
+                OverlayPill(
+                    onClick = {
+                        handle.resetZoom()
+                        viewModel.onManualZoom()
+                    },
+                ) {
                     Text(stringResource(R.string.scan_zoom, String.format(Locale.US, "%.1f", handle.zoomRatio)))
                 }
             }
@@ -223,12 +296,23 @@ fun ScanScreen(
                     onDone = viewModel::endSession,
                 )
                 cameraOn -> OverlayPill {
-                    Text(stringResource(if (settings.continuous) R.string.scan_hint_continuous else R.string.scan_hint))
+                    val hint = when {
+                        hardToRead -> R.string.scan_hint_hard
+                        settings.continuous -> R.string.scan_hint_continuous
+                        else -> R.string.scan_hint
+                    }
+                    Text(stringResource(hint))
                 }
             }
         }
     }
 }
+
+/** A zoom further than this from the one QR Scanner asked for came from a pinch. */
+private const val MANUAL_ZOOM_SLACK = 0.03f
+
+/** Each screen-reader zoom action zooms in or out by this factor. */
+private const val ACCESSIBLE_ZOOM_STEP = 1.5f
 
 private fun hasCameraPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED

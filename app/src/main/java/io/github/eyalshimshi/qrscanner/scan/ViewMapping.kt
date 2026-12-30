@@ -84,6 +84,52 @@ object ViewMapping {
         return ((x + originX) * scale + dx) to ((y + originY) * scale + dy)
     }
 
+    /**
+     * Maps a point that zxing-cpp reports (relative to the crop [crop], rotated upright) back to the
+     * frame's own pixels, before rotation: the inverse of the rotation [toView] applies.
+     */
+    fun toFrame(x: Float, y: Float, crop: IntArray, width: Int, height: Int, rotation: Int): Pair<Float, Float> {
+        val cropWidth = crop[2] - crop[0]
+        val cropHeight = crop[3] - crop[1]
+        val (originX, originY) = when (normalized(rotation)) {
+            90 -> (height - crop[1] - cropHeight) to crop[0]
+            180 -> (width - crop[0] - cropWidth) to (height - crop[1] - cropHeight)
+            270 -> crop[1] to (width - crop[0] - cropWidth)
+            else -> crop[0] to crop[1]
+        }
+        val rx = x + originX
+        val ry = y + originY
+        // Rotated (x', y') → frame (x, y): 90° x = y', y = h - x'; 180° x = w - x', y = h - y'; 270° x = w - y', y = x'.
+        return when (normalized(rotation)) {
+            90 -> ry to (height - rx)
+            180 -> (width - rx) to (height - ry)
+            270 -> (width - ry) to rx
+            else -> rx to ry
+        }
+    }
+
+    /**
+     * The part of the frame around a code whose corners zxing-cpp reported as [corners] (x0, y0, x1,
+     * y1…, relative to the rotated crop [crop]), grown by [margin] of its size on every side, in the
+     * frame's own pixels (left, top, right, bottom): where to look at the code again.
+     */
+    fun frameRegion(corners: FloatArray, crop: IntArray, width: Int, height: Int, rotation: Int, margin: Float): IntArray {
+        val points = FloatArray(corners.size)
+        for (i in corners.indices step 2) {
+            val (fx, fy) = toFrame(corners[i], corners[i + 1], crop, width, height, rotation)
+            points[i] = fx
+            points[i + 1] = fy
+        }
+        val box = bounds(points) ?: return intArrayOf(0, 0, width, height)
+        val growX = box.width * margin
+        val growY = box.height * margin
+        val left = floor(box.left - growX).toInt().coerceIn(0, width)
+        val top = floor(box.top - growY).toInt().coerceIn(0, height)
+        val right = ceil(box.right + growX).toInt().coerceIn(left, width)
+        val bottom = ceil(box.bottom + growY).toInt().coerceIn(top, height)
+        return intArrayOf(left, top, right, bottom)
+    }
+
     /** The bounding box of points given as x0, y0, x1, y1… */
     fun bounds(points: FloatArray): Box? {
         if (points.size < 2) return null

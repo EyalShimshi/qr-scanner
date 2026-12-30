@@ -60,10 +60,12 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | F-01 | **Live camera scanning, every format** | P0 | Opens on Scan. Reads QR (Model 1/2), Micro QR, rMQR, Aztec, Data Matrix, PDF417 (incl. Micro/Compact), MaxiCode, EAN-8/13 (+2/+5 add-ons ignored), UPC-A/E, Code 39/93/128, Codabar, ITF, DataBar (all), DX Film Edge, Telepen; light-on-dark and sideways codes |
 | F-02 | **Instant feedback** | P0 | On a new code: a strong 80 ms vibration (the *Vibrate* setting and the system's vibration settings respected), an optional beep, the viewfinder corners spring onto the code, the result screen slides in. Feedback within 100 ms of the decode |
 | F-03 | **Result screen** | P0 | Full screen: type icon and name, the main value, details, one primary action and *Copy* / *Share*; nothing opens until tapped. The camera is off while it shows. Back or *Scan again* returns to the camera; the same code isn't shown again until it has left the view for a moment |
-| F-04 | **Camera controls** | P0 | Flashlight (hidden without a flash); pinch to zoom with a zoom chip that resets to 1×; tap to focus with a ring |
+| F-04 | **Camera controls** | P0 | Flashlight (hidden without a flash); pinch to zoom with a zoom chip that resets to 1×; tap to focus with a ring; *Zoom in* / *Zoom out* actions for screen readers |
 | F-05 | **Camera permission** | P0 | Asked once on first open. If refused: a card explaining why, with *Allow camera*, *Open settings* when blocked, and *Scan an image*. Phones without a camera get the card without the camera buttons |
 | F-06 | **Scan from an image** | P0 | *Scan an image* opens the photo picker (no storage permission). *Share* and *Open with* from other apps work. All codes in the image are listed; "No code found" otherwise |
 | F-07 | **Continuous mode** | P0 | A toggle on the Scan screen. Each new code: vibration, optional beep, saved to history, counted in a tray with the latest one's title. Repeats within the session are ignored. The tray opens the session's list |
+| F-08 | **Edge Zoom** | P0 | SPEC.md D-35. A drag up or down along either side of the camera zooms in or out on a logarithmic dial, from wherever the zoom was; an elastic bulge follows the finger and a readout shows the zoom while dragging; light ticks every 10% of zoom, firmer ones at lens stops and the ends. Taps (focus), pinches and sideways swipes (Back) still work there. Off switch in Settings. Acceptance: the smoke test drags along the right edge and the zoom chip shows more than 1× |
+| F-09 | **Hard codes** | P0 | SPEC.md D-37. 1920×1080 frames (1280×720 on phones that read them too slowly), alternating ways of reading, a closer second look at codes found but not read; for those still unread: focus on the code, *Hold steady*, and zoom in on small ones near the middle (up to 3×; off switch). Pictures: the other threshold, a closer look, then the picture enlarged. Acceptance: unit tests for the rules; the frame size shows in Settings → Performance |
 
 ### Content and actions
 
@@ -123,7 +125,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 |---|---|---|---|
 | B-01 | Product names from Open Food Facts (opt-in) | Shows what a barcode is | Would send scanned codes to a server, which the internet promise (D-28) rules out; needs an owner decision |
 | B-02 | Matter manual pairing code (11 digits) decoded from `MT:` | Helps when a smart-home app can't scan | Base38 + Verhoeff; small |
-| B-03 | Auto-zoom for small, distant codes | Faster on tiny codes | Medium |
+| ~~B-03~~ | ~~Auto-zoom for small, distant codes~~ Done in v0.4 (F-09) | Faster on tiny codes | Medium |
 | B-04 | Pick one of several codes in view (tap its outline) | Shelves, labels with many codes | Medium |
 | B-05 | History import (CSV) and settings export | Moving phones (backups are off by design) | Small |
 | B-06 | Home-screen widget (Scan, last result) | One tap from home | Medium (Glance) |
