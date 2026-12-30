@@ -26,6 +26,10 @@
         <item quantity="one">%1$d code</item>
         <item quantity="other">%1$d codes</item>
     </plurals>
+    <plurals name="map_group">
+        <item quantity="one">%1$d scan here</item>
+        <item quantity="other">%1$d scans here</item>
+    </plurals>
     <string name="action_done">Done</string>
     <string name="cd_flashlight_on">Turn on flashlight</string>
     <string name="cd_flashlight_off">Turn off flashlight</string>
@@ -33,8 +37,6 @@
     <string name="cd_continuous_off">Turn off continuous scanning</string>
     <string name="cd_scan_image">Scan an image</string>
     <string name="cd_camera">Camera</string>
-    <string name="action_zoom_in">Zoom in</string>
-    <string name="action_zoom_out">Zoom out</string>
     <string name="permission_title">Scan with your camera</string>
     <string name="permission_body">QR Scanner reads codes with the camera. Nothing leaves your phone.</string>
     <string name="no_camera_title">No camera found</string>
@@ -293,10 +295,31 @@
     <string name="history_off_body">Turn it on to keep the codes you scan on this phone.</string>
     <string name="history_off_banner">History is off. New scans aren’t saved.</string>
     <string name="action_turn_on">Turn on</string>
+    <string name="action_not_now">Not now</string>
+    <string name="places_prompt_title">Save where you scan?</string>
+    <string name="places_prompt_body">QR Scanner can keep the place of each camera scan with your history, to show your scans on a map. Places stay on this phone and are never sent anywhere.</string>
+    <string name="message_places_denied">Location isn\'t allowed, so places aren\'t saved</string>
+    <string name="settings_places">Save where you scan</string>
+    <string name="settings_places_summary">Keeps the place of each camera scan with your history, on this phone only. Your location is read for a moment after each scan</string>
+    <string name="settings_places_summary_denied">Location isn\'t allowed for QR Scanner, so places aren\'t saved</string>
+    <string name="settings_places_allow">Allow location</string>
+    <string name="settings_delete_places">Delete saved places</string>
+    <string name="settings_delete_places_summary">Removes the places from your history; the scans stay</string>
+    <string name="message_places_deleted">Places deleted</string>
+    <string name="message_place_removed">Place removed</string>
     <string name="history_no_matches_title">No matches</string>
     <string name="history_no_matches_query">Nothing matches “%1$s”.</string>
     <string name="history_no_matches_filter">Nothing in history matches this filter.</string>
     <string name="action_show_all">Show all</string>
+    <string name="history_show_map">Show on a map</string>
+    <string name="history_show_list">Show as a list</string>
+    <string name="history_map_off_title">Your scans on a map</string>
+    <string name="history_map_off_body">Turn on Save where you scan, and your camera scans appear here where they were made. Places stay on this phone.</string>
+    <string name="history_map_empty_title">No places yet</string>
+    <string name="history_map_empty_body">Camera scans appear here where they were made.</string>
+    <string name="history_map_no_matches">No scans with a place match your search or filter.</string>
+    <string name="cd_history_map">Map of your scans</string>
+    <string name="cd_show_all_places">Show all places</string>
     <string name="cd_star">Star</string>
     <string name="cd_unstar">Remove star</string>
 
@@ -398,6 +421,14 @@
     <string name="place_pin_hint">Move the map to put the pin on the place</string>
     <string name="place_use">Use this place</string>
     <string name="place_offline">The map needs an internet connection</string>
+    <string name="detail_place_title">Where it was scanned</string>
+    <string name="detail_place_within">%1$s · within about %2$s</string>
+    <string name="detail_place_approximate">%1$s · approximate, within about %2$s</string>
+    <string name="value_meters">%1$d m</string>
+    <string name="value_kilometers">%1$s km</string>
+    <string name="action_open_in_maps">Open in maps</string>
+    <string name="action_remove_place">Remove place</string>
+    <string name="action_show_on_history_map">Show on the history map</string>
     <string name="place_attribution" translatable="false">© OpenStreetMap contributors</string>
     <string name="cd_map">Map. Drag it to put the pin on the place</string>
     <string name="cd_my_location">My location</string>

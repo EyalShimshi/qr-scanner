@@ -25,6 +25,11 @@
         <item quantity="two">שני קודים</item>
         <item quantity="other">%1$d קודים</item>
     </plurals>
+    <plurals name="map_group">
+        <item quantity="one">סריקה אחת כאן</item>
+        <item quantity="two">שתי סריקות כאן</item>
+        <item quantity="other">%1$d סריקות כאן</item>
+    </plurals>
     <string name="action_done">סיום</string>
     <string name="cd_flashlight_on">הדלקת הפנס</string>
     <string name="cd_flashlight_off">כיבוי הפנס</string>
@@ -32,8 +37,6 @@
     <string name="cd_continuous_off">כיבוי סריקה רציפה</string>
     <string name="cd_scan_image">סריקת תמונה</string>
     <string name="cd_camera">מצלמה</string>
-    <string name="action_zoom_in">התקרבות</string>
-    <string name="action_zoom_out">התרחקות</string>
     <string name="permission_title">סריקה עם המצלמה</string>
     <string name="permission_body">QR Scanner קורא קודים בעזרת המצלמה. שום דבר לא יוצא מהטלפון.</string>
     <string name="no_camera_title">לא נמצאה מצלמה</string>
@@ -294,10 +297,31 @@
     <string name="history_off_body">אפשר להפעיל אותה כדי לשמור בטלפון את הקודים שנסרקים.</string>
     <string name="history_off_banner">ההיסטוריה כבויה. סריקות חדשות לא נשמרות.</string>
     <string name="action_turn_on">הפעלה</string>
+    <string name="action_not_now">לא עכשיו</string>
+    <string name="places_prompt_title">לשמור איפה סורקים?</string>
+    <string name="places_prompt_body">QR Scanner יכול לשמור את המקום של כל סריקה מהמצלמה יחד עם ההיסטוריה, כדי להציג את הסריקות על מפה. המקומות נשמרים רק בטלפון ולא נשלחים לשום מקום.</string>
+    <string name="message_places_denied">אין גישה למיקום, ולכן מקומות הסריקה לא נשמרים</string>
+    <string name="settings_places">שמירת מקום הסריקה</string>
+    <string name="settings_places_summary">שומר את המקום של כל סריקה מהמצלמה עם ההיסטוריה, רק בטלפון. המיקום נקרא לרגע אחרי כל סריקה</string>
+    <string name="settings_places_summary_denied">ל-QR Scanner אין גישה למיקום, ולכן המקומות לא נשמרים</string>
+    <string name="settings_places_allow">מתן גישה למיקום</string>
+    <string name="settings_delete_places">מחיקת המקומות השמורים</string>
+    <string name="settings_delete_places_summary">מוחק את המקומות מההיסטוריה; הסריקות עצמן נשארות</string>
+    <string name="message_places_deleted">המקומות נמחקו</string>
+    <string name="message_place_removed">המקום הוסר</string>
     <string name="history_no_matches_title">אין תוצאות</string>
     <string name="history_no_matches_query">אין תוצאות עבור \"%1$s\".</string>
     <string name="history_no_matches_filter">אין בהיסטוריה פריטים שמתאימים למסנן הזה.</string>
     <string name="action_show_all">הצגת הכול</string>
+    <string name="history_show_map">הצגה על מפה</string>
+    <string name="history_show_list">הצגה כרשימה</string>
+    <string name="history_map_off_title">הסריקות על מפה</string>
+    <string name="history_map_off_body">אחרי הפעלת שמירת מקום הסריקה, סריקות מהמצלמה יופיעו כאן, במקום שבו נסרקו. המקומות נשמרים רק בטלפון.</string>
+    <string name="history_map_empty_title">עדיין אין מקומות</string>
+    <string name="history_map_empty_body">סריקות מהמצלמה יופיעו כאן, במקום שבו נסרקו.</string>
+    <string name="history_map_no_matches">אין סריקות עם מקום שמתאימות לחיפוש או למסנן.</string>
+    <string name="cd_history_map">מפת הסריקות</string>
+    <string name="cd_show_all_places">הצגת כל המקומות</string>
     <string name="cd_star">סימון בכוכב</string>
     <string name="cd_unstar">הסרת הכוכב</string>
 
@@ -399,6 +423,14 @@
     <string name="place_pin_hint">יש להזיז את המפה כך שהסיכה תהיה על המקום</string>
     <string name="place_use">שימוש במקום הזה</string>
     <string name="place_offline">המפה דורשת חיבור לאינטרנט</string>
+    <string name="detail_place_title">איפה נסרק</string>
+    <string name="detail_place_within">%1$s · ברדיוס של כ-%2$s</string>
+    <string name="detail_place_approximate">%1$s · מקום משוער, ברדיוס של כ-%2$s</string>
+    <string name="value_meters">%1$d מ׳</string>
+    <string name="value_kilometers">%1$s ק״מ</string>
+    <string name="action_open_in_maps">פתיחה במפות</string>
+    <string name="action_remove_place">הסרת המקום</string>
+    <string name="action_show_on_history_map">הצגה במפת הסריקות</string>
     <string name="cd_map">מפה. אפשר לגרור אותה כדי לשים את הסיכה על המקום</string>
     <string name="cd_my_location">המיקום שלי</string>
     <string name="cd_zoom_in">התקרבות</string>

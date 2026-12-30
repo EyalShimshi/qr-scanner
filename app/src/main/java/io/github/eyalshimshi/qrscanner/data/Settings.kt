@@ -28,6 +28,10 @@ data class AppSettings(
     /** Camera frames at 1920×1080; off once this phone read them too slowly (SPEC.md D-37). */
     val hdFrames: Boolean = true,
     val saveHistory: Boolean = true,
+    /** Saves where each camera scan happened, with the history on the phone (SPEC.md D-38). */
+    val scanPlaces: Boolean = false,
+    /** Whether *Save where you scan?* was answered (asked once, SPEC.md D-38). */
+    val placesAsked: Boolean = false,
     /** Asks GitHub once a day whether a newer build is out (SPEC.md D-29). */
     val updateChecks: Boolean = true,
     /** Whether the camera permission has been asked for once (to tell "denied" from "blocked"). */
@@ -53,6 +57,8 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         const val AUTO_ZOOM = "auto_zoom"
         const val HD_FRAMES = "hd_frames"
         const val SAVE_HISTORY = "save_history"
+        const val SCAN_PLACES = "scan_places"
+        const val PLACES_ASKED = "places_asked"
         const val UPDATE_CHECKS = "update_checks"
         const val CAMERA_ASKED = "camera_asked"
         const val MAP_LATITUDE = "map_latitude"
@@ -78,6 +84,8 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         autoZoom = p.getBoolean(Keys.AUTO_ZOOM, true),
         hdFrames = p.getBoolean(Keys.HD_FRAMES, true),
         saveHistory = p.getBoolean(Keys.SAVE_HISTORY, true),
+        scanPlaces = p.getBoolean(Keys.SCAN_PLACES, false),
+        placesAsked = p.getBoolean(Keys.PLACES_ASKED, false),
         updateChecks = p.getBoolean(Keys.UPDATE_CHECKS, true),
         cameraAsked = p.getBoolean(Keys.CAMERA_ASKED, false),
     )
@@ -110,6 +118,14 @@ class SettingsRepository(private val prefs: SharedPreferences) {
     fun setHdFrames(value: Boolean) = putBoolean(Keys.HD_FRAMES, value)
 
     fun setSaveHistory(value: Boolean) = putBoolean(Keys.SAVE_HISTORY, value)
+
+    /** *Save where you scan?* was answered with *Not now*. */
+    fun setPlacesAsked() = putBoolean(Keys.PLACES_ASKED, true)
+
+    /** Turns *Save where you scan* on or off; either way, the question has been answered. */
+    fun setScanPlaces(value: Boolean) {
+        prefs.edit().putBoolean(Keys.SCAN_PLACES, value).putBoolean(Keys.PLACES_ASKED, true).apply()
+    }
 
     fun setUpdateChecks(value: Boolean) = putBoolean(Keys.UPDATE_CHECKS, value)
 

@@ -50,9 +50,10 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | `scan` | `BarcodeFormat` (our stable format names), `ScanEngine` (zxing-cpp readers, `ReadPass`), `FrameAnalyzer`, `ViewMapping` (pure), `ScanGate` (pure), `ReadingAssist` (pure), `ZoomDial` (pure), `ImageScanner` |
 | `content` | `ParsedContent` (sealed types), `ContentParser` and one parser file per family, `UrlSafety`, `ProductCodes`, `Csv` — all pure Kotlin, unit-tested |
 | `create` | `Template` (what can be created), `PayloadBuilder`, `BarcodeInput` and `Gs1Input` (pure), `CodeEncoder` (ZXing and `symbols/` → `CodeMatrix`, pure JVM), `symbols/` (QR Scanner's own encoders, pure JVM), `CodeImage` and `MaxiCodeShape` (Android bitmaps, PNG, self-check); the pickers' pure parts: `PickedContact`, `PickedPlace`, `EmailDomains`, `CurrentNetwork` |
-| `map` | The place picker's map: `TileMath` (Web Mercator, cache lifetimes; pure), `MapState` (center, zoom, gestures, visible tiles), `TileStore` (OpenStreetMap tiles in memory and on disk) |
+| `map` | The maps (place picker, History's map, a scan's place): `TileMath` (Web Mercator, cache lifetimes; pure), `MapState` (center, zoom, gestures, visible tiles), `TileStore` (OpenStreetMap tiles in memory and on disk), `MapMarkers` (grouping markers on a grid and framing points; pure) |
+| `places` | Scan places (D-38): `ScanPlaces` (one location reading per scan, shared by scans waiting for it), `PlaceRules` (when a reading is a scan's place; pure) |
 | `update` | The app's own updates: `UpdateRules` (GitHub releases; pure), `AppUpdates` (daily check, state) |
-| `data` | `Settings` (prefs as flows), `ScanRecord`, `HistoryRepository` |
+| `data` | `Settings` (prefs as flows), `ScanRecord` (with its optional `ScanPlace`), `HistoryRepository` |
 | `actions` | `ContentActions` (which actions a content offers; pure), `Launcher` (the intents), `Device` (contacts, the current Wi-Fi network, location, place search) |
 | `ui` | `MainViewModel`, `QrScannerApp` (shell, navigation), `Routes`, `ScanHaptics`, `theme/`, `components/`, `screens/` |
 
@@ -123,9 +124,9 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 |---|---|
 | `CAMERA` | Scanning, asked at start. `android.hardware.camera.any` is declared not required, so phones and Chromebooks without a camera can still scan images and create codes |
 | `VIBRATE` | The found-code vibration (D-26). Granted at install; Android never asks the user about it |
-| `INTERNET` | The daily update check (`api.github.com`, D-29) and the place picker's map tiles (`tile.openstreetmap.org`, D-31). Granted at install. Never used for scanned or created content |
+| `INTERNET` | The daily update check (`api.github.com`, D-29) and the maps' tiles (`tile.openstreetmap.org`, D-31, D-39). Granted at install. Never used for scanned or created content |
 | `READ_CONTACTS` | Create → Contact → *Choose a contact*, asked on the first tap: the chosen contact's data rows (D-30). Choosing a phone number uses Android's number picker, which grants that one row without the permission |
-| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Asked together on the first tap of *Use the current network* (Create → Wi-Fi: `WifiInfo.getSSID()` needs the same permission as `getScanResults()`, fine location, on every Android version) or *My location* (place picker; approximate is enough) |
+| `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Asked together on the first tap of *Use the current network* (Create → Wi-Fi: `WifiInfo.getSSID()` needs the same permission as `getScanResults()`, fine location, on every Android version) or *My location* (place picker; approximate is enough), and for **scan places** (D-38): offered once by *Save where you scan?* when the app opens, or from Settings and History's map. Read only right after a camera scan: `getLastKnownLocation` when under a minute old (and within 100 m with precise location), else one `getCurrentLocation` (fused provider on Android 12+, else network, else GPS), timed out after 40 s. No background location |
 | `ACCESS_WIFI_STATE` | Reading the connected network and the scan results' capabilities. Granted at install |
 | *(none else)* | CI prints the APK's permissions and fails on any other (the manifest removes Media3's `ACCESS_NETWORK_STATE`). Never `REQUEST_INSTALL_PACKAGES`: updates are installed by Android from the browser's download |
 
@@ -134,7 +135,7 @@ One activity, Compose, one Gradle module. Long-lived objects live in `AppContain
 | Call | When | What's sent |
 |---|---|---|
 | `GET https://api.github.com/repos/EyalShimshi/qr-scanner/releases?per_page=20` | At most once a day, when the app comes to the screen and *Check for updates* is on; or *Check now* | Nothing but the request, with `User-Agent: QRScanner/<version>` |
-| `GET https://tile.openstreetmap.org/{z}/{x}/{y}.png` | While the place picker shows a tile that isn't cached (or is older than its lifetime: at least 7 days, then a conditional request) | The tile's coordinates, `User-Agent: QRScanner/<version> (+repository URL)` |
+| `GET https://tile.openstreetmap.org/{z}/{x}/{y}.png` | While a map (the place picker, History's map, a scan's place in its details) shows a tile that isn't cached (or is older than its lifetime: at least 7 days, then a conditional request) | The tile's coordinates, `User-Agent: QRScanner/<version> (+repository URL)` |
 | Android's `Geocoder` | A place search, and naming the place under the pin | The typed text or the coordinates, to the phone's geocoding service (Google's on most phones); QR Scanner itself doesn't connect |
 
 `HttpURLConnection` on background threads, 15 s timeouts, closed in `finally` on the same thread. Responses are size-capped (tiles 512 KB, the release list 4 MB) and parsed defensively; a failure never surfaces as an error dialog.

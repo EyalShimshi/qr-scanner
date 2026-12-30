@@ -74,6 +74,7 @@ import io.github.eyalshimshi.qrscanner.data.AppSettings
 import io.github.eyalshimshi.qrscanner.ui.CameraRequest
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
+import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
 import io.github.eyalshimshi.qrscanner.ui.components.SettingsIcon
@@ -99,6 +100,12 @@ fun ScanScreen(
         viewModel.settingsRepository.setCameraAsked()
         val activity = context.findActivity()
         blocked = !result && activity != null && !activity.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)
+    }
+    // *Save where you scan?* (SPEC.md D-38): asked once, with Android's location dialog right after *Turn on*.
+    val placesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        val allowed = result.values.any { it }
+        viewModel.settingsRepository.setScanPlaces(allowed)
+        if (!allowed) viewModel.showMessage(UiMessage(R.string.message_places_denied))
     }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) viewModel.scanImage(uri)
@@ -163,8 +170,8 @@ fun ScanScreen(
     val zone by rememberUpdatedState(zoneTop..maxOf(zoneTop + 1f, zoneBottom))
     val edgeZoomOn = cameraOn && settings.edgeZoom
     val cameraLabel = stringResource(R.string.cd_camera)
-    val zoomInLabel = stringResource(R.string.action_zoom_in)
-    val zoomOutLabel = stringResource(R.string.action_zoom_out)
+    val zoomInLabel = stringResource(R.string.cd_zoom_in)
+    val zoomOutLabel = stringResource(R.string.cd_zoom_out)
 
     Box(
         modifier = Modifier
@@ -282,6 +289,18 @@ fun ScanScreen(
                     Text(stringResource(R.string.scan_zoom, String.format(Locale.US, "%.1f", handle.zoomRatio)))
                 }
             }
+            if (cameraOn && settings.saveHistory && !settings.placesAsked) {
+                PlacesPrompt(
+                    onTurnOn = {
+                        if (viewModel.places.allowed()) {
+                            viewModel.settingsRepository.setScanPlaces(true)
+                        } else {
+                            placesPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                        }
+                    },
+                    onNotNow = viewModel.settingsRepository::setPlacesAsked,
+                )
+            }
             val latest = session.firstOrNull()
             when {
                 imageBusy -> OverlayPill {
@@ -391,6 +410,36 @@ private fun SessionTray(count: Int, latest: String, onOpen: () -> Unit, onDone: 
                 Icon(AppIcons.DoneAll, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
                 Text(stringResource(R.string.action_done))
+            }
+        }
+    }
+}
+
+/**
+ * *Save where you scan?* (SPEC.md D-38), once, over the camera: what it does and that places stay on
+ * the phone; *Turn on* brings Android's location dialog. Scanning goes on behind it.
+ */
+@Composable
+private fun PlacesPrompt(onTurnOn: () -> Unit, onNotNow: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(AppIcons.Place, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.places_prompt_title), style = MaterialTheme.typography.titleSmall)
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.places_prompt_body), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 8.dp))
+            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = onNotNow) { Text(stringResource(R.string.action_not_now)) }
+                TextButton(onClick = onTurnOn) { Text(stringResource(R.string.action_turn_on)) }
             }
         }
     }

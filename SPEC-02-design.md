@@ -84,6 +84,7 @@ flowchart TD
  │╱
 ```
 
+- **Save where you scan?** (D-38), once, when the app opens after the update (or once the camera is allowed): a `secondaryContainer` card above the hint, with a pin, "Places stay on this phone and are never sent anywhere", *Not now* and *Turn on*; scanning goes on behind it.
 - **A code that's hard to read** (found but not read): the focus ring plays where it is, and after 0.7 s the hint reads *Hard to read: hold steady or move closer*; small codes near the middle are zoomed in (the zoom chip shows it).
 - **No permission:** a centered card: camera icon, "Scan with your camera", "QR Scanner reads codes with the camera. Nothing leaves your phone.", *Allow camera* (or *Open settings*), *Scan an image instead*.
 - **No camera:** the same card without the camera buttons.
@@ -135,11 +136,33 @@ flowchart TD
 
 - Overflow menu: *Export as CSV*, *Clear history*. Long-press a row: *Copy*, *Share*, *Delete*.
 - **Empty:** "No scans yet. Codes you scan show up here." + *Scan a code*. **History off:** "History is off" + *Turn on*. **No matches:** "Nothing matches “…”".
+- **On a map** (D-39): the map/list button next to the search switches the area below the chips; search and filters apply.
+
+```
+┌────────────────────────────────┐
+│ ( 🔍 Search history  ) (🗺) (⋮) │  map ↔ list
+│ [★ Starred] [Links] [Wi-Fi] ›  │
+│                          (⤢)  │  show all places
+│      (🔗)        ⑫             │  a scan's marker (its type) · a group (how many)
+│            (📶)                │
+│ ┌────────────────────────────┐ │
+│ │╭──╮ example.com         ☆ │ │  the tapped scan (or the scans at one spot)
+│ │╰──╯ Link · Dec 30, 14:32   │ │
+│ └────────────────────────────┘ │
+│ [© OpenStreetMap contributors] │
+├────────────────────────────────┤
+│    Scan    [History]   Create  │
+└────────────────────────────────┘
+```
+
+  - Markers: 36 dp circles in `primaryContainer` with the type's icon (`primary` when selected), groups 40 dp in `primary` with the count, both with a 2 dp `surface` ring and a soft shadow; 48 dp touch targets; screen readers hear "Link: example.com" or "12 scans here".
+  - A group zooms in to frame its scans (gliding 350 ms; at once with motion off); when they're at one spot, the card lists them.
+  - **Empty:** places off: "Your scans on a map" + *Turn on*; none yet: "No places yet" + *Scan a code*; none matching: "No matches", "No scans with a place match your search or filter." + *Show all*.
 
 ### 5.4 Details
 
 - Top bar: back, type name, star, share, delete.
-- The code on a white card (tap for full screen), then the result card's content and actions, then metadata (date, format, source) and *Raw text* (expandable, monospace, selectable).
+- The code on a white card (tap for full screen), then the result card's content and actions, then, for a camera scan with a place, **Where it was scanned**: a 160 dp still map with a pin (tap: History's map, centered there), "32.0779, 34.774 · within about 15 m" (with approximate location: "… · approximate, within about 2 km"), *Open in maps* and *Remove place* (with Undo); then metadata (date, format, source) and *Raw text* (expandable, monospace, selectable).
 
 ### 5.5 Create
 
@@ -194,7 +217,7 @@ flowchart TD
 
 ### 5.7 Settings
 
-Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning, Edge zoom, Zoom in on small codes) · **History** (Save history, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after, Camera frames) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
+Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning, Edge zoom, Zoom in on small codes) · **History** (Save history, Save where you scan, Allow location when it was taken away, Delete saved places, Clear history) · **Performance** (Camera ready, Decoding a frame, Code found after, Camera frames) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
 
 **A newer version** (D-29): announced once with a snackbar (*QR Scanner 0.3.N is out* · *Update*); a dot on the settings buttons (Scan, Create) until Settings is opened; a `primaryContainer` card at the top of Settings with *What's new* and *Update*. *Update* opens the APK in the browser.
 

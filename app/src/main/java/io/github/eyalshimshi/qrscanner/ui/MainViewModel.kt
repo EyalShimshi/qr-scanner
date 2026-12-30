@@ -113,6 +113,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val history = container.history
     private val engine = container.engine
 
+    /** Where camera scans happen, when *Save where you scan* is on (SPEC.md D-38). */
+    val places = container.places
+
     val settings: StateFlow<AppSettings> =
         settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, settingsRepository.current)
 
@@ -279,7 +282,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val save = settings.value.saveHistory
         val now = System.currentTimeMillis()
         val record = if (save) {
-            history.add(detection.text, detection.format.name, source, detection.bytesHex)
+            history.add(detection.text, detection.format.name, source, detection.bytesHex).also { saved ->
+                if (source == ScanSource.CAMERA && settings.value.scanPlaces) places.onCameraScan(saved.id)
+            }
         } else {
             ScanRecord(id = -now, text = detection.text, format = detection.format.name, time = now, source = source, bytesHex = detection.bytesHex)
         }
@@ -368,6 +373,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun delete(id: Long) {
         val removed = history.delete(id) ?: return
         showMessage(UiMessage(R.string.message_deleted, action = R.string.action_undo, onAction = { history.restore(listOf(removed)) }))
+    }
+
+    /** Removes every saved place, with Undo; the scans stay (SPEC.md D-38). */
+    fun clearPlaces() {
+        val removed = history.clearPlaces()
+        if (removed.isEmpty()) return
+        showMessage(UiMessage(R.string.message_places_deleted, action = R.string.action_undo, onAction = { history.restorePlaces(removed) }))
+    }
+
+    /** Removes one scan's place, with Undo. */
+    fun removePlace(id: Long) {
+        val place = historyItems.value.firstOrNull { it.record.id == id }?.record?.place ?: return
+        history.setPlace(id, null)
+        showMessage(UiMessage(R.string.message_place_removed, action = R.string.action_undo, onAction = { history.setPlace(id, place) }))
+    }
+
+    private val _mapFocus = MutableStateFlow<Long?>(null)
+
+    /** A scan for History's map to show and select, asked for from its details. */
+    val mapFocus: StateFlow<Long?> = _mapFocus.asStateFlow()
+
+    fun showOnMap(id: Long) {
+        _mapFocus.value = id
+    }
+
+    fun consumeMapFocus() {
+        _mapFocus.value = null
     }
 
     fun clearHistory() {

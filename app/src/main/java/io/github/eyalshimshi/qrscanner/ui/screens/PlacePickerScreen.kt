@@ -35,11 +35,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -80,6 +77,8 @@ import io.github.eyalshimshi.qrscanner.ui.MainViewModel
 import io.github.eyalshimshi.qrscanner.ui.PlacePickerRoute
 import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
+import io.github.eyalshimshi.qrscanner.ui.components.MapAttribution
+import io.github.eyalshimshi.qrscanner.ui.components.MapButton
 import io.github.eyalshimshi.qrscanner.ui.components.OsmMap
 import io.github.eyalshimshi.qrscanner.ui.components.isolate
 import io.github.eyalshimshi.qrscanner.ui.theme.isDarkTheme
@@ -294,33 +293,8 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp)) {
-                // OpenStreetMap's license asks for this credit, visible on the map.
-                Text(
-                    text = stringResource(R.string.place_attribution),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
-                        .clickable {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OSM_COPYRIGHT_URL)))
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
-                if (tiles.offline) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.place_offline),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.errorContainer)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-            }
+            MapAttribution(offline = tiles.offline, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
+
             Surface(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -362,18 +336,6 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
     }
 }
 
-@Composable
-private fun MapButton(onClick: () -> Unit, content: @Composable () -> Unit) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-        modifier = Modifier.size(48.dp),
-        content = content,
-    )
-}
 
 @Composable
 private fun PlaceSearchField(query: String, onQueryChange: (String) -> Unit, onSearch: () -> Unit, searching: Boolean, modifier: Modifier = Modifier) {
@@ -472,4 +434,3 @@ private fun startPoint(route: PlacePickerRoute): Pair<Double, Double>? {
 }
 
 private const val NAME_DELAY_MS = 600L
-private const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"

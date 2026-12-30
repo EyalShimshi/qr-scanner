@@ -2,6 +2,9 @@
 
 package io.github.eyalshimshi.qrscanner.ui.screens
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -44,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,9 +79,11 @@ import io.github.eyalshimshi.qrscanner.data.ScanSource
 import io.github.eyalshimshi.qrscanner.ui.HistoryItem
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
+import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
 import io.github.eyalshimshi.qrscanner.ui.components.TypeIcon
+import io.github.eyalshimshi.qrscanner.ui.theme.isDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -145,6 +151,24 @@ fun HistoryScreen(
     val filter = HistoryFilter.entries.firstOrNull { it.name == filterName }
     var menuOpen by remember { mutableStateOf(false) }
     val locale = LocalConfiguration.current.locales[0]
+    // History as a list or on a map (SPEC.md D-39); a scan's details can ask for the map.
+    var showMap by rememberSaveable { mutableStateOf(false) }
+    val mapFocus by viewModel.mapFocus.collectAsStateWithLifecycle()
+    LaunchedEffect(mapFocus) { if (mapFocus != null) showMap = true }
+    val placesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { it }) {
+            viewModel.settingsRepository.setScanPlaces(true)
+        } else {
+            viewModel.showMessage(UiMessage(R.string.message_places_denied))
+        }
+    }
+    val turnOnPlaces: () -> Unit = {
+        if (viewModel.places.allowed()) {
+            viewModel.settingsRepository.setScanPlaces(true)
+        } else {
+            placesPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
 
     val filtered = remember(items, query, filter) {
         val q = query.trim()
@@ -187,6 +211,12 @@ fun HistoryScreen(
             modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         ) {
             SearchPill(query = query, onQueryChange = { query = it }, modifier = Modifier.weight(1f))
+            IconButton(onClick = { showMap = !showMap }) {
+                Icon(
+                    imageVector = if (showMap) AppIcons.ListAlt else AppIcons.Map,
+                    contentDescription = stringResource(if (showMap) R.string.history_show_list else R.string.history_show_map),
+                )
+            }
             Box {
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.cd_more))
@@ -260,6 +290,43 @@ fun HistoryScreen(
                 action = stringResource(if (settings.saveHistory) R.string.action_scan_code else R.string.action_turn_on),
                 onAction = if (settings.saveHistory) onScan else { { viewModel.settingsRepository.setSaveHistory(true) } },
             )
+            showMap -> {
+                val located = filtered.filter { it.record.place != null }
+                when {
+                    located.isNotEmpty() -> HistoryMap(
+                        items = located,
+                        tiles = viewModel.tiles,
+                        dark = isDarkTheme(settings),
+                        fitKey = query.trim() + "|" + filterName.orEmpty(),
+                        focusId = mapFocus,
+                        onFocusConsumed = viewModel::consumeMapFocus,
+                        onOpenDetail = onOpenDetail,
+                        onStar = { id, starred -> viewModel.setStarred(id, starred) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    !settings.scanPlaces -> EmptyCard(
+                        title = stringResource(R.string.history_map_off_title),
+                        body = stringResource(R.string.history_map_off_body),
+                        action = stringResource(R.string.action_turn_on),
+                        onAction = turnOnPlaces,
+                    )
+                    items.any { it.record.place != null } -> EmptyCard(
+                        title = stringResource(R.string.history_no_matches_title),
+                        body = stringResource(R.string.history_map_no_matches),
+                        action = stringResource(R.string.action_show_all),
+                        onAction = {
+                            query = ""
+                            filterName = null
+                        },
+                    )
+                    else -> EmptyCard(
+                        title = stringResource(R.string.history_map_empty_title),
+                        body = stringResource(R.string.history_map_empty_body),
+                        action = stringResource(R.string.action_scan_code),
+                        onAction = onScan,
+                    )
+                }
+            }
             filtered.isEmpty() -> EmptyCard(
                 title = stringResource(R.string.history_no_matches_title),
                 body = if (query.isNotBlank()) stringResource(R.string.history_no_matches_query, query.trim()) else stringResource(R.string.history_no_matches_filter),
@@ -449,12 +516,12 @@ fun EmptyCard(title: String, body: String, action: String?, onAction: () -> Unit
 
 private const val CSV_NAME = "qr-scanner-history.csv"
 
-/** The entries as CSV: time, format, type, title, text (SPEC-04 §5). */
+/** The entries as CSV: time, format, type, title, text, and where camera scans happened (SPEC-04 §5). */
 private fun csvOf(context: android.content.Context, items: List<HistoryItem>): String {
     val zone = ZoneId.systemDefault()
     val time = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
     val lines = ArrayList<String>(items.size + 1)
-    lines.add(Csv.row(listOf("time", "format", "type", "title", "text")))
+    lines.add(Csv.row(listOf("time", "format", "type", "title", "text", "latitude", "longitude")))
     for (item in items) {
         val presentation = Presenter.present(context, item.content, item.record.text)
         lines.add(
@@ -465,6 +532,8 @@ private fun csvOf(context: android.content.Context, items: List<HistoryItem>): S
                     context.getString(presentation.typeLabel),
                     presentation.title,
                     item.record.text,
+                    item.record.place?.latitude?.toString().orEmpty(),
+                    item.record.place?.longitude?.toString().orEmpty(),
                 ),
             ),
         )

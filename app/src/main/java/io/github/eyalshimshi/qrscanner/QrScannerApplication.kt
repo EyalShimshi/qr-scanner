@@ -7,6 +7,7 @@ import io.github.eyalshimshi.qrscanner.data.HistoryRepository
 import io.github.eyalshimshi.qrscanner.data.SettingsRepository
 import io.github.eyalshimshi.qrscanner.data.qrScannerPreferences
 import io.github.eyalshimshi.qrscanner.map.TileStore
+import io.github.eyalshimshi.qrscanner.places.ScanPlaces
 import io.github.eyalshimshi.qrscanner.scan.ScanEngine
 import io.github.eyalshimshi.qrscanner.ui.REPOSITORY_URL
 import io.github.eyalshimshi.qrscanner.update.AppUpdates
@@ -23,6 +24,9 @@ class AppContainer(application: Application) {
     val settings = SettingsRepository(application.qrScannerPreferences())
     val history = HistoryRepository(application.filesDir, scope)
     val engine = ScanEngine()
+
+    /** Gives camera scans their place, when *Save where you scan* is on (SPEC.md D-38). */
+    val places = ScanPlaces(application, history, scope)
 
     /** The place picker's map pictures, created the first time the map opens. */
     val tiles: TileStore by lazy {

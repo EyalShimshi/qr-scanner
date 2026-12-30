@@ -4,6 +4,7 @@
 # app runs. Installs the APK over the previous build (when there is one) and fresh, then:
 #   - opens it from the launcher, every shortcut, the Quick Settings tile, and the share sheet;
 #   - zooms with Edge Zoom: a vertical drag along the camera's side;
+#   - answers Save where you scan? (asked once) and opens History's map;
 #   - creates a QR code from shared text and waits for its self-check ("Scans correctly": ZXing
 #     draws the code and zxing-cpp's native reader reads it back, SPEC.md D-21);
 #   - saves that code and scans the saved image through the share sheet and "Open with": the result
@@ -224,6 +225,21 @@ open_and_expect "History" "when opened from the launcher"
 sleep 5
 check_running "while the camera scans"
 
+# --- Scan places (SPEC.md D-38): asked once, over the camera ---
+# The install granted location (adb install -g), so Turn on takes effect without Android's dialog.
+if wait_for "Save where you scan\?" 10 "while asking to save places"; then
+  tap "Turn on" || true
+  sleep 2
+  if on_screen "Save where you scan\?"; then
+    collect_diagnostics
+    fail "Save where you scan? stayed after Turn on" decoded.txt
+  fi
+  echo "Turned on Save where you scan"
+else
+  collect_diagnostics
+  fail "Save where you scan? wasn't asked on the first open" decoded.txt
+fi
+
 echo "Rotating the screen"
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
@@ -376,6 +392,21 @@ fi
 
 echo "Opening the launcher shortcuts"
 open_and_expect "Search history" "from the History shortcut" -a "$pkg.action.HISTORY"
+
+# --- History's map (SPEC.md D-39): with places on and none saved yet, it says so ---
+echo "Opening History's map"
+if ! tap "Show on a map"; then
+  collect_diagnostics
+  fail "History has no Show on a map button" decoded.txt
+fi
+if ! wait_for "No places yet" 15 "while opening History's map"; then
+  collect_diagnostics
+  fail "History's map didn't show its empty state" decoded.txt
+fi
+tap "Show as a list" || true
+sleep 2
+check_running "after History's map"
+
 open_and_expect "QR code" "from the Create shortcut" -a "$pkg.action.CREATE"
 
 echo "Opening Settings"

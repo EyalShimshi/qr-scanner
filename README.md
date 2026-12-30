@@ -30,20 +30,20 @@ A free, open-source Android app that scans every kind of QR code and barcode, ke
 
 What you scan, create and keep in history never leaves the phone, unless you share or export it. Camera frames are analyzed in memory and dropped, and the camera is off while a result is shown. The history stays in the app's private storage and is left out of backups. Links and product searches open in your browser only when you tap them.
 
-**Permissions.** At start, QR Scanner asks only for the camera. The others are asked for only when you tap the button that needs them:
+**Permissions.** At start, QR Scanner asks only for the camera. Location is offered once, for saving where you scan; otherwise permissions are asked for only when you tap the button that needs them:
 
 | Permission | Asked when | Why |
 |---|---|---|
 | Camera | You open the app | Scanning |
 | Contacts | Create → Contact → *Choose a contact* | Without it, Android gives an app only a contact's name. QR Scanner reads only the contact you choose. Choosing a number for Phone or SMS needs no permission. |
-| Location | Create → Wi-Fi → *Use the current network*, or *My location* on the map | Android shows the name of the Wi-Fi network you're on only to apps allowed location; the map jumps to where you are. |
+| Location | *Save where you scan?* (asked once), Create → Wi-Fi → *Use the current network*, or *My location* on the map | Scan places: your location is read for a moment after each camera scan and kept with that scan in the history, on the phone. Android shows the name of the Wi-Fi network you're on only to apps allowed location; the map jumps to where you are. |
 
 Vibration, internet access and Wi-Fi state are granted at install, without asking. QR Scanner never asks to install apps.
 
 **Network.** QR Scanner goes online only for:
 
 - **Update checks:** once a day it downloads the list of QR Scanner's releases from GitHub (`api.github.com`). Turn it off in *Settings → About → Check for updates*.
-- **The map:** while you choose a place, map pictures come from OpenStreetMap (`tile.openstreetmap.org`) and are kept on the phone for at least a week.
+- **Maps:** while a map is open (choosing a place, History's map, a scan's place in its details), map pictures come from OpenStreetMap (`tile.openstreetmap.org`) and are kept on the phone for at least a week. OpenStreetMap sees which areas are shown, not your scans.
 - **Place search** on the map uses Android's own place search (Google's, on most phones), which receives what you type.
 
 ## Building

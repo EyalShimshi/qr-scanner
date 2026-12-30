@@ -9,6 +9,15 @@ import kotlinx.serialization.json.Json
 @Serializable
 enum class ScanSource { CAMERA, IMAGE, CREATED }
 
+/**
+ * Where a camera scan happened (SPEC.md D-38), kept only in the history on the phone. [accuracy] is in
+ * meters (Android's 68% radius), when known; approximate locations have a large one.
+ */
+@Serializable
+data class ScanPlace(val latitude: Double, val longitude: Double, val accuracy: Float? = null) {
+    val isValid: Boolean get() = latitude in -90.0..90.0 && longitude in -180.0..180.0
+}
+
 /** One history entry (SPEC-04 §5). Only the text and facts are stored; the meaning is parsed when shown. */
 @Serializable
 data class ScanRecord(
@@ -19,6 +28,8 @@ data class ScanRecord(
     val source: ScanSource = ScanSource.CAMERA,
     val starred: Boolean = false,
     val bytesHex: String? = null,
+    /** Where it was scanned, for camera scans with *Save where you scan* on. */
+    val place: ScanPlace? = null,
 ) {
     val barcodeFormat: BarcodeFormat get() = BarcodeFormat.fromName(format)
 
@@ -46,9 +57,14 @@ object HistoryCodec {
 
     fun encode(scans: List<ScanRecord>): String = json.encodeToString(HistoryFile.serializer(), HistoryFile(VERSION, scans))
 
-    /** The entries in [text], newest first. Throws [SerializationException] or [IllegalArgumentException] if it's broken. */
+    /**
+     * The entries in [text], newest first; a place outside the world's coordinates is dropped. Throws
+     * [SerializationException] or [IllegalArgumentException] if it's broken.
+     */
     fun decode(text: String): List<ScanRecord> =
-        json.decodeFromString(HistoryFile.serializer(), text).scans.sortedByDescending { it.time }
+        json.decodeFromString(HistoryFile.serializer(), text).scans
+            .map { if (it.place != null && !it.place.isValid) it.copy(place = null) else it }
+            .sortedByDescending { it.time }
 
     /**
      * Adds [record] to [list] (newest first) and returns the new list and the entry that now holds

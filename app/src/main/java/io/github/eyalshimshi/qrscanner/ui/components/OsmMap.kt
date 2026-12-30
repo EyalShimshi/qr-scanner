@@ -1,51 +1,78 @@
 package io.github.eyalshimshi.qrscanner.ui.components
 
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import io.github.eyalshimshi.qrscanner.map.MapState
 import io.github.eyalshimshi.qrscanner.map.TileKey
 import io.github.eyalshimshi.qrscanner.map.TileMath
 import io.github.eyalshimshi.qrscanner.map.TileStore
+import io.github.eyalshimshi.qrscanner.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
- * OpenStreetMap's map, moved with one finger and zoomed with two or a double tap (SPEC.md D-31).
- * While a tile loads, a zoomed-in part of a tile above it stands in. On the dark theme the tiles are
- * inverted with their hues kept, so the map doesn't glare.
+ * OpenStreetMap's map, moved with one finger and zoomed with two or a double tap (SPEC.md D-31);
+ * [interactive] false makes it a still picture. [onTap] gets single taps. While a tile loads, a
+ * zoomed-in part of a tile above it stands in. On the dark theme the tiles are inverted with their
+ * hues kept, so the map doesn't glare.
  */
 @Composable
-fun OsmMap(state: MapState, tiles: TileStore, dark: Boolean, background: Color, modifier: Modifier = Modifier) {
+fun OsmMap(
+    state: MapState,
+    tiles: TileStore,
+    dark: Boolean,
+    background: Color,
+    modifier: Modifier = Modifier,
+    interactive: Boolean = true,
+    onTap: (() -> Unit)? = null,
+) {
     var size by remember { mutableStateOf(IntSize.Zero) }
+    val currentOnTap by rememberUpdatedState(onTap)
     LaunchedEffect(state, tiles) {
         snapshotFlow { state.visibleTiles(size.width, size.height) }
             .distinctUntilChanged()
             .collect { tiles.request(it) }
     }
     val filter = if (dark) DarkTiles else null
-    Canvas(
-        modifier
-            .onSizeChanged {
-                size = it
-                state.viewHeight = it.height.toFloat()
-            }
+    val gestures = if (interactive) {
+        Modifier
             .pointerInput(state) {
                 detectTransformGestures { centroid, pan, zoom, _ ->
                     state.transform(centroid.x - size.width / 2f, centroid.y - size.height / 2f, pan.x, pan.y, zoom)
@@ -53,9 +80,20 @@ fun OsmMap(state: MapState, tiles: TileStore, dark: Boolean, background: Color, 
             }
             .pointerInput(state) {
                 detectTapGestures(
+                    onTap = { currentOnTap?.invoke() },
                     onDoubleTap = { point -> state.transform(point.x - size.width / 2f, point.y - size.height / 2f, 0f, 0f, 2f) },
                 )
-            },
+            }
+    } else {
+        Modifier
+    }
+    Canvas(
+        modifier
+            .onSizeChanged {
+                size = it
+                state.viewHeight = it.height.toFloat()
+            }
+            .then(gestures),
     ) {
         // Read so that each arriving tile redraws the map.
         tiles.version
@@ -113,3 +151,49 @@ private val DarkTiles = ColorFilter.colorMatrix(
         ),
     ),
 )
+
+/** OpenStreetMap's credit, which its license asks to show on the map; it opens the copyright page. */
+@Composable
+fun MapAttribution(offline: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Text(
+            text = stringResource(R.string.place_attribution),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                .clickable { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OSM_COPYRIGHT_URL))) }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+        if (offline) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.place_offline),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.errorContainer)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+/** A round 48 dp button over a map. */
+@Composable
+fun MapButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        modifier = Modifier.size(48.dp),
+        content = content,
+    )
+}
+
+private const val OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"

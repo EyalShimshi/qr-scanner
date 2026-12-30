@@ -82,8 +82,10 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 |---|---|---|---|
 | F-20 | **History** | P0 | Every scan saved (when on), newest first, grouped by day; search; tap for details; delete with *Undo*; *Clear history* with *Undo*; off switch in Settings. Rescanning the same code within a minute updates the existing entry |
 | F-21 | **Stars and filters** | P0 | Star from the row or the details. Filter chips: Starred, Links, Wi-Fi, Contacts, Products, Payments, Text, Created |
-| F-22 | **Details** | P0 | The code drawn again (when it can be created), the result screen's content and actions, raw text, format, date, source; *Show full screen* |
-| F-23 | **Export** | P0 | *Export as CSV* shares the shown entries as a CSV file |
+| F-22 | **Details** | P0 | The code drawn again (when it can be created), the result screen's content and actions, where it was scanned (F-25), raw text, format, date, source; *Show full screen* |
+| F-23 | **Export** | P0 | *Export as CSV* shares the shown entries as a CSV file, with each scan's latitude and longitude when it has a place |
+| F-24 | **Scan places** | P0 | SPEC.md D-38. Asked once when the app opens: *Save where you scan?*, saying places stay on the phone; *Turn on* asks Android for location. Then each camera scan gets its place within about a minute (Android's stored reading, or one new one), never tracked between scans. Approximate location works too. Settings: switch, *Allow location* when it was taken away, *Delete saved places* with Undo. Acceptance: unit tests for the rules; the smoke test answers the question on a fresh install |
+| F-25 | **History's map** | P0 | SPEC.md D-39. A list/map switch next to the search; search and filters apply. Markers by type, merging into numbered groups; a marker opens a card (tap for details, star); a group zooms in or lists its scans at one spot; *Show all places*. A scan's details show its place on a small map (*Open in maps*, *Remove place*; the map opens History's map there). Empty states: places off (*Turn on*), none yet, none matching. Acceptance: unit tests for grouping and framing; the smoke test opens the map |
 
 ### Create
 
@@ -113,7 +115,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | ID | Requirement | Target |
 |---|---|---|
 | N-01 | Speed | Camera preview within 1 s of opening on a mid-range phone; at least 10 decoded frames per second; feedback within 100 ms of a decode |
-| N-02 | Privacy | Nothing scanned or created leaves the phone unless the user shares it. At start `CAMERA` is the only permission asked for; contacts and location only when their picker is tapped; `INTERNET` only for update checks and map tiles (D-28); no analytics. CI checks the APK's permissions against the list |
+| N-02 | Privacy | Nothing scanned or created leaves the phone unless the user shares it. At start `CAMERA` is the only permission asked for; location is offered once for scan places (D-38), and contacts and location otherwise only when their picker is tapped; places stay on the phone; `INTERNET` only for update checks and map tiles (D-28); no analytics. CI checks the APK's permissions against the list |
 | N-03 | Size | APK at most 12 MB (3 ABIs: arm64-v8a, armeabi-v7a, x86_64) |
 | N-04 | Inclusive | DESIGN-PHILOSOPHY §13: light/dark/pure black, RTL (Hebrew), 200% text, screen readers, reduced motion |
 | N-05 | Reliability | Every build opens on an emulator before it's published; parsers and generators covered by unit tests |

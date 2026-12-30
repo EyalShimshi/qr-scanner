@@ -6,10 +6,13 @@ import android.app.StatusBarManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.Manifest
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateUtils
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -19,27 +22,27 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -52,40 +55,44 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.eyalshimshi.qrscanner.BuildConfig
-import io.github.eyalshimshi.qrscanner.R
-import io.github.eyalshimshi.qrscanner.ScanTileService
-import io.github.eyalshimshi.qrscanner.actions.Launcher
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.eyalshimshi.qrscanner.actions.ContentAction
+import io.github.eyalshimshi.qrscanner.actions.Launcher
 import io.github.eyalshimshi.qrscanner.actions.OpenLabel
+import io.github.eyalshimshi.qrscanner.BuildConfig
 import io.github.eyalshimshi.qrscanner.data.AppSettings
 import io.github.eyalshimshi.qrscanner.data.ThemeMode
+import io.github.eyalshimshi.qrscanner.R
+import io.github.eyalshimshi.qrscanner.ScanTileService
+import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
+import io.github.eyalshimshi.qrscanner.ui.components.formatSeconds
+import io.github.eyalshimshi.qrscanner.ui.components.GroupShapes
 import io.github.eyalshimshi.qrscanner.ui.LICENSE_URL
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
-import io.github.eyalshimshi.qrscanner.ui.REPOSITORY_URL
-import io.github.eyalshimshi.qrscanner.ui.UiMessage
-import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
-import io.github.eyalshimshi.qrscanner.ui.components.GroupShapes
-import io.github.eyalshimshi.qrscanner.ui.components.formatSeconds
 import io.github.eyalshimshi.qrscanner.ui.reportProblemUrl
+import io.github.eyalshimshi.qrscanner.ui.REPOSITORY_URL
 import io.github.eyalshimshi.qrscanner.ui.theme.ACCENT_PRESETS
 import io.github.eyalshimshi.qrscanner.ui.theme.dynamicColorAvailable
+import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.update.AppUpdates
 import io.github.eyalshimshi.qrscanner.update.UpdateRules
 
@@ -96,6 +103,30 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val updates by viewModel.updates.state.collectAsStateWithLifecycle()
     val repository = viewModel.settingsRepository
+    // *Save where you scan* needs location; it can be taken away in Android's settings at any time.
+    var locationAllowed by remember { mutableStateOf(viewModel.places.allowed()) }
+    LifecycleResumeEffect(Unit) {
+        locationAllowed = viewModel.places.allowed()
+        onPauseOrDispose { }
+    }
+    val placesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        locationAllowed = viewModel.places.allowed()
+        if (result.values.any { it }) {
+            repository.setScanPlaces(true)
+        } else {
+            viewModel.showMessage(
+                UiMessage(
+                    R.string.message_places_denied,
+                    action = R.string.action_open_settings,
+                    onAction = {
+                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                        runCatching { context.startActivity(intent) }
+                    },
+                ),
+            )
+        }
+    }
+    val askLocation = { placesPermission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
     val openLink: (String) -> Unit = { url -> runAction(context, viewModel, ContentAction.Open(url, OpenLabel.LINK, browsable = true)) }
     // Seen here: the dot on the settings buttons goes.
     LaunchedEffect(updates.available?.build) {
@@ -154,6 +185,23 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
             }
             SettingsGroup(R.string.settings_history) {
                 SwitchRow(R.string.settings_save_history, R.string.settings_save_history_summary, settings.saveHistory, repository::setSaveHistory)
+                SwitchRow(
+                    R.string.settings_places,
+                    if (settings.scanPlaces && !locationAllowed) R.string.settings_places_summary_denied else R.string.settings_places_summary,
+                    settings.scanPlaces,
+                ) { on ->
+                    when {
+                        !on -> repository.setScanPlaces(false)
+                        locationAllowed -> repository.setScanPlaces(true)
+                        else -> askLocation()
+                    }
+                }
+                if (settings.scanPlaces && !locationAllowed) {
+                    ClickRow(stringResource(R.string.settings_places_allow), null) { askLocation() }
+                }
+                ClickRow(stringResource(R.string.settings_delete_places), stringResource(R.string.settings_delete_places_summary)) {
+                    viewModel.clearPlaces()
+                }
                 ClickRow(stringResource(R.string.action_clear_history), stringResource(R.string.settings_clear_history_summary)) {
                     viewModel.clearHistory()
                 }

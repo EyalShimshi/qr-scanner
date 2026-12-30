@@ -164,7 +164,8 @@ Warnings, each with one plain sentence:
       "time": 1765361234567,
       "source": "CAMERA",
       "starred": false,
-      "bytesHex": null
+      "bytesHex": null,
+      "place": { "latitude": 32.0779, "longitude": 34.774, "accuracy": 15.0 }
     }
   ]
 }
@@ -179,10 +180,11 @@ Warnings, each with one plain sentence:
 | `source` | `CAMERA`, `IMAGE` or `CREATED` |
 | `starred` | Starred by the user |
 | `bytesHex` | Raw bytes for binary content, else null |
+| `place` | Where a camera scan happened (D-38), else absent: `latitude` and `longitude` in degrees (WGS 84), `accuracy` in meters (68% radius, as Android reports it) or null. A place outside ±90/±180 is dropped on reading, and readings like that are never saved. A rescan merged into an entry keeps its place |
 
 - Unknown fields are ignored and missing ones get defaults, so later versions can add fields. A `version` above 1 is still read; a file that can't be parsed is renamed `history.broken-<time>.json`, never deleted.
 - The parsed meaning is **not** stored (D-18).
-- CSV export: `time (ISO 8601 local), format, type, title, text`, RFC 4180 quoting, UTF-8 with a BOM (so spreadsheet apps read Hebrew).
+- CSV export: `time (ISO 8601 local), format, type, title, text, latitude, longitude` (the last two empty without a place), RFC 4180 quoting, UTF-8 with a BOM (so spreadsheet apps read Hebrew).
 
 ## 6. Governance
 

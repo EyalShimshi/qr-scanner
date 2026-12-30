@@ -39,6 +39,26 @@ class HistoryCodecTest {
     }
 
     @Test
+    fun placesAreKeptAndImpossibleOnesDropped() {
+        val here = ScanPlace(32.0779, 34.774, 12.5f)
+        val decoded = HistoryCodec.decode(HistoryCodec.encode(listOf(record(1, "a").copy(place = here), record(2, "b"))))
+        assertEquals(here, decoded.single { it.id == 1L }.place)
+        assertEquals(null, decoded.single { it.id == 2L }.place)
+        // Older files have no places; a place off the map (a broken file) is dropped, the scan kept.
+        val odd = HistoryCodec.decode("""{"scans":[{"id":7,"text":"x","time":7,"place":{"latitude":95.0,"longitude":10.0}}]}""")
+        assertEquals(null, odd.single().place)
+    }
+
+    @Test
+    fun aRescanKeepsItsPlace() {
+        val here = ScanPlace(32.0779, 34.774, 12.5f)
+        val first = record(1, "same", time = 1_000).copy(place = here)
+        val (_, kept) = HistoryCodec.add(listOf(first), record(2, "same", time = 20_000))
+        assertEquals(1L, kept.id)
+        assertEquals(here, kept.place)
+    }
+
+    @Test
     fun rescanningTheNewestCodeMovesItUp() {
         val list = listOf(record(10, "a", time = 10_000))
         val (merged, entry) = HistoryCodec.add(list, record(20, "a", time = 40_000))

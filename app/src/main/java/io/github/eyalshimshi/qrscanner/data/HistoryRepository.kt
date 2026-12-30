@@ -60,6 +60,29 @@ class HistoryRepository(private val directory: File, scope: CoroutineScope) {
         changed()
     }
 
+    /** Sets (or with null, removes) where entry [id] was scanned; nothing if it's gone. */
+    fun setPlace(id: Long, place: ScanPlace?) {
+        _records.update { list -> list.map { if (it.id == id) it.copy(place = place) else it } }
+        changed()
+    }
+
+    /** Removes every entry's place and returns them by entry (for Undo). */
+    fun clearPlaces(): Map<Long, ScanPlace> {
+        var removed: Map<Long, ScanPlace> = emptyMap()
+        _records.update { list ->
+            removed = list.mapNotNull { record -> record.place?.let { record.id to it } }.toMap()
+            list.map { if (it.place != null) it.copy(place = null) else it }
+        }
+        changed()
+        return removed
+    }
+
+    /** Puts back places that [clearPlaces] removed, where the entries still exist. */
+    fun restorePlaces(places: Map<Long, ScanPlace>) {
+        _records.update { list -> list.map { record -> places[record.id]?.let { record.copy(place = it) } ?: record } }
+        changed()
+    }
+
     fun delete(id: Long): ScanRecord? {
         var removed: ScanRecord? = null
         _records.update { list ->

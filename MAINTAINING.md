@@ -55,12 +55,12 @@ QR Scanner checks GitHub's list of releases once a day (`update/AppUpdates.kt`, 
 
 ## The map
 
-Create → Place → *Choose on the map* draws OpenStreetMap's tiles itself (`map/`, SPEC.md D-31), so it must keep following the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
+Create → Place → *Choose on the map*, History's map and a scan's place in its details draw OpenStreetMap's tiles themselves (`map/`, SPEC.md D-31, D-39), sharing one tile store, so they must keep following the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
 
 - requests name the app: `User-Agent: QRScanner/<version> (+https://github.com/EyalShimshi/qr-scanner)`;
 - tiles stay on the phone (`cache/map-tiles`, at most 48 MB) for at least 7 days, then are checked with `If-None-Match`/`If-Modified-Since`;
 - at most 2 downloads at a time, only for tiles on the screen; no prefetching or offline download feature;
-- the *© OpenStreetMap contributors* credit stays visible on the map and links to the copyright page.
+- the *© OpenStreetMap contributors* credit stays visible on every map (`MapAttribution` in `OsmMap.kt`) and links to the copyright page.
 
 If OpenStreetMap ever blocks the app, the map shows *The map needs an internet connection*; the coordinate fields still work. Place search uses Android's `Geocoder`, which some phones don't have (the search field then isn't shown).
 
