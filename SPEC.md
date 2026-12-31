@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Status** | v0.4, round 4 (build 22): Edge Zoom, reading hard codes, scan places on a map, backups; round 4.1 (hotfix): Kav-like vector maps with their own theme |
+| **Status** | v0.4, round 4 (build 22): Edge Zoom, reading hard codes, scan places on a map, backups; round 4.1 (hotfix, build 26): Kav-like vector maps with their own theme |
 | **Date** | 2026-12-13 |
 | **License** | GPL-3.0-or-later |
 | **Distribution** | GitHub Releases (APK, Obtainium) |
