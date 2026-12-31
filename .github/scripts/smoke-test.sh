@@ -141,6 +141,21 @@ wait_for() {
   return 1
 }
 
+# Like wait_for, but scrolls QR Scanner down a little between looks, for $1 just below the screen.
+wait_scrolling() {
+  local deadline=$((SECONDS + $2)) swipes=0
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    check_no_crash "$3"
+    if on_screen "$1"; then return 0; fi
+    if [ "$swipes" -lt 4 ] && grep -q "package=\"$pkg\"" window.xml; then
+      adb shell input swipe $((width / 2)) $((height * 6 / 10)) $((width / 2)) $((height * 4 / 10)) 300
+      swipes=$((swipes + 1))
+    fi
+    sleep 2
+  done
+  return 1
+}
+
 # Taps the element with the text or description $1, scrolling down to find it.
 tap() {
   local attempt
@@ -438,7 +453,7 @@ if ! wait_for "(SAVE|Save)" 20 "while choosing where the backup goes"; then
 fi
 adb exec-out screencap -p > backup-save.png 2> /dev/null || true
 tap_in_dump "(SAVE|Save)" || true
-if ! wait_for "[^\"]*Backed up just now" 30 "after choosing the backup file"; then
+if ! wait_scrolling "[^\"]*Backed up just now" 30 "after choosing the backup file"; then
   collect_diagnostics
   fail "The backup wasn't written after choosing its file" decoded.txt
 fi
