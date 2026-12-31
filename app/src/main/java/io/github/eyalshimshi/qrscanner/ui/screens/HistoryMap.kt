@@ -33,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -194,12 +195,15 @@ fun HistoryMap(
                             }
                         }
                     },
-                    // Absolute: the map doesn't mirror in Hebrew, so its markers mustn't either.
-                    modifier = Modifier.absoluteOffset {
-                        state.moves
-                        val point = state.screenPoint(latitude, longitude)
-                        if (point == null) IntOffset(-10_000, -10_000) else IntOffset(point.x.roundToInt() - markerHalf, point.y.roundToInt() - markerHalf)
-                    },
+                    // Absolute: the map doesn't mirror in Hebrew, so its markers mustn't either. Both the
+                    // corner they start from (TopStart is the right in Hebrew) and the offset.
+                    modifier = Modifier
+                        .align(AbsoluteAlignment.TopLeft)
+                        .absoluteOffset {
+                            state.moves
+                            val point = state.screenPoint(latitude, longitude)
+                            if (point == null) IntOffset(-10_000, -10_000) else IntOffset(point.x.roundToInt() - markerHalf, point.y.roundToInt() - markerHalf)
+                        },
                 )
             }
         }
@@ -222,7 +226,7 @@ fun HistoryMap(
             if (shown.isNotEmpty()) {
                 MapScanCard(shown = shown, onOpenDetail = onOpenDetail, onStar = onStar)
             }
-            MapAttribution(offline = state.offline)
+            MapAttribution(offline = state.offline, loading = state.loading)
         }
     }
 }

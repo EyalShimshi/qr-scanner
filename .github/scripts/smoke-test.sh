@@ -156,6 +156,13 @@ wait_scrolling() {
   return 1
 }
 
+# History's markers for the restored github.com links in window.xml, in any language, top to
+# bottom: "left top right bottom;" for each.
+marker_bounds() {
+  grep -oE 'content-desc="[^"]*: github\.com"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' window.xml |
+    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{print $1, $2, $3, $4}' | sort -n -k2 | tr '\n' ';'
+}
+
 # Taps the element with the text or description $1, scrolling down to find it.
 tap() {
   local attempt
@@ -522,6 +529,8 @@ adb exec-out screencap -p > history-map.png 2> /dev/null || true
 # (maplibre/maplibre-native#3648); phones do. Its warnings still show a style that didn't load.
 echo "MapLibre's warnings:"
 adb logcat -d -s 'Mbgl:W' 'Mbgl-HttpRequest:W' 'Mbgl-FileSource:W' 2> /dev/null | tail -n 15 || true
+echo "QR Scanner's map log (SPEC.md D-42: shown, whole, loaded again):"
+adb logcat -d -s 'QrScannerMap:I' 2> /dev/null | tail -n 10 || true
 # The dark map (SPEC.md D-42: the Dark style lifted toward the app's colors), for the artifact.
 adb shell cmd uimode night yes > /dev/null
 sleep 8
@@ -530,6 +539,47 @@ adb shell cmd uimode night no > /dev/null
 sleep 6
 check_running "after History's map on the dark theme"
 echo "History's map shows the restored places: $(grep -oE 'content-desc="(Link: [^"]*|[0-9]+ scans here)"' window.xml | head -n 3 | tr '\n' ' ')"
+# In Hebrew the markers stay on their places (SPEC.md D-39): the map doesn't mirror, so they're where
+# they are in English. Round 4.1 found them a screen's width off. The app is recreated in Hebrew on the
+# same map (its view is saved), and put back in English after.
+dump_screen
+english_markers=$(marker_bounds)
+echo "Switching QR Scanner to Hebrew"
+adb shell cmd locale set-app-locales "$pkg" --locales he > /dev/null 2>&1 || true
+sleep 3
+if ! wait_for "קישור: github\.com" 15 "on History's map in Hebrew"; then
+  tap "הצגה על מפה" || true
+  wait_for "קישור: github\.com" 15 "on History's map in Hebrew" || true
+fi
+sleep 2
+dump_screen
+hebrew_markers=$(marker_bounds)
+in_hebrew=$(grep -c 'קישור: github\.com' window.xml || true)
+adb exec-out screencap -p > history-map-hebrew.png 2> /dev/null || true
+adb shell cmd locale set-app-locales "$pkg" --locales en-US > /dev/null 2>&1 || true
+sleep 4
+check_running "after switching back to English"
+if [ "${in_hebrew:-0}" -eq 0 ]; then
+  warn "QR Scanner didn't show History's map in Hebrew, so its markers weren't checked there."
+elif ! python3 - "$english_markers" "$hebrew_markers" "$width" << 'PY'
+import sys
+def parse(s):
+    return [list(map(int, b.split())) for b in s.split(";") if b.strip()]
+english, hebrew, width = parse(sys.argv[1]), parse(sys.argv[2]), int(sys.argv[3])
+print("Markers in English:", english)
+print("Markers in Hebrew: ", hebrew)
+ok = len(english) > 0 and len(hebrew) == len(english)
+# Top to bottom, each marker whole on the screen, and where it is in English.
+for (l1, t1, r1, b1), (l2, t2, r2, b2) in zip(english, hebrew):
+    ok = ok and r2 - l2 == r1 - l1 and l2 >= 0 and r2 <= width and abs(l2 - l1) <= 80 and abs(t2 - t1) <= 80
+sys.exit(0 if ok else 1)
+PY
+then
+  collect_diagnostics
+  fail "History's markers aren't on their places in Hebrew (history-map-hebrew.png)" decoded.txt
+else
+  echo "History's markers are on their places in Hebrew too"
+fi
 tap "Show as a list" || true
 sleep 2
 check_running "after restoring a backup"

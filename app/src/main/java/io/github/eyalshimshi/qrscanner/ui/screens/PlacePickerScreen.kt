@@ -291,7 +291,7 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            MapAttribution(offline = state.offline, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
+            MapAttribution(offline = state.offline, loading = state.loading, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
 
             Surface(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

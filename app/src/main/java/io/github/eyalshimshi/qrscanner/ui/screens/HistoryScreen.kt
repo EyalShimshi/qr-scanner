@@ -83,6 +83,7 @@ import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
 import io.github.eyalshimshi.qrscanner.ui.components.TypeIcon
+import io.github.eyalshimshi.qrscanner.ui.components.WarmMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -163,6 +164,9 @@ fun HistoryScreen(
     var showMap by rememberSaveable { mutableStateOf(false) }
     val mapFocus by viewModel.mapFocus.collectAsStateWithLifecycle()
     LaunchedEffect(mapFocus) { if (mapFocus != null) showMap = true }
+    // With places to show, the map's style is prepared ahead, so the map draws at once (SPEC.md D-42).
+    val anyPlace = remember(items) { items.any { it.record.place != null } }
+    if (anyPlace) WarmMap(dark = isMapDark(settings))
     val placesPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.any { it }) {
             viewModel.settingsRepository.setScanPlaces(true)

@@ -49,6 +49,19 @@ class MapStylesTest {
     }
 
     @Test
+    fun loadingAgainNamesTheSourcesAnew() {
+        val withSources = """{"version":8,"sources":{"openmaptiles":{"type":"vector","url":"https://tiles.openfreemap.org/planet"}},
+            "layers":[{"id":"background","type":"background","paint":{"background-color":"#f8f4f0"}},{"id":"water","type":"fill","source":"openmaptiles"}]}"""
+        assertEquals(withSources, MapStyles.renamed(withSources, 0))
+        val again = Json.parseToJsonElement(MapStyles.renamed(withSources, 2)).jsonObject
+        assertEquals(setOf("openmaptiles~2"), again["sources"]!!.jsonObject.keys)
+        val layers = again["layers"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("openmaptiles~2", layers[1]["source"]!!.jsonPrimitive.content)
+        assertNull(layers[0]["source"])
+        assertEquals(0xFFF8F4F0.toInt(), MapStyles.background(withSources))
+    }
+
+    @Test
     fun readsTheStylesColors() {
         assertArrayEquals(floatArrayOf(1f, 1f, 1f, 1f), MapStyles.parseColor("#fff"), 1e-6f)
         assertArrayEquals(floatArrayOf(0f, 0.2f, 0.4f, 0.6f), MapStyles.parseColor("#00336699"), 1e-6f)

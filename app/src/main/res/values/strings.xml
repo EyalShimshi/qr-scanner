@@ -421,6 +421,7 @@
     <string name="place_pin_hint">Move the map to put the pin on the place</string>
     <string name="place_use">Use this place</string>
     <string name="place_offline">The map needs an internet connection</string>
+    <string name="place_loading">The map is still loading</string>
     <string name="detail_place_title">Where it was scanned</string>
     <string name="detail_place_within">%1$s · within about %2$s</string>
     <string name="detail_place_approximate">%1$s · approximate, within about %2$s</string>
@@ -522,6 +523,10 @@
     <string name="perf_decode">Decoding a frame</string>
     <string name="perf_found_after">Code found after</string>
     <string name="perf_frames">Camera frames</string>
+    <string name="perf_map_shown">Map shown after</string>
+    <string name="perf_map_whole">Map complete after</string>
+    <string name="perf_map_tiles">Map tiles</string>
+    <string name="value_map_tiles">%1$d loaded · reloads: %2$d</string>
     <string name="value_not_measured">Not measured yet</string>
     <string name="value_seconds">%1$s s</string>
     <string name="value_milliseconds">%1$d ms</string>

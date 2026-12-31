@@ -1,3 +1,15 @@
+## Round 4.2 (hotfix): maps that load
+
+**Fixed**
+- **Maps load whole.** A piece of the map whose download broke off (common on mobile data) stayed empty for good; now each download is tried again, and pieces still missing are loaded again a few seconds later, until the map is complete.
+- **No more blank map while it loads:** the map shows once its streets are in, behind a short loading veil, and opens sooner (its style is prepared ahead).
+- **In Hebrew, the markers are on their places.** They were still a screen's width off.
+
+**To test**
+1. In Hebrew, *History →* map button: the markers sit on their places and move with the map.
+2. Open the map on mobile data, drag far and zoom: no squares stay empty or blurry.
+3. *Settings → Performance*: how long the last map took to show and to complete, and how often maps were loaded again.
+
 ## Round 4.1 (hotfix): maps like Kav's
 
 **What's new**

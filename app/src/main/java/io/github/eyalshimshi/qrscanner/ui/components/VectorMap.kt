@@ -4,14 +4,21 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.PointF
 import android.net.Uri
+import android.os.SystemClock
+import android.util.Log
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,12 +39,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -45,10 +56,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.eyalshimshi.qrscanner.R
+import io.github.eyalshimshi.qrscanner.map.MapLoad
+import io.github.eyalshimshi.qrscanner.map.MapNetwork
 import io.github.eyalshimshi.qrscanner.map.MapStyles
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -56,6 +71,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.tile.TileOperation
 import kotlin.math.min
 
 /** The part of the world a map shows, in degrees (east of west, unless it spans the date line). */
@@ -84,6 +100,10 @@ class VectorMapState(latitude: Double, longitude: Double, zoom: Double) {
 
     /** The map couldn't load (no connection). */
     var offline by mutableStateOf(false)
+        internal set
+
+    /** Tiles are still coming, or holes are being filled, after the map first showed. */
+    var loading by mutableStateOf(false)
         internal set
 
     internal var map by mutableStateOf<MapLibreMap?>(null)
@@ -185,9 +205,13 @@ class VectorMapState(latitude: Double, longitude: Double, zoom: Double) {
  * A map (SPEC.md D-42): MapLibre drawing OpenFreeMap's vector tiles with the bundled Liberty style,
  * or on [dark], the Dark style lifted toward the app's surface color; labels in the app's language.
  * [interactive] false makes it a still picture; [onTap] gets taps on the map itself. It draws in a
- * TextureView, so it fades, slides and clips with the rest of the UI. Overlays go in
- * the same Box, at [VectorMapState.screenPoint] positions, with `absoluteOffset` (they mustn't mirror
- * in Hebrew).
+ * TextureView, so it fades, slides and clips with the rest of the UI. Overlays go in the same Box, at
+ * [VectorMapState.screenPoint] positions, with `AbsoluteAlignment.TopLeft` and `absoluteOffset` (they
+ * mustn't mirror in Hebrew).
+ *
+ * Until its streets have come in (at most [VEIL_MAX_MS]), a veil in the map's own ground color hides the
+ * empty map and its tiles arriving one by one. Tiles that failed anyway are asked for again: the style
+ * is set again with its sources named anew ([MapLoad], [MapStyles.renamed]).
  */
 @Composable
 fun VectorMap(
@@ -198,27 +222,27 @@ fun VectorMap(
     onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
-    // The dark map sits on the app's surface; in a light app (Map theme: Dark), on the same tint's dark tone.
-    val surface = (if (colors.surface.luminance() > 0.5f) colors.inverseSurface else colors.surfaceContainer).toArgb()
-    val loading = colors.surfaceContainerHighest.toArgb()
-    val hebrew = LocalConfiguration.current.locales[0].language.let { it == "iw" || it == "he" }
+    val look = mapLook(dark)
+    var ground by remember { mutableStateOf(MapStyleCache.cached(look)?.background?.let { Color(it) } ?: look.guess) }
     val currentOnTap by rememberUpdatedState(onTap)
+    val load = remember { MapLoad() }
+    val run = remember { MapRun(SystemClock.elapsedRealtime()) }
+    var shown by remember { mutableStateOf(false) }
+    var generation by remember { mutableIntStateOf(0) }
     val mapView = remember {
-        MapLibre.getInstance(context.applicationContext)
-        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(loading)
+        MapNetwork.install(context)
+        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(ground.toArgb())
         MapView(context, options).apply { onCreate(null) }
     }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, mapView) {
-        var started = false
         var resumed = false
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> {
                     mapView.onStart()
-                    started = true
+                    run.started = true
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     mapView.onResume()
@@ -230,7 +254,7 @@ fun VectorMap(
                 }
                 Lifecycle.Event.ON_STOP -> {
                     mapView.onStop()
-                    started = false
+                    run.started = false
                 }
                 else -> Unit
             }
@@ -239,14 +263,38 @@ fun VectorMap(
         onDispose {
             lifecycle.removeObserver(observer)
             if (resumed) mapView.onPause()
-            if (started) mapView.onStop()
+            if (run.started) mapView.onStop()
+            run.started = false
             mapView.onDestroy()
         }
     }
 
     DisposableEffect(mapView) {
-        mapView.addOnDidFailLoadingMapListener { state.offline = true }
+        mapView.addOnDidFailLoadingMapListener {
+            state.offline = true
+            load.styleFailed()
+        }
         mapView.addOnDidFinishLoadingStyleListener { state.offline = false }
+        mapView.addOnTileActionListener { operation, x, y, z, wrap, overscaledZ, source ->
+            val news = when (operation) {
+                TileOperation.RequestedFromNetwork -> MapLoad.News.ASKED
+                TileOperation.LoadFromNetwork, TileOperation.LoadFromCache -> MapLoad.News.CAME
+                TileOperation.Error -> MapLoad.News.FAILED
+                TileOperation.Cancelled -> MapLoad.News.CANCELLED
+                else -> null
+            }
+            if (news != null) load.tile(news, MapLoad.id(source.orEmpty(), x, y, z, wrap, overscaledZ), SystemClock.elapsedRealtime())
+            if (news == MapLoad.News.CAME) state.offline = false
+        }
+        mapView.addOnDidFinishRenderingMapListener { fully ->
+            // MapLibre can call an empty map fully drawn before it has asked for a single tile.
+            if (fully && load.loaded > 0) {
+                load.drawn()
+                shown = true
+                val now = SystemClock.elapsedRealtime()
+                if (load.whole(now)) run.reportWhole(now, load.loaded)
+            }
+        }
         mapView.getMapAsync { map ->
             map.uiSettings.apply {
                 setRotateGesturesEnabled(false)
@@ -271,27 +319,192 @@ fun VectorMap(
     }
 
     val map = state.map
-    LaunchedEffect(map, dark, surface, hebrew) {
+    LaunchedEffect(map, look, generation) {
         if (map == null) return@LaunchedEffect
-        val style = withContext(Dispatchers.Default) {
-            MapStyles.prepare(readAsset(context, if (dark) MapStyles.DARK_ASSET else MapStyles.LIGHT_ASSET), hebrew, if (dark) surface else null)
-        }
-        map.setStyle(Style.Builder().fromJson(style))
+        val prepared = MapStyleCache.get(context, look)
+        prepared.background?.let { ground = Color(it) }
+        val json = if (generation == 0) prepared.json else withContext(Dispatchers.Default) { MapStyles.renamed(prepared.json, generation) }
+        load.start()
+        run.styledAt = SystemClock.elapsedRealtime()
+        map.setStyle(Style.Builder().fromJson(json))
     }
 
-    AndroidView(factory = { mapView }, modifier = modifier.onSizeChanged { state.size = it })
+    // Watches the tiles: lifts the veil at the latest after VEIL_MAX_MS, shows that tiles are still
+    // coming, and loads the map again while it has holes (2, 4, 8 s apart, then every 15 s).
+    LaunchedEffect(map) {
+        if (map == null) return@LaunchedEffect
+        var streak = 0
+        var waiting = 0
+        while (true) {
+            delay(WATCH_MS)
+            val now = SystemClock.elapsedRealtime()
+            if (!shown && now - run.createdAt >= VEIL_MAX_MS) shown = true
+            val whole = load.whole(now)
+            waiting = if (whole) 0 else waiting + 1
+            state.loading = shown && waiting >= 2 && !state.offline
+            if (whole) {
+                streak = 0
+                run.reportWhole(now, load.loaded)
+            } else if (run.started && load.broken(now) && now - run.styledAt >= MapLoad.pause(streak)) {
+                streak++
+                MapStats.reloaded(load.holes)
+                generation++
+            }
+        }
+    }
+
+    LaunchedEffect(shown) {
+        if (shown) MapStats.shown(SystemClock.elapsedRealtime() - run.createdAt)
+    }
+    val veil by animateFloatAsState(if (shown) 0f else 1f, animationSpec = tween(VEIL_FADE_MS), label = "map veil")
+    var spinner by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SPINNER_AFTER_MS)
+        spinner = true
+    }
+
+    Box(modifier.onSizeChanged { state.size = it }) {
+        AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
+        if (veil > 0f) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer { alpha = veil }
+                    .background(ground),
+            ) {
+                if (spinner) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 3.dp,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** The longest the veil waits for the streets; then the map shows as it is. */
+private const val VEIL_MAX_MS = 3_000L
+private const val VEIL_FADE_MS = 180
+private const val SPINNER_AFTER_MS = 400L
+private const val WATCH_MS = 1_000L
+
+/** A map's own bookkeeping, outside Compose's state. */
+private class MapRun(val createdAt: Long) {
+    /** The map's screen is seen (its lifecycle is started): only then is it loaded again. */
+    var started = false
+    var styledAt = 0L
+    private var reported = false
+
+    fun reportWhole(now: Long, tiles: Int) {
+        if (reported) return
+        reported = true
+        MapStats.whole(now - createdAt, tiles)
+    }
+}
+
+/** What a map looks like: its style, its labels' language, and the dark map's surface color. */
+private data class MapLook(val dark: Boolean, val hebrew: Boolean, val surface: Int) {
+    /** The map's ground before its style is prepared: the dark map's is close to its surface, the light map's is Liberty's. */
+    val guess: Color get() = if (dark) Color(surface) else Color(LIBERTY_GROUND)
+}
+
+private const val LIBERTY_GROUND = 0xFFF8F4F0
+
+@Composable
+private fun mapLook(dark: Boolean): MapLook {
+    val colors = MaterialTheme.colorScheme
+    // The dark map sits on the app's surface; in a light app (Map theme: Dark), on the same tint's dark tone.
+    val surface = (if (colors.surface.luminance() > 0.5f) colors.inverseSurface else colors.surfaceContainer).toArgb()
+    val hebrew = LocalConfiguration.current.locales[0].language.let { it == "iw" || it == "he" }
+    return MapLook(dark, hebrew, if (dark) surface else 0)
+}
+
+/** Prepared styles, kept while the app runs: preparing one reads and rewrites about 150 KB of JSON. */
+private object MapStyleCache {
+    class Prepared(val json: String, val background: Int?)
+
+    private const val MAX = 4
+    private val mutex = Mutex()
+    private val prepared = HashMap<MapLook, Prepared>()
+
+    fun cached(look: MapLook): Prepared? = synchronized(prepared) { prepared[look] }
+
+    suspend fun get(context: Context, look: MapLook): Prepared = mutex.withLock {
+        cached(look) ?: withContext(Dispatchers.Default) {
+            val asset = readAsset(context, if (look.dark) MapStyles.DARK_ASSET else MapStyles.LIGHT_ASSET)
+            val json = MapStyles.prepare(asset, look.hebrew, if (look.dark) look.surface else null)
+            Prepared(json, MapStyles.background(json))
+        }.also {
+            synchronized(prepared) {
+                if (prepared.size >= MAX) prepared.clear()
+                prepared[look] = it
+            }
+        }
+    }
 }
 
 private fun readAsset(context: Context, name: String): String =
     context.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
 /**
- * The map's credit, which OpenStreetMap's and OpenMapTiles' licenses ask to show on it; it opens
- * OpenStreetMap's copyright page. With [offline], it also says the map needs a connection.
+ * Gets the maps ready before one opens (SPEC.md D-42): MapLibre set up and the style prepared, so a map
+ * starts drawing at once. Nothing goes online.
  */
 @Composable
-fun MapAttribution(offline: Boolean, modifier: Modifier = Modifier) {
+fun WarmMap(dark: Boolean) {
     val context = LocalContext.current
+    val look = mapLook(dark)
+    LaunchedEffect(look) {
+        MapNetwork.install(context)
+        MapStyleCache.get(context, look)
+    }
+}
+
+/**
+ * The last map's timings, for Settings → Performance (SPEC-01 F-44): from opening it until it showed,
+ * and until its tiles were all in; and how often maps were loaded again to fill holes.
+ */
+object MapStats {
+    var shownMs by mutableStateOf<Long?>(null)
+        private set
+    var wholeMs by mutableStateOf<Long?>(null)
+        private set
+    var tiles by mutableIntStateOf(0)
+        private set
+    var reloads by mutableIntStateOf(0)
+        private set
+
+    internal fun shown(ms: Long) {
+        shownMs = ms
+        Log.i(MAP_LOG, "Map shown after $ms ms")
+    }
+
+    internal fun whole(ms: Long, tiles: Int) {
+        wholeMs = ms
+        this.tiles = tiles
+        Log.i(MAP_LOG, "Map whole after $ms ms, $tiles tiles")
+    }
+
+    internal fun reloaded(holes: Int) {
+        reloads++
+        Log.i(MAP_LOG, "Loading the map again for $holes missing tiles")
+    }
+}
+
+private const val MAP_LOG = "QrScannerMap"
+
+/**
+ * The map's credit, which OpenStreetMap's and OpenMapTiles' licenses ask to show on it; it opens
+ * OpenStreetMap's copyright page. With [offline], it also says the map needs a connection; with
+ * [loading], a small spinner says tiles are still coming.
+ */
+@Composable
+fun MapAttribution(offline: Boolean, modifier: Modifier = Modifier, loading: Boolean = false) {
+    val context = LocalContext.current
+    val loadingLabel = stringResource(R.string.place_loading)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Text(
             text = stringResource(R.string.place_attribution),
@@ -314,6 +527,18 @@ fun MapAttribution(offline: Boolean, modifier: Modifier = Modifier) {
                     .background(MaterialTheme.colorScheme.errorContainer)
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             )
+        } else if (loading) {
+            Spacer(Modifier.width(8.dp))
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+                    .semantics { contentDescription = loadingLabel },
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(14.dp), color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp)
+            }
         }
     }
 }

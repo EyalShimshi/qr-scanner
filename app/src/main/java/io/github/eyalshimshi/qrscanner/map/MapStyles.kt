@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -28,6 +29,34 @@ object MapStyles {
      */
     fun prepare(style: String, hebrew: Boolean, surface: Int?): String =
         Json.encodeToString(JsonElement.serializer(), rewrite(Json.parseToJsonElement(style), hebrew, surface))
+
+    /**
+     * [style] with its sources named anew for [generation] (0 leaves it as it is). Set again, MapLibre
+     * drops the old sources' tiles, failed ones too, and asks for each one again; the ones that came are
+     * still in its cache. The same names would keep the failed tiles empty ([MapLoad]).
+     */
+    fun renamed(style: String, generation: Int): String {
+        if (generation == 0) return style
+        val root = Json.parseToJsonElement(style).jsonObject
+        val sources = root["sources"] as? JsonObject ?: return style
+        fun name(id: String) = "$id~$generation"
+        val layers = (root["layers"] as? JsonArray).orEmpty().map { layer ->
+            val source = ((layer as? JsonObject)?.get("source") as? JsonPrimitive)?.takeIf { it.isString }?.content
+            if (layer is JsonObject && source != null && source in sources) JsonObject(layer + ("source" to JsonPrimitive(name(source)))) else layer
+        }
+        val renamed = root + mapOf("sources" to JsonObject(sources.mapKeys { name(it.key) }), "layers" to JsonArray(layers))
+        return Json.encodeToString(JsonElement.serializer(), JsonObject(renamed))
+    }
+
+    /** The color (ARGB) of [style]'s background layer, which shows before its tiles; null if it isn't one plain color. */
+    fun background(style: String): Int? {
+        val layers = Json.parseToJsonElement(style).jsonObject["layers"] as? JsonArray ?: return null
+        val layer = layers.filterIsInstance<JsonObject>().firstOrNull { (it["type"] as? JsonPrimitive)?.content == "background" } ?: return null
+        val color = ((layer["paint"] as? JsonObject)?.get("background-color") as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val rgba = parseColor(color) ?: return null
+        val channels = rgba.map { (it.coerceIn(0f, 1f) * 255f).roundToInt() }
+        return (channels[3] shl 24) or (channels[0] shl 16) or (channels[1] shl 8) or channels[2]
+    }
 
     private fun rewrite(element: JsonElement, hebrew: Boolean, surface: Int?): JsonElement = when (element) {
         is JsonObject -> JsonObject(

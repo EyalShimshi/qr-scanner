@@ -85,6 +85,7 @@ import io.github.eyalshimshi.qrscanner.ScanTileService
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.formatSeconds
 import io.github.eyalshimshi.qrscanner.ui.components.GroupShapes
+import io.github.eyalshimshi.qrscanner.ui.components.MapStats
 import io.github.eyalshimshi.qrscanner.ui.LICENSE_URL
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
@@ -256,6 +257,12 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
                 InfoRow(
                     stringResource(R.string.perf_frames),
                     if (frameWidth != null && frameHeight != null) stringResource(R.string.value_frame_size, maxOf(frameWidth, frameHeight), minOf(frameWidth, frameHeight)) else stringResource(R.string.value_not_measured),
+                )
+                InfoRow(stringResource(R.string.perf_map_shown), seconds(MapStats.shownMs))
+                InfoRow(stringResource(R.string.perf_map_whole), seconds(MapStats.wholeMs))
+                InfoRow(
+                    stringResource(R.string.perf_map_tiles),
+                    if (MapStats.wholeMs != null || MapStats.reloads > 0) stringResource(R.string.value_map_tiles, MapStats.tiles, MapStats.reloads) else stringResource(R.string.value_not_measured),
                 )
             }
             SettingsGroup(R.string.settings_about) {

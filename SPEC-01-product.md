@@ -110,7 +110,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 | F-41 | **Quick Settings tile** | P0 | *Scan code* opens the scanner; Settings offers *Add to Quick Settings* on Android 13+ |
 | F-42 | **Settings** | P0 | Colors (theme, pure black, wallpaper colors, accent), interface (animations, language on Android 13+), scanning (vibrate, beep, continuous), history (save, clear), performance, about |
 | F-43 | **Crash catcher** | P0 | After a crash, the next launch offers *Copy details* / *Report on GitHub* / *Close*. Nothing is sent automatically |
-| F-44 | **Timings** | P0 | Settings → Performance: camera start, frame decode time, time to find a code |
+| F-44 | **Timings** | P0 | Settings → Performance: camera start, frame decode time, time to find a code; the last map's time to show and to be complete, its tiles, and the session's reloads (D-42) |
 | F-45 | **Updates** | P0 | Once a day (switchable), GitHub's releases are checked; a newer build is announced once, marked with a dot on the settings buttons and offered in Settings. *Update* opens its APK in the browser; the app never downloads or installs apps itself |
 
 ## 7. Non-functional requirements

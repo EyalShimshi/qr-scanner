@@ -223,6 +223,7 @@ private fun PlaceSection(place: ScanPlace, dark: Boolean, onShowOnMap: () -> Uni
         )
         MapAttribution(
             offline = state.offline,
+            loading = state.loading,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(6.dp),

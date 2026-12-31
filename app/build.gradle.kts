@@ -119,6 +119,8 @@ dependencies {
     implementation(libs.zxing.core)
     // The maps (SPEC.md D-42): MapLibre's OpenGL renderer (BSD-2), drawing OpenFreeMap's vector tiles.
     implementation(libs.maplibre.android)
+    // MapLibre's HTTP client, to give it one that retries a broken download (SPEC.md D-42).
+    implementation(libs.okhttp)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

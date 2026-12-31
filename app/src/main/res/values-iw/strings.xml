@@ -423,6 +423,7 @@
     <string name="place_pin_hint">יש להזיז את המפה כך שהסיכה תהיה על המקום</string>
     <string name="place_use">שימוש במקום הזה</string>
     <string name="place_offline">המפה דורשת חיבור לאינטרנט</string>
+    <string name="place_loading">המפה עדיין נטענת</string>
     <string name="detail_place_title">איפה נסרק</string>
     <string name="detail_place_within">%1$s · ברדיוס של כ-%2$s</string>
     <string name="detail_place_approximate">%1$s · מקום משוער, ברדיוס של כ-%2$s</string>
@@ -527,6 +528,10 @@
     <string name="perf_decode">פענוח פריים</string>
     <string name="perf_found_after">הקוד נמצא אחרי</string>
     <string name="perf_frames">תמונות המצלמה</string>
+    <string name="perf_map_shown">המפה הוצגה אחרי</string>
+    <string name="perf_map_whole">המפה הושלמה אחרי</string>
+    <string name="perf_map_tiles">אריחי המפה</string>
+    <string name="value_map_tiles">%1$d נטענו · טעינות חוזרות: %2$d</string>
     <string name="value_not_measured">עוד לא נמדד</string>
     <string name="value_seconds">%1$s שנ׳</string>
     <string name="value_milliseconds">%1$d אלפיות שנייה</string>
