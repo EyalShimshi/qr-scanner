@@ -503,8 +503,10 @@ if ! wait_for "(Link: [^\"]*|[0-9]+ scans here)" 20 "on History's map after rest
 fi
 sleep 3
 adb exec-out screencap -p > history-map.png 2> /dev/null || true
-echo "MapLibre's log (styles, fonts, tiles):"
-adb logcat -d -s 'Mbgl:*' 'Mbgl-HttpRequest:*' 'Mbgl-FileSource:*' 2> /dev/null | tail -n 25 || true
+# The emulator's software GPU draws no labels or icons with MapLibre's OpenGL renderer
+# (maplibre/maplibre-native#3648); phones do. Its warnings still show a style that didn't load.
+echo "MapLibre's warnings:"
+adb logcat -d -s 'Mbgl:W' 'Mbgl-HttpRequest:W' 'Mbgl-FileSource:W' 2> /dev/null | tail -n 15 || true
 # The dark map (SPEC.md D-42: the Dark style lifted toward the app's colors), for the artifact.
 adb shell cmd uimode night yes > /dev/null
 sleep 8

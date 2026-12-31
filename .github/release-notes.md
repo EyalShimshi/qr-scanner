@@ -1,7 +1,7 @@
 ## Round 4.1 (hotfix): maps like Kav's
 
 **What's new**
-- **New maps**, drawn like Kav's: crisp vector maps (MapLibre, with OpenFreeMap's maps of OpenStreetMap data). Labels show one name in the app's language. The dark map is a little lighter than Kav's and takes the app's colors, wallpaper colors included.
+- **New maps**, drawn like Kav's: crisp vector maps (MapLibre, with OpenFreeMap's maps of OpenStreetMap data). Labels show one name in the app's language. The dark map is a little lighter than Kav's, with readable street names, and takes the app's colors, wallpaper colors included.
 - **Map theme** in *Settings → Colors*: System, Light or Dark, separate from the app's theme.
 - **History's map fills the screen**, with the search and filters floating over it.
 
@@ -17,6 +17,7 @@
 **Heads-up**
 - The app is bigger: about 18 MB instead of 7 MB, for the map library. You chose this.
 - Maps load from OpenFreeMap (`tiles.openfreemap.org`) instead of OpenStreetMap's servers; it sees which areas are shown, never your scans.
+
 ## Round 4 (v0.4): Edge Zoom, hard codes, your scans on a map, and backups
 
 **What's new**

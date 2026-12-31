@@ -204,7 +204,7 @@ private fun PlaceSection(place: ScanPlace, dark: Boolean, onShowOnMap: () -> Uni
             .height(160.dp)
             .clip(RoundedCornerShape(20.dp)),
     ) {
-        VectorMap(state = state, dark = dark, modifier = Modifier.fillMaxSize(), interactive = false, clipped = true)
+        VectorMap(state = state, dark = dark, modifier = Modifier.fillMaxSize(), interactive = false)
         // The pin's tip marks the place.
         Icon(
             imageVector = AppIcons.Place,

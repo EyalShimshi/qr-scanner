@@ -38,11 +38,12 @@ class MapStylesTest {
     fun theDarkMapTakesTheAppsSurfaceColor() {
         // Material's dark surface container, #211F26.
         val dark = layers(MapStyles.prepare(style, hebrew = true, surface = 0xFF211F26.toInt()))
-        // Black becomes the surface itself; everything else gets lighter, keeping its order and alpha.
+        // Black becomes the surface itself; everything else gets lighter and brighter, keeping its order
+        // and alpha, up to white.
         assertEquals("rgba(33,31,38,1)", dark[2]["paint"]!!.jsonObject["text-halo-color"]!!.jsonPrimitive.content)
-        assertEquals("rgba(43,42,48,1)", dark[0]["paint"]!!.jsonObject["background-color"]!!.jsonPrimitive.content)
-        assertEquals("rgba(57,55,63,1)", dark[1]["paint"]!!.jsonObject["fill-color"]!!.jsonPrimitive.content)
-        assertEquals("rgba(222,221,222,0.53)", dark[2]["paint"]!!.jsonObject["text-color"]!!.jsonPrimitive.content)
+        assertEquals("rgba(49,47,54,1)", dark[0]["paint"]!!.jsonObject["background-color"]!!.jsonPrimitive.content)
+        assertEquals("rgba(68,66,76,1)", dark[1]["paint"]!!.jsonObject["fill-color"]!!.jsonPrimitive.content)
+        assertEquals("rgba(255,255,255,0.53)", dark[2]["paint"]!!.jsonObject["text-color"]!!.jsonPrimitive.content)
         // URLs and names aren't colors.
         assertEquals("https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf", Json.parseToJsonElement(MapStyles.prepare(style, true, 0xFF211F26.toInt())).jsonObject["glyphs"]!!.jsonPrimitive.content)
     }

@@ -11,9 +11,10 @@ import kotlin.math.roundToInt
 
 /**
  * Fits OpenFreeMap's bundled styles to the app (SPEC.md D-42). Labels show one name, in the app's
- * language, instead of both the Latin and the local one. On the dark map every color is blended
- * ("screen") with the app's surface color, so the map is a little lighter than the style's near-black
- * and takes the app's tint, wallpaper colors included. Pure, so it's unit-tested.
+ * language, instead of both the Latin and the local one. On the dark map every color is lifted onto
+ * the app's surface color and brightened, so the map is a little lighter than the style's near-black,
+ * its streets and labels easier to read, and it takes the app's tint, wallpaper colors included. Pure,
+ * so it's unit-tested.
  */
 object MapStyles {
 
@@ -47,16 +48,18 @@ object MapStyles {
         return JsonArray(listOf(JsonPrimitive("coalesce")) + fields.map { JsonArray(listOf(JsonPrimitive("get"), JsonPrimitive(it))) })
     }
 
-    /** "Screen" blending with [surface]: black becomes the surface, white stays white, alpha stays. */
-    internal fun lift(rgba: FloatArray, surface: Int): FloatArray {
-        val s = floatArrayOf(((surface shr 16) and 0xff) / 255f, ((surface shr 8) and 0xff) / 255f, (surface and 0xff) / 255f)
-        return floatArrayOf(
-            1f - (1f - rgba[0]) * (1f - s[0]),
-            1f - (1f - rgba[1]) * (1f - s[1]),
-            1f - (1f - rgba[2]) * (1f - s[2]),
-            rgba[3],
-        )
-    }
+    /**
+     * The [surface] plus the color brightened by [GAIN]: black becomes the surface, and the style's dim
+     * roads and labels get the contrast back (alpha stays; [format] caps at white).
+     */
+    internal fun lift(rgba: FloatArray, surface: Int): FloatArray = floatArrayOf(
+        ((surface shr 16) and 0xff) / 255f + rgba[0] * GAIN,
+        ((surface shr 8) and 0xff) / 255f + rgba[1] * GAIN,
+        (surface and 0xff) / 255f + rgba[2] * GAIN,
+        rgba[3],
+    )
+
+    private const val GAIN = 1.3f
 
     internal fun format(rgba: FloatArray): String {
         val channels = (0..2).joinToString(",") { (rgba[it].coerceIn(0f, 1f) * 255f).roundToInt().toString() }

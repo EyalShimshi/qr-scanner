@@ -33,7 +33,7 @@ object UpdateRules {
     /** After a check that got no answer, how long QR Scanner waits before asking again by itself. */
     const val RETRY_AFTER_FAILURE_MS = 60L * 60 * 1000
 
-    /** An APK is about 10 MB; anything far bigger isn't one of ours. */
+    /** An APK is about 18 MB; anything far bigger isn't one of ours. */
     const val MAX_APK_BYTES = 100L * 1024 * 1024
 
     data class Release(

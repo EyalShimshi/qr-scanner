@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -183,9 +184,8 @@ class VectorMapState(latitude: Double, longitude: Double, zoom: Double) {
 /**
  * A map (SPEC.md D-42): MapLibre drawing OpenFreeMap's vector tiles with the bundled Liberty style,
  * or on [dark], the Dark style lifted toward the app's surface color; labels in the app's language.
- * [interactive] false makes it a still picture; [onTap] gets taps on the map itself. [clipped] draws it
- * in a TextureView, for rounded corners inside scrolling content (else MapLibre's default SurfaceView,
- * best for full-screen maps). Overlays go in
+ * [interactive] false makes it a still picture; [onTap] gets taps on the map itself. It draws in a
+ * TextureView, so it fades, slides and clips with the rest of the UI. Overlays go in
  * the same Box, at [VectorMapState.screenPoint] positions, with `absoluteOffset` (they mustn't mirror
  * in Hebrew).
  */
@@ -195,17 +195,18 @@ fun VectorMap(
     dark: Boolean,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
-    clipped: Boolean = false,
     onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val surface = MaterialTheme.colorScheme.surfaceContainer.toArgb()
-    val loading = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
+    val colors = MaterialTheme.colorScheme
+    // The dark map sits on the app's surface; in a light app (Map theme: Dark), on the same tint's dark tone.
+    val surface = (if (colors.surface.luminance() > 0.5f) colors.inverseSurface else colors.surfaceContainer).toArgb()
+    val loading = colors.surfaceContainerHighest.toArgb()
     val hebrew = LocalConfiguration.current.locales[0].language.let { it == "iw" || it == "he" }
     val currentOnTap by rememberUpdatedState(onTap)
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
-        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(clipped).foregroundLoadColor(loading)
+        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(loading)
         MapView(context, options).apply { onCreate(null) }
     }
 

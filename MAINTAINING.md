@@ -55,8 +55,9 @@ QR Scanner checks GitHub's list of releases once a day (`update/AppUpdates.kt`, 
 
 ## The map
 
-Every map (Create → Place → *Choose on the map*, History's map, a scan's place in its details) is `VectorMap` (`ui/components/VectorMap.kt`, SPEC.md D-42): MapLibre Native drawing OpenFreeMap's vector tiles with the styles bundled in `app/src/main/assets/map` (Liberty for light, Dark for dark). `MapStyles` prepares them when a map opens: labels in the app's language, and on the dark map every color blended with the app's surface color (tested in `MapStylesTest`).
+Every map (Create → Place → *Choose on the map*, History's map, a scan's place in its details) is `VectorMap` (`ui/components/VectorMap.kt`, SPEC.md D-42): MapLibre Native drawing OpenFreeMap's vector tiles with the styles bundled in `app/src/main/assets/map` (Liberty for light, Dark for dark). `MapStyles` prepares them when a map opens: labels in the app's language, and on the dark map every color lifted onto the app's surface color and brightened, so streets and labels stay readable (tested in `MapStylesTest`).
 
+- **The emulator draws no labels or icons** on the maps: MapLibre's OpenGL renderer and the emulator's software GPU don't get along (maplibre/maplibre-native#3648). Phones draw them; check labels on a phone.
 - **Refreshing the styles:** `curl -L -o app/src/main/assets/map/liberty.json https://tiles.openfreemap.org/styles/liberty` (and `dark`). Check a light and a dark map afterwards (the smoke test keeps `history-map.png` and `history-map-dark.png`).
 - **Credits:** *© OpenFreeMap © OpenMapTiles © OpenStreetMap* stays visible on every map (`MapAttribution`); MapLibre's own logo and attribution button are off. The licenses screen and `res/raw/notices.txt` list MapLibre, the styles and the data.
 - **Updating MapLibre:** use `org.maplibre.gl:android-sdk-opengl` (the plain `android-sdk` now requires Vulkan), and check that the APK still installs and the native library stays 16 KB aligned (CI does both).
