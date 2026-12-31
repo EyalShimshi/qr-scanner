@@ -136,7 +136,7 @@ flowchart TD
 
 - Overflow menu: *Export as CSV*, *Clear history*. Long-press a row: *Copy*, *Share*, *Delete*.
 - **Empty:** "No scans yet. Codes you scan show up here." + *Scan a code*. **History off:** "History is off" + *Turn on*. **No matches:** "Nothing matches “…”".
-- **On a map** (D-39): the map/list button next to the search switches the area below the chips; search and filters apply.
+- **On a map** (D-39, D-42): the map/list button next to the search switches to a map that fills the screen, under the status bar; the search, the buttons (on `surfaceContainerHigh` circles) and the chips (on `surfaceContainerHigh`) float over it on a fade from `surface` at 92% to clear. Search and filters apply. The map is MapLibre's: OpenFreeMap's Liberty style, or on a dark map theme the Dark style lifted toward `surfaceContainer` (D-42, D-43); labels in the app's language.
 
 ```
 ┌────────────────────────────────┐
@@ -217,7 +217,7 @@ flowchart TD
 
 ### 5.7 Settings
 
-Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning, Edge zoom, Zoom in on small codes) · **History** (Save history, Save where you scan, Allow location when it was taken away, Delete saved places, Clear history) · **Backup** (*Back up to a file*; once chosen, *Back up now* with "qr-scanner-backup.json · Backed up 5 minutes ago" or what went wrong, and *Stop backing up*; *Restore from a backup*; Back up with Android) · **Performance** (Camera ready, Decoding a frame, Code found after, Camera frames) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
+Groups (24/4 dp grouped cards): **Colors** (Theme segmented, Map theme segmented (System, Light, Dark; D-43), Pure black, Wallpaper colors, Accent swatches) · **Interface** (Animations, Language on Android 13+, Add to Quick Settings on 13+) · **Scanning** (Vibrate, Beep, Continuous scanning, Edge zoom, Zoom in on small codes) · **History** (Save history, Save where you scan, Allow location when it was taken away, Delete saved places, Clear history) · **Backup** (*Back up to a file*; once chosen, *Back up now* with "qr-scanner-backup.json · Backed up 5 minutes ago" or what went wrong, and *Stop backing up*; *Restore from a backup*; Back up with Android) · **Performance** (Camera ready, Decoding a frame, Code found after, Camera frames) · **About** (Version, Check for updates switch, *Check now* / *Update to 0.3.N* with its status, Source code, Report a problem, Open-source licenses, privacy line, trademark notice).
 
 **Backups** (D-40, D-41): *Back up to a file* and *Choose the backup file again* open Android's file picker to save `qr-scanner-backup.json`; *Restore from a backup* opens it to choose a file. A restore asks first:
 

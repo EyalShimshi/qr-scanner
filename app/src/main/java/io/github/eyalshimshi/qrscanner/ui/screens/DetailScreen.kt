@@ -49,22 +49,20 @@ import io.github.eyalshimshi.qrscanner.create.CodeEncoder
 import io.github.eyalshimshi.qrscanner.create.PickedPlace
 import io.github.eyalshimshi.qrscanner.data.ScanPlace
 import io.github.eyalshimshi.qrscanner.data.ScanSource
-import io.github.eyalshimshi.qrscanner.map.MapState
-import io.github.eyalshimshi.qrscanner.map.TileMath
-import io.github.eyalshimshi.qrscanner.map.TileStore
 import io.github.eyalshimshi.qrscanner.R
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.CodeCard
 import io.github.eyalshimshi.qrscanner.ui.components.isolate
 import io.github.eyalshimshi.qrscanner.ui.components.MapAttribution
-import io.github.eyalshimshi.qrscanner.ui.components.OsmMap
+import io.github.eyalshimshi.qrscanner.ui.components.VectorMap
+import io.github.eyalshimshi.qrscanner.ui.components.VectorMapState
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
 import io.github.eyalshimshi.qrscanner.ui.components.ResultContent
 import io.github.eyalshimshi.qrscanner.ui.FullScreenCode
 import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
 import io.github.eyalshimshi.qrscanner.ui.Rendered
-import io.github.eyalshimshi.qrscanner.ui.theme.isDarkTheme
+import io.github.eyalshimshi.qrscanner.ui.theme.isMapDark
 import java.text.DateFormat
 import java.util.Date
 
@@ -157,8 +155,7 @@ fun DetailScreen(viewModel: MainViewModel, id: Long, onBack: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 PlaceSection(
                     place = place,
-                    tiles = viewModel.tiles,
-                    dark = isDarkTheme(settings),
+                    dark = isMapDark(settings),
                     onShowOnMap = {
                         viewModel.showOnMap(record.id)
                         onBack()
@@ -184,8 +181,8 @@ fun DetailScreen(viewModel: MainViewModel, id: Long, onBack: () -> Unit) {
     }
 }
 
-/** How close the details' map comes: the street around the place. */
-private const val DETAIL_ZOOM = 15.0
+/** How close the details' map comes: the streets around the place (MapLibre zoom). */
+private const val DETAIL_ZOOM = 14.5
 
 /** An accuracy this rough or worse is Android's approximate location. */
 private const val APPROXIMATE_M = 1_000f
@@ -195,27 +192,19 @@ private const val APPROXIMATE_M = 1_000f
  * its coordinates and accuracy, *Open in maps*, and *Remove place*.
  */
 @Composable
-private fun PlaceSection(place: ScanPlace, tiles: TileStore, dark: Boolean, onShowOnMap: () -> Unit, onOpenInMaps: () -> Unit, onRemove: () -> Unit) {
+private fun PlaceSection(place: ScanPlace, dark: Boolean, onShowOnMap: () -> Unit, onOpenInMaps: () -> Unit, onRemove: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     Text(stringResource(R.string.detail_place_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
     Spacer(Modifier.height(8.dp))
-    val state = remember(place) { MapState(TileMath.x(place.longitude), TileMath.y(place.latitude), DETAIL_ZOOM) }
+    val state = remember(place) { VectorMapState(place.latitude, place.longitude, DETAIL_ZOOM) }
     val mapLabel = stringResource(R.string.action_show_on_history_map)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(160.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClickLabel = mapLabel, onClick = onShowOnMap),
+            .clip(RoundedCornerShape(20.dp)),
     ) {
-        OsmMap(
-            state = state,
-            tiles = tiles,
-            dark = dark,
-            background = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier = Modifier.fillMaxSize(),
-            interactive = false,
-        )
+        VectorMap(state = state, dark = dark, modifier = Modifier.fillMaxSize(), interactive = false)
         // The pin's tip marks the place.
         Icon(
             imageVector = AppIcons.Place,
@@ -226,8 +215,14 @@ private fun PlaceSection(place: ScanPlace, tiles: TileStore, dark: Boolean, onSh
                 .offset(y = (-16).dp)
                 .size(40.dp),
         )
+        // Taps open History's map; the still map itself never sees them, so the page scrolls as usual.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable(onClickLabel = mapLabel, onClick = onShowOnMap),
+        )
         MapAttribution(
-            offline = tiles.offline,
+            offline = state.offline,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(6.dp),

@@ -71,24 +71,24 @@ import io.github.eyalshimshi.qrscanner.actions.Places
 import io.github.eyalshimshi.qrscanner.actions.hasPermission
 import io.github.eyalshimshi.qrscanner.create.PickedPlace
 import io.github.eyalshimshi.qrscanner.data.AppSettings
-import io.github.eyalshimshi.qrscanner.map.MapState
-import io.github.eyalshimshi.qrscanner.map.TileMath
 import io.github.eyalshimshi.qrscanner.ui.MainViewModel
 import io.github.eyalshimshi.qrscanner.ui.PlacePickerRoute
 import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.MapAttribution
 import io.github.eyalshimshi.qrscanner.ui.components.MapButton
-import io.github.eyalshimshi.qrscanner.ui.components.OsmMap
+import io.github.eyalshimshi.qrscanner.ui.components.VectorMap
+import io.github.eyalshimshi.qrscanner.ui.components.VectorMapState
 import io.github.eyalshimshi.qrscanner.ui.components.isolate
-import io.github.eyalshimshi.qrscanner.ui.theme.isDarkTheme
+import io.github.eyalshimshi.qrscanner.ui.theme.isMapDark
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
 
-/** How close the map comes for a place: streets and house numbers. */
-private const val PLACE_ZOOM = 17.0
+/** How close the map comes for a place: streets and house numbers (MapLibre zoom). */
+private const val PLACE_ZOOM = 16.0
 
 /**
  * Choosing a place on a map for Create → Place (SPEC.md D-31): the map moves under a pin, a search
@@ -101,16 +101,15 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val repository = viewModel.settingsRepository
-    val tiles = viewModel.tiles
     val start = remember(route) { startPoint(route) }
     // Nothing to start from: the first time, the map opens where the phone is (if location is allowed).
     var firstOpen by rememberSaveable { mutableStateOf(start == null && repository.lastMapView() == null) }
-    val state = rememberSaveable(saver = MapState.Saver) {
+    val state = rememberSaveable(saver = VectorMapState.Saver) {
         val last = repository.lastMapView()
         when {
-            start != null -> MapState(TileMath.x(start.second), TileMath.y(start.first), PLACE_ZOOM)
-            last != null -> MapState(TileMath.x(last.second), TileMath.y(last.first), last.third)
-            else -> MapState.world()
+            start != null -> VectorMapState(start.first, start.second, PLACE_ZOOM)
+            last != null -> VectorMapState(last.first, last.second, last.third)
+            else -> VectorMapState.world()
         }
     }
     val searchable = remember { Places.available() }
@@ -139,8 +138,9 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
     // Names the place under the pin once the map has stopped for a moment.
     if (searchable) {
         LaunchedEffect(state) {
-            snapshotFlow { state.centerX to state.centerY }.collectLatest { center ->
-                if (center == namedAt) return@collectLatest
+            snapshotFlow { state.latitude to state.longitude }.collectLatest { center ->
+                val named = namedAt
+                if (named != null && abs(center.first - named.first) < SAME_PLACE && abs(center.second - named.second) < SAME_PLACE) return@collectLatest
                 placeName = null
                 delay(NAME_DELAY_MS)
                 placeName = Places.nameAt(context, state.latitude, state.longitude)
@@ -196,11 +196,9 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
     }
 
     Box(Modifier.fillMaxSize()) {
-        OsmMap(
+        VectorMap(
             state = state,
-            tiles = tiles,
-            dark = isDarkTheme(settings),
-            background = MaterialTheme.colorScheme.surfaceContainerHighest,
+            dark = isMapDark(settings),
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { contentDescription = context.getString(R.string.cd_map) },
@@ -252,7 +250,7 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
                     onPick = { place ->
                         state.moveTo(place.latitude, place.longitude, PLACE_ZOOM)
                         placeName = place.name
-                        namedAt = state.centerX to state.centerY
+                        namedAt = place.latitude to place.longitude
                         results = null
                     },
                     onClose = { results = null },
@@ -267,10 +265,10 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .padding(end = 12.dp),
         ) {
-            MapButton(onClick = { state.transform(0f, 0f, 0f, 0f, 2f) }) {
+            MapButton(onClick = { state.zoomBy(1.0) }) {
                 Icon(AppIcons.Add, contentDescription = stringResource(R.string.cd_zoom_in))
             }
-            MapButton(onClick = { state.transform(0f, 0f, 0f, 0f, 0.5f) }) {
+            MapButton(onClick = { state.zoomBy(-1.0) }) {
                 Icon(AppIcons.Remove, contentDescription = stringResource(R.string.cd_zoom_out))
             }
             MapButton(
@@ -293,7 +291,7 @@ fun PlacePickerScreen(viewModel: MainViewModel, route: PlacePickerRoute, setting
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-            MapAttribution(offline = tiles.offline, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
+            MapAttribution(offline = state.offline, modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 6.dp))
 
             Surface(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -434,3 +432,6 @@ private fun startPoint(route: PlacePickerRoute): Pair<Double, Double>? {
 }
 
 private const val NAME_DELAY_MS = 600L
+
+/** Positions this close (degrees, about a meter) are the same place. */
+private const val SAME_PLACE = 1e-5

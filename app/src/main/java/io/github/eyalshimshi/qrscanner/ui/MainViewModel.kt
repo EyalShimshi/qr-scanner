@@ -26,7 +26,6 @@ import io.github.eyalshimshi.qrscanner.data.AppSettings
 import io.github.eyalshimshi.qrscanner.data.ScanRecord
 import io.github.eyalshimshi.qrscanner.data.ScanSource
 import io.github.eyalshimshi.qrscanner.data.SettingsRepository
-import io.github.eyalshimshi.qrscanner.map.TileStore
 import io.github.eyalshimshi.qrscanner.update.AppUpdates
 import io.github.eyalshimshi.qrscanner.scan.BarcodeFormat
 import io.github.eyalshimshi.qrscanner.scan.Box
@@ -446,9 +445,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Values for the next editor that opens (text shared from another app). */
     var pendingEditorValues: Map<String, String>? = null
-
-    /** The place picker's map pictures. */
-    val tiles: TileStore get() = container.tiles
 
     /** The app's own updates (SPEC.md D-29). */
     val updates: AppUpdates get() = container.updates

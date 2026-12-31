@@ -1,0 +1,120 @@
+package io.github.eyalshimshi.qrscanner.map
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/**
+ * Fits OpenFreeMap's bundled styles to the app (SPEC.md D-42). Labels show one name, in the app's
+ * language, instead of both the Latin and the local one. On the dark map every color is blended
+ * ("screen") with the app's surface color, so the map is a little lighter than the style's near-black
+ * and takes the app's tint, wallpaper colors included. Pure, so it's unit-tested.
+ */
+object MapStyles {
+
+    /** The bundled styles, in `assets/`: OpenFreeMap's Liberty and Dark. */
+    const val LIGHT_ASSET = "map/liberty.json"
+    const val DARK_ASSET = "map/dark.json"
+
+    /**
+     * [style] with its labels in Hebrew ([hebrew]) or English, and on the dark map, every color lifted
+     * toward [surface] (ARGB; null leaves the colors alone).
+     */
+    fun prepare(style: String, hebrew: Boolean, surface: Int?): String =
+        Json.encodeToString(JsonElement.serializer(), rewrite(Json.parseToJsonElement(style), hebrew, surface))
+
+    private fun rewrite(element: JsonElement, hebrew: Boolean, surface: Int?): JsonElement = when (element) {
+        is JsonObject -> JsonObject(
+            element.mapValues { (key, value) ->
+                if (key == "text-field" && value.toString().contains("name")) labels(hebrew) else rewrite(value, hebrew, surface)
+            },
+        )
+        is JsonArray -> JsonArray(element.map { rewrite(it, hebrew, surface) })
+        is JsonPrimitive -> {
+            val color = if (surface != null && element.isString) parseColor(element.content) else null
+            if (color != null && surface != null) JsonPrimitive(format(lift(color, surface))) else element
+        }
+    }
+
+    /** A place's name in the app's language, else its own (OpenMapTiles' name fields). */
+    private fun labels(hebrew: Boolean): JsonArray {
+        val fields = if (hebrew) listOf("name:he", "name") else listOf("name:en", "name_en", "name:latin", "name")
+        return JsonArray(listOf(JsonPrimitive("coalesce")) + fields.map { JsonArray(listOf(JsonPrimitive("get"), JsonPrimitive(it))) })
+    }
+
+    /** "Screen" blending with [surface]: black becomes the surface, white stays white, alpha stays. */
+    internal fun lift(rgba: FloatArray, surface: Int): FloatArray {
+        val s = floatArrayOf(((surface shr 16) and 0xff) / 255f, ((surface shr 8) and 0xff) / 255f, (surface and 0xff) / 255f)
+        return floatArrayOf(
+            1f - (1f - rgba[0]) * (1f - s[0]),
+            1f - (1f - rgba[1]) * (1f - s[1]),
+            1f - (1f - rgba[2]) * (1f - s[2]),
+            rgba[3],
+        )
+    }
+
+    internal fun format(rgba: FloatArray): String {
+        val channels = (0..2).joinToString(",") { (rgba[it].coerceIn(0f, 1f) * 255f).roundToInt().toString() }
+        val alpha = String.format(Locale.US, "%.3f", rgba[3].coerceIn(0f, 1f)).trimEnd('0').trimEnd('.')
+        return "rgba($channels,${alpha.ifEmpty { "0" }})"
+    }
+
+    /** A CSS color as the styles write it (#rgb, #rrggbb, #rrggbbaa, rgb(), rgba(), hsl(), hsla()), as r, g, b, a from 0 to 1. */
+    internal fun parseColor(text: String): FloatArray? {
+        val value = text.trim().lowercase(Locale.US)
+        if (value.startsWith("#")) return parseHex(value.substring(1))
+        val match = FUNCTION.matchEntire(value) ?: return null
+        val name = match.groupValues[1]
+        val parts = match.groupValues[2].split(',').map { it.trim() }
+        if (parts.size != (if (name.endsWith("a")) 4 else 3)) return null
+        val alpha = if (parts.size == 4) number(parts[3]) ?: return null else 1f
+        return if (name.startsWith("rgb")) {
+            val channels = parts.take(3).map { part ->
+                if (part.endsWith("%")) number(part.dropLast(1))?.div(100f) else number(part)?.div(255f)
+            }
+            if (channels.any { it == null }) return null
+            floatArrayOf(channels[0]!!, channels[1]!!, channels[2]!!, alpha)
+        } else {
+            val hue = number(parts[0]) ?: return null
+            val saturation = number(parts[1].removeSuffix("%"))?.div(100f) ?: return null
+            val lightness = number(parts[2].removeSuffix("%"))?.div(100f) ?: return null
+            hsl(hue, saturation, lightness, alpha)
+        }
+    }
+
+    private fun parseHex(digits: String): FloatArray? {
+        if (digits.any { Character.digit(it, 16) < 0 }) return null
+        val full = when (digits.length) {
+            3, 4 -> digits.flatMap { listOf(it, it) }.joinToString("")
+            6, 8 -> digits
+            else -> return null
+        }
+        val values = full.chunked(2).map { it.toInt(16) / 255f }
+        return floatArrayOf(values[0], values[1], values[2], values.getOrElse(3) { 1f })
+    }
+
+    private fun hsl(hue: Float, saturation: Float, lightness: Float, alpha: Float): FloatArray {
+        val c = (1f - abs(2f * lightness - 1f)) * saturation
+        val h = ((hue % 360f) + 360f) % 360f / 60f
+        val x = c * (1f - abs(h % 2f - 1f))
+        val (r, g, b) = when (h.toInt()) {
+            0 -> Triple(c, x, 0f)
+            1 -> Triple(x, c, 0f)
+            2 -> Triple(0f, c, x)
+            3 -> Triple(0f, x, c)
+            4 -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+        val m = lightness - c / 2f
+        return floatArrayOf(r + m, g + m, b + m, alpha)
+    }
+
+    private fun number(text: String): Float? = text.trim().toFloatOrNull()
+
+    private val FUNCTION = Regex("""(rgba?|hsla?)\(([^)]*)\)""")
+}

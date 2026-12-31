@@ -47,7 +47,11 @@ private val LIBRARIES = listOf(
     Library("libyuv (in CameraX)", "Copyright 2011 The LibYuv Project Authors", "BSD 3-Clause License (below)"),
     Library("Kotlin, kotlinx.coroutines, kotlinx.serialization", "Copyright JetBrains s.r.o. and contributors", "Apache License 2.0"),
     Library("Material Icons", "Copyright Google LLC", "Apache License 2.0"),
-)
+    Library("MapLibre Native (org.maplibre.gl:android-sdk-opengl)", "Copyright 2021 MapLibre contributors; 2018-2021 MapTiler.com; 2014-2020 Mapbox", "BSD 2-Clause License (below)"),
+    Library("OkHttp, Okio, Timber (in MapLibre)", "Copyright Square, Inc.; Jake Wharton", "Apache License 2.0"),
+    Library("OpenFreeMap's Liberty and Dark map styles (bundled)", "OpenFreeMap; OSM Liberty by Maputnik, from OSM Bright (OpenMapTiles, Mapbox Open Styles); Dark Matter by CARTO and OpenMapTiles", "Styles: MIT; their code BSD 3-Clause, their design CC BY 4.0 (below)"),
+    Library("Map data and tiles", "© OpenStreetMap contributors; © OpenMapTiles; tiles by OpenFreeMap", "Open Database License (data); CC BY 4.0 (OpenMapTiles)"),
+    Library("Noto Sans (map labels, from OpenFreeMap)", "Copyright Google LLC", "SIL Open Font License 1.1"),)
 
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {

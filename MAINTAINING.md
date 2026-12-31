@@ -55,14 +55,14 @@ QR Scanner checks GitHub's list of releases once a day (`update/AppUpdates.kt`, 
 
 ## The map
 
-Create → Place → *Choose on the map*, History's map and a scan's place in its details draw OpenStreetMap's tiles themselves (`map/`, SPEC.md D-31, D-39), sharing one tile store, so they must keep following the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/):
+Every map (Create → Place → *Choose on the map*, History's map, a scan's place in its details) is `VectorMap` (`ui/components/VectorMap.kt`, SPEC.md D-42): MapLibre Native drawing OpenFreeMap's vector tiles with the styles bundled in `app/src/main/assets/map` (Liberty for light, Dark for dark). `MapStyles` prepares them when a map opens: labels in the app's language, and on the dark map every color blended with the app's surface color (tested in `MapStylesTest`).
 
-- requests name the app: `User-Agent: QRScanner/<version> (+https://github.com/EyalShimshi/qr-scanner)`;
-- tiles stay on the phone (`cache/map-tiles`, at most 48 MB) for at least 7 days, then are checked with `If-None-Match`/`If-Modified-Since`;
-- at most 2 downloads at a time, only for tiles on the screen; no prefetching or offline download feature;
-- the *© OpenStreetMap contributors* credit stays visible on every map (`MapAttribution` in `OsmMap.kt`) and links to the copyright page.
+- **Refreshing the styles:** `curl -L -o app/src/main/assets/map/liberty.json https://tiles.openfreemap.org/styles/liberty` (and `dark`). Check a light and a dark map afterwards (the smoke test keeps `history-map.png` and `history-map-dark.png`).
+- **Credits:** *© OpenFreeMap © OpenMapTiles © OpenStreetMap* stays visible on every map (`MapAttribution`); MapLibre's own logo and attribution button are off. The licenses screen and `res/raw/notices.txt` list MapLibre, the styles and the data.
+- **Updating MapLibre:** use `org.maplibre.gl:android-sdk-opengl` (the plain `android-sdk` now requires Vulkan), and check that the APK still installs and the native library stays 16 KB aligned (CI does both).
+- MapLibre caches tiles itself (in the app's files, up to its default size). OpenFreeMap is free with no key and no limits it enforces; if it ever goes away, another OpenMapTiles-schema source can replace the URLs in the styles.
 
-If OpenStreetMap ever blocks the app, the map shows *The map needs an internet connection*; the coordinate fields still work. Place search uses Android's `Geocoder`, which some phones don't have (the search field then isn't shown).
+Without a connection the map shows *The map needs an internet connection*; the coordinate fields still work. Place search uses Android's `Geocoder`, which some phones don't have (the search field then isn't shown).
 
 ## Backups
 
@@ -94,7 +94,7 @@ Release builds are shrunk and obfuscated, so stack traces name classes like `a.b
 - Every user-visible string goes in [values/strings.xml](app/src/main/res/values/strings.xml) **and** [values-iw/strings.xml](app/src/main/res/values-iw/strings.xml) (Hebrew, gender-neutral), with the same placeholders; `StringsTest` checks this.
 - New code types: a parser in `content/`, its place in `ContentParser`'s detection order (SPEC-04 §2), a presentation in `ui/components/Presenter.kt`, actions in `actions/ContentActions.kt`, and unit tests with real examples.
 - Icons: [AppIcons.kt](app/src/main/java/io/github/eyalshimshi/qrscanner/ui/components/AppIcons.kt) holds Material icon paths, so the app doesn't need the large icons library.
-- Permissions: only the camera, vibration, internet, contacts, location and Wi-Fi state (SPEC.md D-26, D-28, D-30); CI fails the build if a library adds another. Contacts and location are asked for only when the button that needs them is tapped, never at start. Media3, which CameraX pulls in, adds `ACCESS_NETWORK_STATE`; the manifest removes it. Never add `REQUEST_INSTALL_PACKAGES` (see *Updates*).
+- Permissions: only the camera, vibration, internet and network state, contacts, location and Wi-Fi state (SPEC.md D-26, D-28, D-30); CI fails the build if a library adds another. Contacts and location are asked for only when the button that needs them is tapped, never at start. Media3, which CameraX pulls in, adds `ACCESS_NETWORK_STATE`; the manifest removes it. Never add `REQUEST_INSTALL_PACKAGES` (see *Updates*).
 - The internet is for update checks and the map only (D-28). A new network call needs a line in the README's *Privacy* section and, if it isn't essential, a switch to turn it off (DESIGN-PHILOSOPHY §11).
 
 **Quick checks before pushing** (BUILD-PLAYBOOK Appendix D, PowerShell, in the repository folder):

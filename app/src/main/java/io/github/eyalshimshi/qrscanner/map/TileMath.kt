@@ -2,27 +2,21 @@ package io.github.eyalshimshi.qrscanner.map
 
 import kotlin.math.PI
 import kotlin.math.atan
-import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sinh
 
 /**
- * Web Mercator, as OpenStreetMap's tiles use it. Positions are "world" coordinates: the whole map is
- * one [TILE_SIZE]-pixel square at zoom 0, x growing east and y south; at zoom z each world unit is
- * 2^z screen pixels.
+ * Web Mercator, as map tiles use it. Positions are "world" coordinates: the whole map is one
+ * [TILE_SIZE]-unit square, x growing east and y south; at zoom z each world unit is 2^z pixels (with
+ * 256-pixel tiles: MapLibre's zoom z is this zoom z + 1, in dp). History's map groups markers with it.
  */
 object TileMath {
     const val TILE_SIZE = 256
 
     /** The map is square: latitudes beyond this aren't drawn. */
     const val MAX_LATITUDE = 85.05112878
-
-    const val MIN_ZOOM = 2.0
-
-    /** OpenStreetMap's standard tiles go to zoom 19. */
-    const val MAX_ZOOM = 19.0
 
     fun x(longitude: Double): Double = (longitude + 180.0) / 360.0 * TILE_SIZE
 
@@ -44,30 +38,4 @@ object TileMath {
 
     /** Screen pixels per world unit at [zoom]. */
     fun scale(zoom: Double): Double = 2.0.pow(zoom)
-
-    /** The tile column or row holding world coordinate [world] at whole zoom [z]. */
-    fun tileIndex(world: Double, z: Int): Int = floor(world * (1 shl z) / TILE_SIZE).toInt()
-
-    /** Tile column [x] brought into the 2^[z] columns that exist. */
-    fun wrapTile(x: Int, z: Int): Int {
-        val n = 1 shl z
-        return ((x % n) + n) % n
-    }
-
-    /** Tiles are kept at least this long: the tile policy's minimum when headers can't be read. */
-    const val MIN_KEEP_MS = 7L * 24 * 60 * 60 * 1000
-
-    /**
-     * When a tile downloaded at [nowMs] has to be checked again: the server's max-age, else its
-     * Expires date, but never sooner than a week, so OpenStreetMap's donated servers are asked less.
-     */
-    fun expiresAt(nowMs: Long, cacheControl: String?, expiresMs: Long): Long {
-        val maxAge = cacheControl?.let { Regex("""max-age=(\d+)""").find(it)?.groupValues?.get(1)?.toLongOrNull() }
-        val server = when {
-            maxAge != null -> nowMs + maxAge * 1000
-            expiresMs > 0 -> expiresMs
-            else -> 0L
-        }
-        return maxOf(server, nowMs + MIN_KEEP_MS)
-    }
 }

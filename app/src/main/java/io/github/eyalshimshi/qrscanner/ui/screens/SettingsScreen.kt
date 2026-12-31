@@ -170,7 +170,8 @@ fun SettingsScreen(viewModel: MainViewModel, settings: AppSettings, onBack: () -
                 )
             }
             SettingsGroup(R.string.settings_colors) {
-                ThemeModeCard(selected = settings.themeMode, onSelect = repository::setThemeMode)
+                ThemeModeCard(title = R.string.settings_theme, selected = settings.themeMode, onSelect = repository::setThemeMode)
+                ThemeModeCard(title = R.string.settings_map_theme, selected = settings.mapTheme, onSelect = repository::setMapTheme)
                 if (dynamicColorAvailable) {
                     SwitchRow(R.string.settings_dynamic_color, R.string.settings_dynamic_color_summary, settings.dynamicColor, repository::setDynamicColor)
                 }
@@ -512,10 +513,10 @@ private fun InfoRow(title: String, value: String) {
 }
 
 @Composable
-private fun ThemeModeCard(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+private fun ThemeModeCard(@StringRes title: Int, selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     GroupCard {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.height(12.dp))
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 ThemeMode.entries.forEachIndexed { index, mode ->

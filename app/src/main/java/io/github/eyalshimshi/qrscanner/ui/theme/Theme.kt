@@ -25,6 +25,14 @@ fun isDarkTheme(settings: AppSettings): Boolean = when (settings.themeMode) {
     ThemeMode.DARK -> true
 }
 
+/** Whether the maps are dark (SPEC.md D-43): their own setting, with System following the phone. */
+@Composable
+fun isMapDark(settings: AppSettings): Boolean = when (settings.mapTheme) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
 /** Whether motion is on: the in-app switch and the system's animator scale (see [AppMotionScale]). */
 val LocalAnimationsEnabled = staticCompositionLocalOf { true }
 

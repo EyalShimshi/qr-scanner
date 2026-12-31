@@ -13,6 +13,8 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** The maps' own light or dark look (SPEC.md D-43); System follows the phone, whatever the app's theme. */
+    val mapTheme: ThemeMode = ThemeMode.SYSTEM,
     val pureBlack: Boolean = false,
     val dynamicColor: Boolean = true,
     /** Seed of the app's colors when [dynamicColor] is off; null is Material's baseline purple. */
@@ -56,6 +58,7 @@ class SettingsRepository(private val prefs: SharedPreferences) {
 
     private object Keys {
         const val THEME = "theme_mode"
+        const val MAP_THEME = "map_theme"
         const val PURE_BLACK = "pure_black"
         const val DYNAMIC_COLOR = "dynamic_color"
         const val ACCENT_COLOR = "accent_color"
@@ -89,6 +92,7 @@ class SettingsRepository(private val prefs: SharedPreferences) {
 
     private fun read(p: SharedPreferences) = AppSettings(
         themeMode = p.getString(Keys.THEME, null).toEnum(ThemeMode.SYSTEM),
+        mapTheme = p.getString(Keys.MAP_THEME, null).toEnum(ThemeMode.SYSTEM),
         pureBlack = p.getBoolean(Keys.PURE_BLACK, false),
         dynamicColor = p.getBoolean(Keys.DYNAMIC_COLOR, true),
         accentColor = if (p.contains(Keys.ACCENT_COLOR)) p.getInt(Keys.ACCENT_COLOR, 0) else null,
@@ -112,6 +116,8 @@ class SettingsRepository(private val prefs: SharedPreferences) {
     )
 
     fun setThemeMode(value: ThemeMode) = putString(Keys.THEME, value.name)
+
+    fun setMapTheme(value: ThemeMode) = putString(Keys.MAP_THEME, value.name)
 
     fun setPureBlack(value: Boolean) = putBoolean(Keys.PURE_BLACK, value)
 
@@ -195,6 +201,7 @@ class SettingsRepository(private val prefs: SharedPreferences) {
         val s = current
         return BackupSettings(
             themeMode = s.themeMode.name,
+            mapTheme = s.mapTheme.name,
             pureBlack = s.pureBlack,
             dynamicColor = s.dynamicColor,
             accentColor = s.accentColor,
@@ -215,6 +222,7 @@ class SettingsRepository(private val prefs: SharedPreferences) {
     fun applyBackupSettings(b: BackupSettings) {
         val editor = prefs.edit()
         b.themeMode?.let { name -> enumValues<ThemeMode>().firstOrNull { it.name == name } }?.let { editor.putString(Keys.THEME, it.name) }
+        b.mapTheme?.let { name -> enumValues<ThemeMode>().firstOrNull { it.name == name } }?.let { editor.putString(Keys.MAP_THEME, it.name) }
         b.pureBlack?.let { editor.putBoolean(Keys.PURE_BLACK, it) }
         b.dynamicColor?.let { editor.putBoolean(Keys.DYNAMIC_COLOR, it) }
         if (b.dynamicColor == false) {

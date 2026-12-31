@@ -7,16 +7,13 @@ import io.github.eyalshimshi.qrscanner.backup.Backups
 import io.github.eyalshimshi.qrscanner.data.HistoryRepository
 import io.github.eyalshimshi.qrscanner.data.SettingsRepository
 import io.github.eyalshimshi.qrscanner.data.qrScannerPreferences
-import io.github.eyalshimshi.qrscanner.map.TileStore
 import io.github.eyalshimshi.qrscanner.places.ScanPlaces
 import io.github.eyalshimshi.qrscanner.scan.ScanEngine
-import io.github.eyalshimshi.qrscanner.ui.REPOSITORY_URL
 import io.github.eyalshimshi.qrscanner.update.AppUpdates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.io.File
 
 /** The app's long-lived objects, created once (no dependency-injection framework). */
 class AppContainer(application: Application) {
@@ -31,11 +28,6 @@ class AppContainer(application: Application) {
 
     /** The backup file and Android's backup (SPEC.md D-40, D-41). */
     val backups = Backups(application, history, settings, scope)
-
-    /** The place picker's map pictures, created the first time the map opens. */
-    val tiles: TileStore by lazy {
-        TileStore(File(application.cacheDir, "map-tiles"), "QRScanner/${BuildConfig.VERSION_NAME} (+$REPOSITORY_URL)", scope)
-    }
 
     /** The app's own updates (SPEC.md D-29); automatic checks follow the setting. */
     val updates: AppUpdates by lazy { AppUpdates(application, scope) { settings.current.updateChecks } }

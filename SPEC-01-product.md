@@ -119,7 +119,7 @@ Scanning a code should take two seconds. On many phones it takes longer, or cost
 |---|---|---|
 | N-01 | Speed | Camera preview within 1 s of opening on a mid-range phone; at least 10 decoded frames per second; feedback within 100 ms of a decode |
 | N-02 | Privacy | Nothing scanned or created leaves the phone unless the user shares it or backs it up (to a file they choose, or Android's end-to-end encrypted backup). At start `CAMERA` is the only permission asked for; location is offered once for scan places (D-38), and contacts and location otherwise only when their picker is tapped; places stay on the phone; `INTERNET` only for update checks and map tiles (D-28); no analytics. CI checks the APK's permissions against the list |
-| N-03 | Size | APK at most 12 MB (3 ABIs: arm64-v8a, armeabi-v7a, x86_64) |
+| N-03 | Size | APK at most 20 MB (3 ABIs: arm64-v8a, armeabi-v7a, x86_64); about 18 MB since the maps' MapLibre library (D-42), 7.4 MB before |
 | N-04 | Inclusive | DESIGN-PHILOSOPHY §13: light/dark/pure black, RTL (Hebrew), 200% text, screen readers, reduced motion |
 | N-05 | Reliability | Every build opens on an emulator before it's published; parsers and generators covered by unit tests |
 | N-06 | Offline | Everything works without a network, except the map's pictures, place search and update checks, which say so |

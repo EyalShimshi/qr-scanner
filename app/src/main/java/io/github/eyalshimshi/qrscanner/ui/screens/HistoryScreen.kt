@@ -83,7 +83,6 @@ import io.github.eyalshimshi.qrscanner.ui.UiMessage
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
 import io.github.eyalshimshi.qrscanner.ui.components.TypeIcon
-import io.github.eyalshimshi.qrscanner.ui.theme.isDarkTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,6 +93,15 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Date
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
+import io.github.eyalshimshi.qrscanner.ui.theme.isMapDark
 
 /** History filters (SPEC-01 F-21). */
 enum class HistoryFilter(@StringRes val label: Int) {
@@ -200,25 +208,63 @@ fun HistoryScreen(
     }
     val timeFormat = remember(locale) { DateFormat.getTimeInstance(DateFormat.SHORT, locale) }
     val bottomPadding = LocalBottomBarPadding.current
+    val density = LocalDensity.current
+    // On a map (SPEC.md D-39, D-42), History's map fills the screen and the search floats over it.
+    val mapItems = remember(filtered, showMap) { if (showMap) filtered.filter { it.record.place != null } else emptyList() }
+    val fullMap = loaded && mapItems.isNotEmpty()
+    var screenTop by remember { mutableFloatStateOf(0f) }
+    var headerBottom by remember { mutableFloatStateOf(0f) }
+    val headerHeight = with(density) { (headerBottom - screenTop).coerceAtLeast(0f).toDp() }
+    val floating = if (fullMap) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape) else Modifier
 
+    Box(
+        Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { screenTop = it.positionInWindow().y },
+    ) {
+    if (fullMap) {
+        HistoryMap(
+            items = mapItems,
+            dark = isMapDark(settings),
+            fitKey = query.trim() + "|" + filterName.orEmpty(),
+            focusId = mapFocus,
+            onFocusConsumed = viewModel::consumeMapFocus,
+            onOpenDetail = onOpenDetail,
+            onStar = { id, starred -> viewModel.setStarred(id, starred) },
+            contentPadding = PaddingValues(top = headerHeight, bottom = bottomPadding),
+            modifier = Modifier.fillMaxSize(),
+        )
+        // A soft fade behind the status bar and the search, so they read over any map.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(headerHeight + 24.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), MaterialTheme.colorScheme.surface.copy(alpha = 0f)),
+                    ),
+                ),
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
+        Column(Modifier.onGloballyPositioned { headerBottom = it.positionInWindow().y + it.size.height }) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         ) {
             SearchPill(query = query, onQueryChange = { query = it }, modifier = Modifier.weight(1f))
-            IconButton(onClick = { showMap = !showMap }) {
+            IconButton(onClick = { showMap = !showMap }, modifier = floating) {
                 Icon(
                     imageVector = if (showMap) AppIcons.ListAlt else AppIcons.Map,
                     contentDescription = stringResource(if (showMap) R.string.history_show_list else R.string.history_show_map),
                 )
             }
             Box {
-                IconButton(onClick = { menuOpen = true }) {
+                IconButton(onClick = { menuOpen = true }, modifier = floating) {
                     Icon(AppIcons.MoreVert, contentDescription = stringResource(R.string.cd_more))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -272,6 +318,7 @@ fun HistoryScreen(
                     selected = option == filter,
                     onClick = { filterName = if (option == filter) null else option.name },
                     label = { Text(stringResource(option.label)) },
+                    colors = if (fullMap) FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) else FilterChipDefaults.filterChipColors(),
                     leadingIcon = if (option == HistoryFilter.STARRED) {
                         { Icon(AppIcons.Star, contentDescription = null, modifier = Modifier.size(18.dp)) }
                     } else {
@@ -281,6 +328,7 @@ fun HistoryScreen(
             }
         }
         Spacer(Modifier.height(4.dp))
+        }
 
         when {
             !loaded -> Unit
@@ -291,19 +339,8 @@ fun HistoryScreen(
                 onAction = if (settings.saveHistory) onScan else { { viewModel.settingsRepository.setSaveHistory(true) } },
             )
             showMap -> {
-                val located = filtered.filter { it.record.place != null }
                 when {
-                    located.isNotEmpty() -> HistoryMap(
-                        items = located,
-                        tiles = viewModel.tiles,
-                        dark = isDarkTheme(settings),
-                        fitKey = query.trim() + "|" + filterName.orEmpty(),
-                        focusId = mapFocus,
-                        onFocusConsumed = viewModel::consumeMapFocus,
-                        onOpenDetail = onOpenDetail,
-                        onStar = { id, starred -> viewModel.setStarred(id, starred) },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    fullMap -> Unit
                     !settings.scanPlaces -> EmptyCard(
                         title = stringResource(R.string.history_map_off_title),
                         body = stringResource(R.string.history_map_off_body),
@@ -366,6 +403,7 @@ fun HistoryScreen(
                 }
             }
         }
+    }
     }
 }
 

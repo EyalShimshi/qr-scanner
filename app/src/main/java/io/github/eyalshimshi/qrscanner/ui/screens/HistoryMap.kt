@@ -1,18 +1,16 @@
 package io.github.eyalshimshi.qrscanner.ui.screens
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -33,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,69 +38,69 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.eyalshimshi.qrscanner.R
 import io.github.eyalshimshi.qrscanner.map.MapCluster
 import io.github.eyalshimshi.qrscanner.map.MapMarkers
 import io.github.eyalshimshi.qrscanner.map.MapPoint
-import io.github.eyalshimshi.qrscanner.map.MapState
 import io.github.eyalshimshi.qrscanner.map.TileMath
-import io.github.eyalshimshi.qrscanner.map.TileStore
 import io.github.eyalshimshi.qrscanner.ui.HistoryItem
-import io.github.eyalshimshi.qrscanner.ui.LocalBottomBarPadding
 import io.github.eyalshimshi.qrscanner.ui.components.AppIcons
 import io.github.eyalshimshi.qrscanner.ui.components.MapAttribution
 import io.github.eyalshimshi.qrscanner.ui.components.MapButton
-import io.github.eyalshimshi.qrscanner.ui.components.OsmMap
 import io.github.eyalshimshi.qrscanner.ui.components.Presenter
 import io.github.eyalshimshi.qrscanner.ui.components.TypeIcon
+import io.github.eyalshimshi.qrscanner.ui.components.VectorMap
+import io.github.eyalshimshi.qrscanner.ui.components.VectorMapState
 import io.github.eyalshimshi.qrscanner.ui.theme.LocalAnimationsEnabled
-import kotlinx.coroutines.launch
+import org.maplibre.android.geometry.LatLng
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt
 
-/** How close the map comes for one place: streets and buildings. */
-private const val PLACE_ZOOM = 16.0
+/** How close the map comes for one place: its streets (MapLibre zoom). */
+private const val PLACE_ZOOM = 15.5
 
 /** A group of scans is zoomed into no closer than this; closer still, they're at one spot and listed. */
-private const val GROUP_ZOOM = 18.0
+private const val GROUP_ZOOM = 17.0
 
-/** Markers closer than this on screen merge into one. */
-private val MarkerCell = 48.dp
+/** Markers closer than this on screen (dp) merge into one. */
+private const val MARKER_CELL_DP = 48.0
+
+private const val FLY_MS = 450
 
 /**
- * History on a map (SPEC.md D-39): the [items] that have a place (camera scans saved with *Save where
- * you scan* on), as markers that merge where they'd overlap. A marker opens a card with its scan; a
- * group zooms in, or lists its scans when they're at one spot. When [fitKey] changes (the search or
- * the filter did), the map frames what's left; [focusId] centers on one scan, from its details.
+ * History on a map (SPEC.md D-39, D-42): the [items] that have a place, as markers that merge where
+ * they'd overlap. A marker opens a card with its scan; a group zooms in, or lists its scans when
+ * they're at one spot. When [fitKey] changes (the search or the filter did), the map frames what's
+ * left; [focusId] centers on one scan, from its details. [contentPadding] is what floats over the
+ * map's edges: the search and filters on top, the navigation bar below.
  */
 @Composable
 fun HistoryMap(
     items: List<HistoryItem>,
-    tiles: TileStore,
     dark: Boolean,
     fitKey: String,
     focusId: Long?,
     onFocusConsumed: () -> Unit,
     onOpenDetail: (Long) -> Unit,
     onStar: (Long, Boolean) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val animations = LocalAnimationsEnabled.current
-    val scope = rememberCoroutineScope()
+    val layoutDirection = LocalLayoutDirection.current
+    val flyMs = if (LocalAnimationsEnabled.current) FLY_MS else 0
     val located = remember(items) { items.filter { it.record.place != null } }
     val byId = remember(located) { located.associateBy { it.record.id } }
     val points = remember(located) {
@@ -112,50 +109,41 @@ fun HistoryMap(
             MapPoint(item.record.id, TileMath.x(place.longitude), TileMath.y(place.latitude))
         }
     }
-    val state = rememberSaveable(saver = MapState.Saver) { MapState.world() }
-    var size by remember { mutableStateOf(IntSize.Zero) }
+    val state = rememberSaveable(saver = VectorMapState.Saver) { VectorMapState.world() }
     var fittedFor by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<List<Long>>(emptyList()) }
-    val padding = with(density) { 72.dp.toPx() }
-    val cell = with(density) { MarkerCell.toPx().toDouble() }
     val markerHalf = with(density) { 24.dp.roundToPx() }
-
-    /** Moves the map to [x], [y] (world coordinates) and [zoom], gliding unless motion is off. */
-    fun fly(x: Double, y: Double, zoom: Double) {
-        if (!animations) {
-            state.moveTo(TileMath.latitude(y), TileMath.longitude(x), zoom)
-            return
-        }
-        val startX = state.centerX
-        val startY = state.centerY
-        val startZoom = state.zoom
-        // The shorter way around the world.
-        var dx = (x - startX) % TileMath.TILE_SIZE
-        if (dx > TileMath.TILE_SIZE / 2.0) dx -= TileMath.TILE_SIZE
-        if (dx < -TileMath.TILE_SIZE / 2.0) dx += TileMath.TILE_SIZE
-        scope.launch {
-            animate(0f, 1f, animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)) { t, _ ->
-                state.moveTo(TileMath.latitude(startY + (y - startY) * t), TileMath.longitude(startX + dx * t), startZoom + (zoom - startZoom) * t)
-            }
-        }
+    // Framing keeps the scans clear of the search on top, the card and bar below, and the sides.
+    val framing = with(density) {
+        intArrayOf(
+            (contentPadding.calculateLeftPadding(layoutDirection) + 48.dp).roundToPx(),
+            (contentPadding.calculateTopPadding() + 40.dp).roundToPx(),
+            (contentPadding.calculateRightPadding(layoutDirection) + 48.dp).roundToPx(),
+            (contentPadding.calculateBottomPadding() + 96.dp).roundToPx(),
+        )
     }
 
-    fun showAll(animated: Boolean) {
-        val fit = MapMarkers.fit(points, size.width, size.height, padding, state.minZoom, PLACE_ZOOM) ?: return
-        if (animated) fly(fit.first, fit.second, fit.third) else state.moveTo(TileMath.latitude(fit.second), TileMath.longitude(fit.first), fit.third)
+    fun placeOf(id: Long): LatLng? = byId[id]?.record?.place?.let { LatLng(it.latitude, it.longitude) }
+
+    fun frame(ids: List<Long>, maxZoom: Double): Pair<LatLng, Double>? = state.cameraFor(ids.mapNotNull { placeOf(it) }, framing, maxZoom)
+
+    fun showAll(durationMs: Int) {
+        val (target, zoom) = frame(located.map { it.record.id }, PLACE_ZOOM) ?: return
+        state.moveTo(target.latitude, target.longitude, zoom, durationMs)
     }
 
     // Frames what the search and filter leave, the first time and whenever they change.
-    LaunchedEffect(fitKey, size, points.isEmpty()) {
-        if (size == IntSize.Zero || points.isEmpty() || fittedFor == fitKey) return@LaunchedEffect
-        showAll(animated = false)
+    val ready = state.ready
+    LaunchedEffect(fitKey, ready, points.isEmpty()) {
+        if (!ready || points.isEmpty() || fittedFor == fitKey) return@LaunchedEffect
+        showAll(0)
         fittedFor = fitKey
         selected = emptyList()
     }
-    LaunchedEffect(focusId, size) {
+    LaunchedEffect(focusId, ready) {
         val id = focusId ?: return@LaunchedEffect
-        if (size == IntSize.Zero) return@LaunchedEffect
-        byId[id]?.record?.place?.let { place ->
+        if (!ready) return@LaunchedEffect
+        placeOf(id)?.let { place ->
             state.moveTo(place.latitude, place.longitude, maxOf(state.zoom, PLACE_ZOOM))
             selected = listOf(id)
             fittedFor = fitKey
@@ -163,38 +151,24 @@ fun HistoryMap(
         onFocusConsumed()
     }
 
+    // MapLibre's zoom z shows a world unit (256-unit world) at 2^(z + 1) dp, so markers group in dp.
     val zoomStep by remember { derivedStateOf { (state.zoom * 4).roundToInt() } }
-    val clusters = remember(points, zoomStep, cell) { MapMarkers.cluster(points, zoomStep / 4.0, cell) }
-
-    fun screenX(x: Double): Float {
-        var dx = (x - state.centerX) % TileMath.TILE_SIZE
-        if (dx > TileMath.TILE_SIZE / 2.0) dx -= TileMath.TILE_SIZE
-        if (dx < -TileMath.TILE_SIZE / 2.0) dx += TileMath.TILE_SIZE
-        return (dx * TileMath.scale(state.zoom) + size.width / 2.0).toFloat()
-    }
-
-    fun screenY(y: Double): Float = ((y - state.centerY) * TileMath.scale(state.zoom) + size.height / 2.0).toFloat()
-
+    val clusters = remember(points, zoomStep) { MapMarkers.cluster(points, zoomStep / 4.0 + 1.0, MARKER_CELL_DP) }
     // Only the markers on screen (and a little beyond) are composed; the list changes only as they come and go.
     val visible by remember(clusters) {
         derivedStateOf {
-            val margin = markerHalf * 2f
-            clusters.filter { cluster ->
-                val sx = screenX(cluster.x)
-                val sy = screenY(cluster.y)
-                sx > -margin && sx < size.width + margin && sy > -margin && sy < size.height + margin
-            }
+            state.moves
+            val area = state.area(markerHalf * 2f) ?: return@derivedStateOf emptyList()
+            clusters.filter { area.contains(TileMath.latitude(it.y), TileMath.longitude(it.x)) }
         }
     }
     val shown = selected.mapNotNull { byId[it] }
     val mapLabel = stringResource(R.string.cd_history_map)
 
-    Box(modifier.onSizeChanged { size = it }) {
-        OsmMap(
+    Box(modifier) {
+        VectorMap(
             state = state,
-            tiles = tiles,
             dark = dark,
-            background = MaterialTheme.colorScheme.surfaceContainerHighest,
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { contentDescription = mapLabel },
@@ -202,6 +176,8 @@ fun HistoryMap(
         )
         for (cluster in visible) {
             key(cluster.ids.first()) {
+                val latitude = TileMath.latitude(cluster.y)
+                val longitude = TileMath.longitude(cluster.x)
                 MapMarker(
                     cluster = cluster,
                     item = if (cluster.ids.size == 1) byId[cluster.ids.first()] else null,
@@ -210,22 +186,29 @@ fun HistoryMap(
                         if (cluster.ids.size == 1) {
                             selected = cluster.ids
                         } else {
-                            val ids = cluster.ids.toHashSet()
-                            val members = points.filter { it.id in ids }
-                            val fit = MapMarkers.fit(members, size.width, size.height, padding, state.minZoom, GROUP_ZOOM)
-                            if (fit != null && fit.third - state.zoom >= 1.0) fly(fit.first, fit.second, fit.third) else selected = cluster.ids
+                            val camera = frame(cluster.ids, GROUP_ZOOM)
+                            if (camera != null && camera.second - state.zoom >= 1.0) {
+                                state.moveTo(camera.first.latitude, camera.first.longitude, camera.second, flyMs)
+                            } else {
+                                selected = cluster.ids
+                            }
                         }
                     },
-                    modifier = Modifier.offset { IntOffset(screenX(cluster.x).roundToInt() - markerHalf, screenY(cluster.y).roundToInt() - markerHalf) },
+                    // Absolute: the map doesn't mirror in Hebrew, so its markers mustn't either.
+                    modifier = Modifier.absoluteOffset {
+                        state.moves
+                        val point = state.screenPoint(latitude, longitude)
+                        if (point == null) IntOffset(-10_000, -10_000) else IntOffset(point.x.roundToInt() - markerHalf, point.y.roundToInt() - markerHalf)
+                    },
                 )
             }
         }
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .padding(12.dp),
+                .padding(top = contentPadding.calculateTopPadding() + 12.dp, end = 12.dp),
         ) {
-            MapButton(onClick = { showAll(animated = true) }) {
+            MapButton(onClick = { showAll(flyMs) }) {
                 Icon(AppIcons.ZoomOutMap, contentDescription = stringResource(R.string.cd_show_all_places))
             }
         }
@@ -234,16 +217,15 @@ fun HistoryMap(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 12.dp, bottom = LocalBottomBarPadding.current + 8.dp),
+                .padding(start = 12.dp, end = 12.dp, bottom = contentPadding.calculateBottomPadding() + 8.dp),
         ) {
             if (shown.isNotEmpty()) {
                 MapScanCard(shown = shown, onOpenDetail = onOpenDetail, onStar = onStar)
             }
-            MapAttribution(offline = tiles.offline)
+            MapAttribution(offline = state.offline)
         }
     }
 }
-
 /** A scan's marker (its type's icon), or a group's (how many), with a 48 dp touch target. */
 @Composable
 private fun MapMarker(cluster: MapCluster, item: HistoryItem?, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {

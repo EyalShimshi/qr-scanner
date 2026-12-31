@@ -28,7 +28,8 @@ See [SPEC-03 §12](SPEC-03-architecture.md#12-technical-spikes).
 | Developer verification blocks sideloading for unregistered apps (2027) | High (later) | High | Register before sharing widely (D-22) |
 | Lost signing key | Low | High | Owner keeps the keystore in a password manager |
 | Look-alike links in Hebrew/other scripts flagged too eagerly | Medium | Low | Warnings never block opening; wording is calm |
-| OpenStreetMap blocks or limits the app's tile requests | Low | Medium | The tile policy is followed (MAINTAINING.md *The map*); the map says it needs a connection and the coordinate fields still work |
+| OpenFreeMap goes away or limits requests (a free, donated service) | Low | Medium | The map says it needs a connection and the coordinate fields still work; another OpenMapTiles-schema source can replace the URLs in the bundled styles (MAINTAINING.md *The map*) |
+| MapLibre's OpenGL renderer fails on an old or unusual GPU | Low | Medium | It's MapLibre's widely used OpenGL ES build; the smoke test draws maps on the emulator's software GPU; History's list and the coordinate fields work without the map |
 | GitHub's limit of 60 API calls an hour (shared networks) | Medium | Low | Daily checks, an hour's wait after a failure, *Check now* in Settings, and Obtainium or the website as other ways to update |
 | Play Protect flags the app as installing other apps | Low | High | It never downloads or installs APKs and has no `REQUEST_INSTALL_PACKAGES`; the browser downloads, Android installs (D-29) |
 | A scan's location is slow or missing (indoors, location off, approximate only) | Medium | Low | The scan is saved at once and gets its place later (Android's stored reading under a minute old, else one new reading for up to 40 s); without one it simply has no place. Places can be removed one by one or all at once |

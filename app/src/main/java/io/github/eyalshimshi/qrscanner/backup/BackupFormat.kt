@@ -16,6 +16,7 @@ import java.security.MessageDigest
 @Serializable
 data class BackupSettings(
     val themeMode: String? = null,
+    val mapTheme: String? = null,
     val pureBlack: Boolean? = null,
     val dynamicColor: Boolean? = null,
     /** The accent when [dynamicColor] is off; absent for Material's baseline purple. */

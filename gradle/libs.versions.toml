@@ -15,6 +15,7 @@ camerax = "1.7.0"
 coroutines = "1.11.0"
 junit = "4.13.2"
 kotlinx-serialization-json = "1.11.0"
+maplibre = "13.9.0"
 # 3.2.3 fixes 3.1.1's blurry-QR detection and is built with Kotlin 2.4, as we now are (SPEC.md D-36).
 zxing-cpp = "3.2.3"
 zxing-core = "3.5.4"
@@ -38,6 +39,7 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization-json" }
+maplibre-android = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing-core" }
 zxing-cpp = { module = "io.github.zxing-cpp:android", version.ref = "zxing-cpp" }
 

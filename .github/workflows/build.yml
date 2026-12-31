@@ -89,12 +89,12 @@ jobs:
           tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
           "$tools/aapt2" dump permissions "$apk" | tee permissions.txt
           # A library's manifest can add permissions. Allowed: the camera; vibration (to feel a found
-          # code); internet (update checks and the maps); contacts and location (asked when Create's
+          # code); internet and network state (update checks and the maps, D-42); contacts and location (asked when Create's
           # pickers are tapped; location also once for scan places, D-38); Wi-Fi state; and AndroidX's own permission that
           # keeps the app's internal broadcasts private. REQUEST_INSTALL_PACKAGES must never be here
           # (D-29: updates go through the browser).
           extra=$(grep -oE "^uses-permission: name='[^']+'" permissions.txt | cut -d "'" -f 2 |
-            grep -vxE 'android\.permission\.(CAMERA|VIBRATE|INTERNET|READ_CONTACTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_WIFI_STATE)|io\.github\.eyalshimshi\.qrscanner\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
+            grep -vxE 'android\.permission\.(CAMERA|VIBRATE|INTERNET|ACCESS_NETWORK_STATE|READ_CONTACTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|ACCESS_WIFI_STATE)|io\.github\.eyalshimshi\.qrscanner\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION' || true)
           if [ -n "$extra" ]; then
             message="The APK asks for $(echo $extra | tr ' ' ','), which isn't on QR Scanner's list (SPEC.md D-26, D-28, D-30). app/build/outputs/logs/manifest-merger-release-report.txt shows which library adds it; remove it in AndroidManifest.xml with tools:node=\"remove\"."
             echo "::error::$message"
@@ -220,7 +220,7 @@ jobs:
             map.png
             edge-zoom.png
             backup-*.png
-            history-map.png
+            history-map*.png
             decoded.txt
             window.xml
           if-no-files-found: ignore

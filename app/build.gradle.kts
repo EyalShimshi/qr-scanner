@@ -82,6 +82,10 @@ android {
         excludes += "/META-INF/AL2.0"
         excludes += "/META-INF/LGPL2.1"
     }
+
+    // MapLibre's native library is large: compressed in the APK it's a 18 MB download instead of 45 MB
+    // (SPEC.md D-42); Android unpacks it once at install.
+    packaging.jniLibs.useLegacyPackaging = true
 }
 
 tasks.withType<Test>().configureEach {
@@ -113,6 +117,8 @@ dependencies {
     // Reads every barcode format (native, Apache-2.0); creating codes uses ZXing's Java writers.
     implementation(libs.zxing.cpp)
     implementation(libs.zxing.core)
+    // The maps (SPEC.md D-42): MapLibre's OpenGL renderer (BSD-2), drawing OpenFreeMap's vector tiles.
+    implementation(libs.maplibre.android)
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)

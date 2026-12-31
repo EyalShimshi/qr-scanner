@@ -441,6 +441,7 @@
     <string name="settings_title">הגדרות</string>
     <string name="settings_colors">צבעים</string>
     <string name="settings_theme">עיצוב</string>
+    <string name="settings_map_theme">עיצוב המפה</string>
     <string name="theme_system">לפי המערכת</string>
     <string name="theme_light">בהיר</string>
     <string name="theme_dark">כהה</string>

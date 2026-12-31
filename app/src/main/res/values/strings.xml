@@ -429,7 +429,7 @@
     <string name="action_open_in_maps">Open in maps</string>
     <string name="action_remove_place">Remove place</string>
     <string name="action_show_on_history_map">Show on the history map</string>
-    <string name="place_attribution" translatable="false">© OpenStreetMap contributors</string>
+    <string name="place_attribution" translatable="false">© OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
     <string name="cd_map">Map. Drag it to put the pin on the place</string>
     <string name="cd_my_location">My location</string>
     <string name="cd_zoom_in">Zoom in</string>
@@ -440,6 +440,7 @@
     <string name="settings_title">Settings</string>
     <string name="settings_colors">Colors</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_map_theme">Map theme</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

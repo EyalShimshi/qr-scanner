@@ -503,6 +503,13 @@ if ! wait_for "(Link: [^\"]*|[0-9]+ scans here)" 20 "on History's map after rest
 fi
 sleep 3
 adb exec-out screencap -p > history-map.png 2> /dev/null || true
+# The dark map (SPEC.md D-42: the Dark style lifted toward the app's colors), for the artifact.
+adb shell cmd uimode night yes > /dev/null
+sleep 8
+adb exec-out screencap -p > history-map-dark.png 2> /dev/null || true
+adb shell cmd uimode night no > /dev/null
+sleep 6
+check_running "after History's map on the dark theme"
 echo "History's map shows the restored places: $(grep -oE 'content-desc="(Link: [^"]*|[0-9]+ scans here)"' window.xml | head -n 3 | tr '\n' ' ')"
 tap "Show as a list" || true
 sleep 2
