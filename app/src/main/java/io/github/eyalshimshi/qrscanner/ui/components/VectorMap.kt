@@ -352,7 +352,8 @@ fun VectorMap(
             state.loading = shown && waiting >= 2 && !state.offline
             if (whole) {
                 streak = 0
-                run.reportWhole(now, load.loaded)
+                // Complete once it's drawn too, not only when its tiles are in.
+                if (shown) run.reportWhole(now, load.loaded)
             } else if (run.started && load.broken(now) && now - run.styledAt >= MapLoad.pause(streak)) {
                 streak++
                 MapStats.reloaded(load.holes)
