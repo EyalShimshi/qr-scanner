@@ -183,7 +183,9 @@ class VectorMapState(latitude: Double, longitude: Double, zoom: Double) {
 /**
  * A map (SPEC.md D-42): MapLibre drawing OpenFreeMap's vector tiles with the bundled Liberty style,
  * or on [dark], the Dark style lifted toward the app's surface color; labels in the app's language.
- * [interactive] false makes it a still picture; [onTap] gets taps on the map itself. Overlays go in
+ * [interactive] false makes it a still picture; [onTap] gets taps on the map itself. [clipped] draws it
+ * in a TextureView, for rounded corners inside scrolling content (else MapLibre's default SurfaceView,
+ * best for full-screen maps). Overlays go in
  * the same Box, at [VectorMapState.screenPoint] positions, with `absoluteOffset` (they mustn't mirror
  * in Hebrew).
  */
@@ -193,6 +195,7 @@ fun VectorMap(
     dark: Boolean,
     modifier: Modifier = Modifier,
     interactive: Boolean = true,
+    clipped: Boolean = false,
     onTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -202,8 +205,7 @@ fun VectorMap(
     val currentOnTap by rememberUpdatedState(onTap)
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
-        // A TextureView, so the map clips to rounded corners and scrolls like any other content.
-        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(loading)
+        val options = MapLibreMapOptions.createFromAttributes(context).textureMode(clipped).foregroundLoadColor(loading)
         MapView(context, options).apply { onCreate(null) }
     }
 

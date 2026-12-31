@@ -144,7 +144,7 @@ wait_for() {
 # Taps the element with the text or description $1, scrolling down to find it.
 tap() {
   local attempt
-  for attempt in 1 2 3 4; do
+  for attempt in 1 2 3 4 5 6; do
     dump_screen
     if tap_in_dump "$1"; then return 0; fi
     adb shell input swipe $((width / 2)) $((height * 7 / 10)) $((width / 2)) $((height * 3 / 10)) 400
@@ -503,6 +503,8 @@ if ! wait_for "(Link: [^\"]*|[0-9]+ scans here)" 20 "on History's map after rest
 fi
 sleep 3
 adb exec-out screencap -p > history-map.png 2> /dev/null || true
+echo "MapLibre's log (styles, fonts, tiles):"
+adb logcat -d -s 'Mbgl:*' 'Mbgl-HttpRequest:*' 'Mbgl-FileSource:*' 2> /dev/null | tail -n 25 || true
 # The dark map (SPEC.md D-42: the Dark style lifted toward the app's colors), for the artifact.
 adb shell cmd uimode night yes > /dev/null
 sleep 8
