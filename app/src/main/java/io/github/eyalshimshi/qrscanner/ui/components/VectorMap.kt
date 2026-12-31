@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -228,6 +229,13 @@ fun VectorMap(
     val load = remember { MapLoad() }
     val run = remember { MapRun(SystemClock.elapsedRealtime()) }
     var shown by remember { mutableStateOf(false) }
+
+    // Lifts the veil, and times it for Settings → Performance.
+    fun show(now: Long) {
+        if (shown) return
+        shown = true
+        MapStats.shown(now - run.createdAt)
+    }
     var generation by remember { mutableIntStateOf(0) }
     val mapView = remember {
         MapNetwork.install(context)
@@ -290,8 +298,8 @@ fun VectorMap(
             // MapLibre can call an empty map fully drawn before it has asked for a single tile.
             if (fully && load.loaded > 0) {
                 load.drawn()
-                shown = true
                 val now = SystemClock.elapsedRealtime()
+                show(now)
                 if (load.whole(now)) run.reportWhole(now, load.loaded)
             }
         }
@@ -338,7 +346,7 @@ fun VectorMap(
         while (true) {
             delay(WATCH_MS)
             val now = SystemClock.elapsedRealtime()
-            if (!shown && now - run.createdAt >= VEIL_MAX_MS) shown = true
+            if (!shown && now - run.createdAt >= VEIL_MAX_MS) show(now)
             val whole = load.whole(now)
             waiting = if (whole) 0 else waiting + 1
             state.loading = shown && waiting >= 2 && !state.offline
@@ -353,9 +361,6 @@ fun VectorMap(
         }
     }
 
-    LaunchedEffect(shown) {
-        if (shown) MapStats.shown(SystemClock.elapsedRealtime() - run.createdAt)
-    }
     val veil by animateFloatAsState(if (shown) 0f else 1f, animationSpec = tween(VEIL_FADE_MS), label = "map veil")
     var spinner by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -508,7 +513,8 @@ fun MapAttribution(offline: Boolean, modifier: Modifier = Modifier, loading: Boo
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Text(
             text = stringResource(R.string.place_attribution),
-            style = MaterialTheme.typography.labelSmall,
+            // Left to right in Hebrew too, so each © stays before its name.
+            style = MaterialTheme.typography.labelSmall.copy(textDirection = TextDirection.Ltr),
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
